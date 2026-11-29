@@ -284,6 +284,11 @@ static LRESULT CALLBACK I_TransitionFadeWndProc(HWND hwnd, UINT msg, WPARAM wPar
     }
     else if (msg == WM_ERASEBKGND)
         return true;
+    else if (msg == WM_SETCURSOR && SDL_ShowCursor(SDL_QUERY) == SDL_DISABLE)
+    {
+        SetCursor(NULL);
+        return true;
+    }
 
     return DefWindowProc(hwnd, msg, wParam, lParam);
 }
@@ -2911,6 +2916,9 @@ void I_InitGraphics(void)
     SDL_SetHintWithPriority(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, "0", SDL_HINT_OVERRIDE);
     SDL_SetHintWithPriority(SDL_HINT_MOUSE_RELATIVE_SCALING, "0", SDL_HINT_OVERRIDE);
     SDL_SetHintWithPriority(SDL_HINT_IME_INTERNAL_EDITING, "0", SDL_HINT_OVERRIDE);
+
+    if (vid_fullscreen)
+        SDL_ShowCursor(SDL_DISABLE);
 
 #if defined(_WIN32)
     I_BeginStartupFade();
