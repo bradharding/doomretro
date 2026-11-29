@@ -739,6 +739,9 @@ static void AM_NormalizeMarkText(char *text)
 
 bool AM_TextMarkResponder(const event_t *ev)
 {
+    if (r_detail == r_detail_low)
+        AM_CancelTextMark();
+
     if (!editingmark)
         return false;
 
@@ -855,7 +858,7 @@ void AM_AddMark(void)
         if (mark[i].x == newmark.x && mark[i].y == newmark.y)
             return;
 
-    if (am_marktext)
+    if (am_marktext && r_detail == r_detail_high)
     {
         pendingmark = newmark;
         M_snprintf(pendingmark.text, sizeof(pendingmark.text), "%i", nummarks + 1);
@@ -1720,6 +1723,9 @@ static void AM_DoFollowPlayer(void)
 //
 void AM_Ticker(void)
 {
+    if (r_detail == r_detail_low)
+        AM_CancelTextMark();
+
     if (!automapactive && !mapwindow)
         return;
 
@@ -3341,14 +3347,14 @@ void AM_Drawer(void)
         if (nummarks)
             AM_DrawMarks(marknums);
 
+        AM_DrawTextMarks();
+
         if (r_screensize < r_screensize_max && am_backcolor == nearestblack && !vanilla)
             AM_StatusBarShadow();
     }
 
     if (!am_followmode && !takingcleancreenshot && !editingmark)
         AM_DrawCrosshair();
-
-    AM_DrawTextMarks();
 
     if (am_antialiasing)
         AM_DarkenEdges();
