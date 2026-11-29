@@ -37,7 +37,7 @@
 * text=auto
 
 # Custom for Visual Studio
-*.c      diff=c
-*.h      diff=h
-*.sln    merge=union
-*.vxproj merge=union
+*.c       diff=c
+*.h       diff=h
+*.sln     merge=union
+*.vcxproj merge=union
