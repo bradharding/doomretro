@@ -5678,12 +5678,19 @@ static void M_DrawMenuElementFade(void)
 
     const byte  *tinttabout = tinttabsout[menuitemfadecount];
     const byte  *tinttabin = tinttabsin[menuitemfadecount];
+    const bool  drawfps = (vid_showfps && framespersecond && !takingcleancreenshot);
+
+    if (drawfps)
+        C_RestoreFPSOverlay();
 
     for (int i = 0; i < SCREENAREA; i++)
         if (menuelemsnapshot[i] != menubgsnapshot[i])
             screens[0][i] = tinttabout[(screens[0][i] << 8) + menuelemsnapshot[i]];
         else if (screens[0][i] != menublurscreen[i])
             screens[0][i] = tinttabin[(menublurscreen[i] << 8) + screens[0][i]];
+
+    if (drawfps)
+        C_UpdateFPSOverlay();
 }
 
 //

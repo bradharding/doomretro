@@ -2984,6 +2984,20 @@ static void C_GetOverlayTextColors(void)
     gotoverlaytextcolors = true;
 }
 
+static byte fpscleanframe[MAXSCREENAREA];
+static byte fpsdrawnframe[MAXSCREENAREA];
+static int  fpsframearea;
+
+void C_RestoreFPSOverlay(void)
+{
+    if (fpsframearea == SCREENAREA)
+        for (int i = 0; i < fpsframearea; i++)
+            if (fpscleanframe[i] != fpsdrawnframe[i] && screens[0][i] == fpsdrawnframe[i])
+                screens[0][i] = fpscleanframe[i];
+
+    fpsframearea = 0;
+}
+
 void C_UpdateFPSOverlay(void)
 {
     const int           x = SCREENWIDTH - fpswidth - OVERLAYTEXTX;
@@ -3006,6 +3020,9 @@ void C_UpdateFPSOverlay(void)
     int                 prevpy = -1;
     int                 visiblecount;
     int                 firstpoint;
+
+    if (!fpsframearea)
+        memcpy(fpscleanframe, screens[0], SCREENAREA);
 
     C_GetOverlayTextColors();
 
@@ -3193,6 +3210,8 @@ void C_UpdateFPSOverlay(void)
     V_DrawOverlayTextPatch(screens[0], SCREENWIDTH, x, (graphy += OVERLAYFPSGRAPHHEIGHT + 2) + 3,
         fps, fpswidth, overlaytextcolor, overlaytextshadowcolor, overlaytexttinttab);
     C_DrawOverlayText(screens[0], SCREENWIDTH, x - fpstextwidth - 3, graphy, fpstext, true);
+    memcpy(fpsdrawnframe, screens[0], SCREENAREA);
+    fpsframearea = SCREENAREA;
 }
 
 void C_UpdateClockOverlay(void)

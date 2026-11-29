@@ -636,12 +636,24 @@ void D_Display(void)
             HU_DrawDisk();
 
         if (fadecount)
+        {
+            const bool  drawfps = (vid_showfps && framespersecond && !splashscreen
+                            && !takingcleancreenshot && !consoleheight && (menuactive || !paused));
+
+            if (drawfps)
+                C_RestoreFPSOverlay();
+
             D_UpdateFade();
+
+            if (drawfps)
+                C_UpdateFPSOverlay();
+        }
 
         // normal update
         blitfunc();
         I_RenderPresent();
 
+        C_RestoreFPSOverlay();
         mapblitfunc();
 
         if (quitfadeactive)
@@ -680,9 +692,13 @@ void D_Display(void)
         wipestart = nowtime;
         done = Wipe_ScreenWipe();
 
+        if (vid_showfps && framespersecond && !splashscreen && !takingcleancreenshot)
+            C_UpdateFPSOverlay();
+
         blitfunc();
         I_RenderPresent();
 
+        C_RestoreFPSOverlay();
         mapblitfunc();
     } while (!done);
 
