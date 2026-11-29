@@ -320,6 +320,7 @@ static void R_RenderSegLoop(void)
     {
         fixed_t     texturecolumn = 0;
         bool        samecolormap = false;
+        bool        plaincolormap = false;
 
         // no space above wall?
         int         bottom;
@@ -384,6 +385,9 @@ static void R_RenderSegLoop(void)
 
             if (r_ditheredlighting)
                 samecolormap = !memcmp(dc_colormap, dc_nextcolormap, sizeof(dc_colormap));
+
+            plaincolormap = ((r_textures || menuactive) && dc_colormap[0] == dc_colormap[1]
+                && (!r_ditheredlighting || dc_nextcolormap[0] == dc_nextcolormap[1]));
         }
 
         // draw the wall tiers
@@ -402,7 +406,7 @@ static void R_RenderSegLoop(void)
                 dc_texturemid = rw_midtexturemid;
                 dc_texheight = midtexheight;
 
-                if (midbrightmap)
+                if (midbrightmap && !plaincolormap)
                 {
                     dc_brightmap = midbrightmap;
 
@@ -454,7 +458,7 @@ static void R_RenderSegLoop(void)
                         dc_texturemid = rw_toptexturemid;
                         dc_texheight = toptexheight;
 
-                        if (topbrightmap)
+                        if (topbrightmap && !plaincolormap)
                         {
                             dc_brightmap = topbrightmap;
 
@@ -510,7 +514,7 @@ static void R_RenderSegLoop(void)
                         dc_texturemid = rw_bottomtexturemid;
                         dc_texheight = bottomtexheight;
 
-                        if (bottombrightmap)
+                        if (bottombrightmap && !plaincolormap)
                         {
                             dc_brightmap = bottombrightmap;
 
