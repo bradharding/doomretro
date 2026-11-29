@@ -270,6 +270,7 @@ bool GetCapsLockState(void)
 #if defined(_WIN32)
 static HWND transitionfadeoverlay;
 static ATOM transitionfadeclass;
+static int  transitioncursorhidecount;
 
 static LRESULT CALLBACK I_TransitionFadeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
@@ -284,7 +285,7 @@ static LRESULT CALLBACK I_TransitionFadeWndProc(HWND hwnd, UINT msg, WPARAM wPar
     }
     else if (msg == WM_ERASEBKGND)
         return true;
-    else if (msg == WM_SETCURSOR && SDL_ShowCursor(SDL_QUERY) == SDL_DISABLE)
+    else if (msg == WM_SETCURSOR)
     {
         SetCursor(NULL);
         return true;
@@ -372,10 +373,12 @@ static void I_BeginStartupFade(void)
 
 void I_BeginFadeToDesktop(void)
 {
-    if (!smoothtransitions)
+    if (!smoothtransitions || !I_CreateTransitionFadeOverlay(255) || transitioncursorhidecount)
         return;
 
-    I_CreateTransitionFadeOverlay(255);
+    do
+        transitioncursorhidecount++;
+    while (ShowCursor(FALSE) >= 0);
 }
 
 static void I_EndStartupFade(void)
@@ -389,11 +392,19 @@ static void I_EndStartupFade(void)
 
 void I_FadeToDesktop(void)
 {
-    if (!smoothtransitions)
-        return;
+    if (transitionfadeoverlay)
+    {
+        if (smoothtransitions)
+            I_FadeTransitionOverlay(255, 0);
 
-    I_FadeTransitionOverlay(255, 0);
-    I_EndStartupFade();
+        I_EndStartupFade();
+    }
+
+    while (transitioncursorhidecount)
+    {
+        ShowCursor(TRUE);
+        transitioncursorhidecount--;
+    }
 }
 #endif
 
