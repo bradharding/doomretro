@@ -737,6 +737,33 @@ static void AddCVARValues(const consolecmd_t *cvar, const bool direct, const boo
                 AddWord("nearest_linear", 0, morevalues);
             }
         }
+        else if (M_StringCompare(cvar->name, "vid_scaleapi"))
+        {
+            if (quoted)
+            {
+#if defined(_WIN32)
+                AddQuotedWord("direct3d", morevalues);
+#endif
+                AddQuotedWord("opengl", morevalues);
+#if !defined(_WIN32)
+                AddQuotedWord("opengles", morevalues);
+                AddQuotedWord("opengles2", morevalues);
+#endif
+                AddQuotedWord("software", morevalues);
+            }
+            else
+            {
+#if defined(_WIN32)
+                AddWord("direct3d", 0, morevalues);
+#endif
+                AddWord("opengl", 0, morevalues);
+#if !defined(_WIN32)
+                AddWord("opengles", 0, morevalues);
+                AddWord("opengles2", 0, morevalues);
+#endif
+                AddWord("software", 0, morevalues);
+            }
+        }
         else if (!IsEmptyValue(cvar->defaultstring))
         {
             if (quoted)
