@@ -271,6 +271,7 @@ bool GetCapsLockState(void)
 static HWND transitionfadeoverlay;
 static ATOM transitionfadeclass;
 static int  transitioncursorhidecount;
+static bool transitionhidecursor;
 
 static LRESULT CALLBACK I_TransitionFadeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
@@ -285,7 +286,7 @@ static LRESULT CALLBACK I_TransitionFadeWndProc(HWND hwnd, UINT msg, WPARAM wPar
     }
     else if (msg == WM_ERASEBKGND)
         return true;
-    else if (msg == WM_SETCURSOR)
+    else if (msg == WM_SETCURSOR && transitionhidecursor)
     {
         SetCursor(NULL);
         return true;
@@ -325,6 +326,7 @@ static bool I_CreateTransitionFadeOverlay(BYTE alpha)
 
         wc.hInstance = instance;
         wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+        wc.hCursor = LoadCursor(NULL, IDC_ARROW);
         wc.lpfnWndProc = I_TransitionFadeWndProc;
         wc.lpszClassName = DOOMRETRO_NAME;
 
@@ -368,12 +370,18 @@ static void I_FadeTransitionOverlay(BYTE from, BYTE to)
 
 static void I_BeginStartupFade(void)
 {
+    transitionhidecursor = true;
     I_FadeTransitionOverlay(0, 255);
 }
 
 void I_BeginFadeToDesktop(void)
 {
-    if (!smoothtransitions || !I_CreateTransitionFadeOverlay(255) || transitioncursorhidecount)
+    if (!smoothtransitions || transitioncursorhidecount)
+        return;
+
+    transitionhidecursor = (SDL_ShowCursor(SDL_QUERY) == SDL_DISABLE);
+
+    if (!I_CreateTransitionFadeOverlay(255) || !transitionhidecursor)
         return;
 
     do
