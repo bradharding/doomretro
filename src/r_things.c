@@ -1987,7 +1987,8 @@ static void R_DrawPlayerSprite(const pspdef_t *psp, bool invisibility, bool alte
     x2 = ((centerxfrac + FRACUNIT / 2 + FixedMul(tx + spritewidth[lump], pspritescale)) >> FRACBITS) - 1;
 
     // store information in a vissprite
-    vis->texturemid = (BASEYCENTER << FRACBITS) + FRACUNIT / 4 - (psp->sy + ABS(viewplayer->bounce) - spritetopoffset[lump]);
+    vis->texturemid = (BASEYCENTER << FRACBITS) + FRACUNIT / 4 - (psp->sy + ABS(viewplayer->bounce)
+        - spritetopoffset[lump]);
     vis->patch = lump;
 
     // interpolation for weapon bobbing
@@ -2506,13 +2507,15 @@ void R_DrawMasked(void)
             // e6y: ~13% of speed improvement on sunder.wad map10
             if (ds->x1 < centerx)
             {
-                drawsegs_xranges[1].items[drawsegs_xranges[1].count] = drawsegs_xranges[0].items[drawsegs_xranges[0].count];
+                drawsegs_xranges[1].items[drawsegs_xranges[1].count]
+                    = drawsegs_xranges[0].items[drawsegs_xranges[0].count];
                 drawsegs_xranges[1].count++;
             }
 
             if (ds->x2 >= centerx)
             {
-                drawsegs_xranges[2].items[drawsegs_xranges[2].count] = drawsegs_xranges[0].items[drawsegs_xranges[0].count];
+                drawsegs_xranges[2].items[drawsegs_xranges[2].count]
+                    = drawsegs_xranges[0].items[drawsegs_xranges[0].count];
                 drawsegs_xranges[2].count++;
             }
 

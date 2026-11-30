@@ -229,6 +229,9 @@ static char             historyindexgibbed[CONSOLETEXTMAXLENGTH];
 static char             historyindexberserk[64];
 
 uint64_t                fpsgraphlastupdate;
+static byte             fpscleanframe[MAXSCREENAREA];
+static byte             fpsdrawnframe[MAXSCREENAREA];
+static int              fpsframearea;
 
 static int C_GetCurrentTopRow(void);
 static int C_EnsureHistoryIndex(void);
@@ -2983,10 +2986,6 @@ static void C_GetOverlayTextColors(void)
 
     gotoverlaytextcolors = true;
 }
-
-static byte fpscleanframe[MAXSCREENAREA];
-static byte fpsdrawnframe[MAXSCREENAREA];
-static int  fpsframearea;
 
 void C_RestoreFPSOverlay(void)
 {
