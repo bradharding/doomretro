@@ -188,6 +188,7 @@ extern byte         translationtables[256 * 3];
 extern byte         *dc_translation;
 
 extern int          ditherxoffset;
+extern int          ditheryoffset;
 
 // Span blitting for rows, floor/ceiling.
 // No Spectre effect needed.

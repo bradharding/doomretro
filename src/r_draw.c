@@ -88,6 +88,7 @@ byte            *dc_source;
 byte            *dc_translation;
 
 int             ditherxoffset;
+int             ditheryoffset;
 
 #define DITHERSIZE              4
 #define DITHERMASK              (DITHERSIZE - 1)
@@ -2546,7 +2547,7 @@ void R_DrawDitheredSpan(void)
 {
     int         count = ds_x2 - ds_x1;
     byte        *dest = ylookup0[ds_y] + ds_x1;
-    const byte  *dither = ditherspan[ds_y & DITHERMASK][ds_z];
+    const byte  *dither = ditherspan[(ds_y + ditheryoffset) & DITHERMASK][ds_z];
     int         xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
 
     if (ds_sectorcolormap == nocolormap)
@@ -2581,7 +2582,7 @@ void R_DrawDitheredRadialSpan(void)
 {
     int                 count = ds_x2 - ds_x1;
     byte                *dest = ylookup0[ds_y] + ds_x1;
-    const int           yphase = ds_y & DITHERMASK;
+    const int           yphase = (ds_y + ditheryoffset) & DITHERMASK;
     int                 xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
     int                 lightindex;
     const lighttable_t  *colormap;
@@ -2684,7 +2685,7 @@ void R_DrawDitheredSpanWithBrightmap(void)
     int                 count = ds_x2 - ds_x1;
     byte                *dest = ylookup0[ds_y] + ds_x1;
     byte                dot;
-    const byte          *dither = ditherspan[ds_y & DITHERMASK][ds_z];
+    const byte          *dither = ditherspan[(ds_y + ditheryoffset) & DITHERMASK][ds_z];
     int                 xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
     const lighttable_t  *colormap[2][2] = { { ds_colormap[0], ds_colormap[1] },
                                             { fullcolormap,   fullcolormap   } };
@@ -2724,7 +2725,7 @@ void R_DrawDitheredRadialSpanWithBrightmap(void)
     int                 count = ds_x2 - ds_x1;
     byte                *dest = ylookup0[ds_y] + ds_x1;
     byte                dot;
-    const int           yphase = ds_y & DITHERMASK;
+    const int           yphase = (ds_y + ditheryoffset) & DITHERMASK;
     int                 xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
     int                 lightindex;
     const lighttable_t  *colormap;
@@ -3232,7 +3233,7 @@ void R_DrawDitheredSpan64(void)
 {
     int         count = ds_x2 - ds_x1;
     byte        *dest = ylookup0[ds_y] + ds_x1;
-    const byte  *dither = ditherspan[ds_y & DITHERMASK][ds_z];
+    const byte  *dither = ditherspan[(ds_y + ditheryoffset) & DITHERMASK][ds_z];
     int         xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
 
     while (--count)
@@ -3252,7 +3253,7 @@ void R_DrawDitheredRadialSpan64(void)
 {
     int                 count = ds_x2 - ds_x1;
     byte                *dest = ylookup0[ds_y] + ds_x1;
-    const int           yphase = ds_y & DITHERMASK;
+    const int           yphase = (ds_y + ditheryoffset) & DITHERMASK;
     int                 xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
     int                 lightindex;
     const lighttable_t  *colormap;
@@ -3354,7 +3355,7 @@ void R_DrawDitheredSpanWithBrightmap64(void)
     int                 count = ds_x2 - ds_x1;
     byte                *dest = ylookup0[ds_y] + ds_x1;
     byte                dot;
-    const byte          *dither = ditherspan[ds_y & DITHERMASK][ds_z];
+    const byte          *dither = ditherspan[(ds_y + ditheryoffset) & DITHERMASK][ds_z];
     int                 xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
     const lighttable_t  *colormap[2][2] = { { ds_colormap[0], ds_colormap[1] },
                                             { fullcolormap,   fullcolormap   } };
@@ -3394,7 +3395,7 @@ void R_DrawDitheredRadialSpanWithBrightmap64(void)
     int                 count = ds_x2 - ds_x1;
     byte                *dest = ylookup0[ds_y] + ds_x1;
     byte                dot;
-    const int           yphase = ds_y & DITHERMASK;
+    const int           yphase = (ds_y + ditheryoffset) & DITHERMASK;
     int                 xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
     int                 lightindex;
     const lighttable_t  *colormap;
@@ -3614,7 +3615,7 @@ void R_DrawDitheredSolidColorSpan(void)
 {
     int         count = ds_x2 - ds_x1;
     byte        *dest = ylookup0[ds_y] + ds_x1;
-    const byte  *dither = ditherspan[ds_y & DITHERMASK][ds_z];
+    const byte  *dither = ditherspan[(ds_y + ditheryoffset) & DITHERMASK][ds_z];
     int         xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
 
     while (--count)
@@ -3630,7 +3631,7 @@ void R_DrawDitheredRadialSolidColorSpan(void)
 {
     int                 count = ds_x2 - ds_x1;
     byte                *dest = ylookup0[ds_y] + ds_x1;
-    const int           yphase = ds_y & DITHERMASK;
+    const int           yphase = (ds_y + ditheryoffset) & DITHERMASK;
     int                 xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
     int                 lightindex;
     const lighttable_t  *colormap;

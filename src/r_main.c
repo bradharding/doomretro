@@ -1291,6 +1291,7 @@ static void R_SetupFrame(void)
     if (pitchf)
         centery += (int)(pitchf * 2.0f * R_PitchBlocks(menuactive && !helpscreen && menuspin) / 10.0f);
 
+    ditheryoffset = viewheight / 2 - centery;
     extralight = (viewplayer->extralight << 2) + r_extralighting / 3;
 
     centeryfrac = centery << FRACBITS;
