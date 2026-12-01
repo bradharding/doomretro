@@ -116,6 +116,15 @@ static bool     menuitemactivatedonrelease;
 static menu_t   *pressedmenu;
 static int      pressedmenuitem = -1;
 static bool     pressedmenuiteminside;
+static bool     pendingactivation;
+static bool     pendingactivationdrawn;
+static bool     pendingactivationfiring;
+static bool     pendingactivationwithmouse;
+static event_t  pendingactivationevent;
+static int      pendingactivationkey;
+static menu_t   *pendingactivationmenu;
+static int      pendingactivationitem;
+static uint64_t pendingactivationtic;
 static menu_t   *pressedslider;
 static int      pressedslideritem;
 static int      sliderinput;
@@ -3669,6 +3678,18 @@ static bool M_SliderControllerHeld(void)
         || controllerthumbRX > CONTROLLER_THUMB_THRESHOLD);
 }
 
+static void M_DeferMenuItemActivation(const event_t *ev, const int key, const bool withmouse)
+{
+    pendingactivation = true;
+    pendingactivationdrawn = false;
+    pendingactivationwithmouse = withmouse;
+    pendingactivationevent = *ev;
+    pendingactivationkey = key;
+    pendingactivationmenu = currentmenu;
+    pendingactivationitem = itemon;
+    pendingactivationtic = I_GetTime() + 1;
+}
+
 bool M_Responder(event_t *ev)
 {
     int             key = -1;
@@ -3677,6 +3698,17 @@ bool M_Responder(event_t *ev)
     static uint64_t keywait;
 
     menuitemactivatedonrelease = false;
+
+    if (pendingactivationfiring)
+    {
+        menuitemactivatedonrelease = true;
+        menuitemactivatedwithmouse = pendingactivationwithmouse;
+        key = pendingactivationkey;
+        goto handlekey;
+    }
+
+    if (pendingactivation)
+        return true;
 
     if (pressedslider)
     {
@@ -3724,6 +3756,13 @@ bool M_Responder(event_t *ev)
 
             pressedmenu = NULL;
             pressedmessagebutton = -1;
+
+            if (!pressmessage)
+            {
+                M_DeferMenuItemActivation(ev, presskey, false);
+                return true;
+            }
+
             menuitemactivatedonrelease = true;
             key = presskey;
             goto handlekey;
@@ -4051,11 +4090,9 @@ bool M_Responder(event_t *ev)
                 if (currentmenu == &SaveDef)
                     savepointerx = ev->data2;
 
-                menuitemactivatedwithmouse = true;
-                menuitemactivatedonrelease = true;
                 mousewait = I_GetTime() + 8;
-                key = KEY_ENTER;
-                goto handlekey;
+                M_DeferMenuItemActivation(ev, KEY_ENTER, true);
+                return true;
             }
         }
 
@@ -5709,6 +5746,9 @@ void M_Drawer(void)
     if (!windowfocused || !menuactive || messagetoprint || consoleactive)
         pressedmenu = NULL;
 
+    if (pendingactivation)
+        pendingactivationdrawn = true;
+
     if (!menuhighlight || vanilla || !windowfocused || !menuactive || messagetoprint || consoleactive
         || currentmenu != pressedslider || (sliderinput == ev_controller && !M_SliderControllerHeld()))
         pressedslider = NULL;
@@ -6111,6 +6151,7 @@ void M_CloseMenu(void)
     menucloseheld = false;
     pressedmenu = NULL;
     pressedslider = NULL;
+    pendingactivation = false;
 
     if (!menuactive)
         return;
@@ -6179,6 +6220,22 @@ static void M_SetupNextMenu(menu_t *menudef)
 //
 void M_Ticker(void)
 {
+    if (pendingactivation)
+    {
+        if (!windowfocused || !menuactive || messagetoprint || consoleactive
+            || currentmenu != pendingactivationmenu || itemon != pendingactivationitem)
+            pendingactivation = false;
+        else if (pendingactivationdrawn && I_GetTime() >= pendingactivationtic)
+        {
+            event_t ev = pendingactivationevent;
+
+            pendingactivation = false;
+            pendingactivationfiring = true;
+            M_Responder(&ev);
+            pendingactivationfiring = false;
+        }
+    }
+
     if (menucloseheld)
     {
         if (!windowfocused || !menuactive || consoleactive || (consoleoverlaymenu && consoleheight)
