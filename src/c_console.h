@@ -308,6 +308,7 @@ void C_UpdateClockOverlay(void);
 void C_ResumeFPSGraph(void);
 void C_UpdateFPSOverlay(void);
 void C_RestoreFPSOverlay(void);
+void C_ReapplyFPSOverlay(void);
 void C_UpdateTimerOverlay(void);
 void C_UpdatePathOverlay(void);
 void C_UpdatePlayerStatsOverlay(void);

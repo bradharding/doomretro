@@ -486,6 +486,9 @@ bool V_ScreenShot(void)
     if ((cleanscreenshots || fading) && !splashscreen)
         D_Display();
 
+    if (!takingcleancreenshot)
+        C_ReapplyFPSOverlay();
+
     if ((result = V_CaptureScreenShot(job, window, lbmpath1)) && mapwindow && gamestate == GS_LEVEL)
     {
         V_FindScreenShotName(folder, "Automap", &mapcounter, lbmname2, sizeof(lbmname2),
@@ -494,6 +497,8 @@ bool V_ScreenShot(void)
         if (!V_CaptureScreenShot(job, mapwindow, lbmpath2))
             lbmpath2[0] = '\0';
     }
+
+    C_RestoreFPSOverlay();
 
     if (job->numscreenshots)
     {

@@ -232,6 +232,7 @@ uint64_t                fpsgraphlastupdate;
 static byte             fpscleanframe[MAXSCREENAREA];
 static byte             fpsdrawnframe[MAXSCREENAREA];
 static int              fpsframearea;
+static bool             fpsoverlaypresented;
 
 static int C_GetCurrentTopRow(void);
 static int C_EnsureHistoryIndex(void);
@@ -2989,12 +2990,24 @@ static void C_GetOverlayTextColors(void)
 
 void C_RestoreFPSOverlay(void)
 {
-    if (fpsframearea == SCREENAREA)
+    if ((fpsoverlaypresented = (fpsframearea == SCREENAREA)))
         for (int i = 0; i < fpsframearea; i++)
             if (fpscleanframe[i] != fpsdrawnframe[i] && screens[0][i] == fpsdrawnframe[i])
                 screens[0][i] = fpscleanframe[i];
 
     fpsframearea = 0;
+}
+
+void C_ReapplyFPSOverlay(void)
+{
+    if (!fpsoverlaypresented || fpsframearea)
+        return;
+
+    for (int i = 0; i < SCREENAREA; i++)
+        if (fpscleanframe[i] != fpsdrawnframe[i] && screens[0][i] == fpscleanframe[i])
+            screens[0][i] = fpsdrawnframe[i];
+
+    fpsframearea = SCREENAREA;
 }
 
 void C_UpdateFPSOverlay(void)
