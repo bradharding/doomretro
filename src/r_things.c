@@ -1358,7 +1358,8 @@ static void R_DrawPlayerVisSprite(const vissprite_t *vis)
 
     for (dc_x = vis->x1; dc_x <= x2; dc_x++, frac += pspriteiscale)
     {
-        const rcolumn_t *column = &patch->columns[BETWEEN(0, (frac >> FRACBITS), patchwidth - 1)];
+        const int       col = BETWEEN(0, (frac >> FRACBITS), patchwidth - 1);
+        const rcolumn_t *column = &patch->columns[vis->flipped ? patchwidth - 1 - col : col];
 
         if ((dc_numposts = column->numposts))
             R_BlastPlayerSpriteColumn(column);
@@ -1990,6 +1991,7 @@ static void R_DrawPlayerSprite(const pspdef_t *psp, bool invisibility, bool alte
     vis->texturemid = (BASEYCENTER << FRACBITS) + FRACUNIT / 4 - (psp->sy + ABS(viewplayer->bounce)
         - spritetopoffset[lump]);
     vis->patch = lump;
+    vis->flipped = (sprframe->flip & 1);
 
     // interpolation for weapon bobbing
     if (interpolatesprites)
