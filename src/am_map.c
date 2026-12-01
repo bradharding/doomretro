@@ -727,7 +727,7 @@ static void AM_NormalizeMarkText(char *text)
     size_t  end = strlen(text);
     size_t  out = 0;
 
-    while (end && (isspace((unsigned char)text[end - 1]) || ispunct((unsigned char)text[end - 1])))
+    while (end && isspace((unsigned char)text[end - 1]))
         end--;
 
     for (size_t i = 0; i < end; i++)
