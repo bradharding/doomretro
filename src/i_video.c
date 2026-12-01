@@ -754,23 +754,38 @@ void I_RestoreMousePointerPosition(void)
     SDL_WarpMouseInWindow(window, mousepointerx, mousepointery);
 }
 
-static void SmoothMouse(int *x, int *y)
-{
-    const fixed_t   adjustment = FixedDiv(fractionaltic, FRACUNIT + fractionaltic);
-    static int      xx, yy;
-
-    *x += xx;
-    xx = FixedMul(*x, adjustment);
-    *x -= xx;
-
-    *y += yy;
-    yy = FixedMul(*y, adjustment);
-    *y -= yy;
-}
-
 static int AccelerateMouse(int value)
 {
     return (value < -10 ? value * 2 + 10 : (value < 10 ? value : value * 2 - 10));
+}
+
+static void I_ProcessMouseMotion(event_t *ev, int x, int y)
+{
+    ev->data2 = (m_acceleration ? AccelerateMouse(x) : x);
+    ev->data3 = (m_acceleration ? AccelerateMouse(y) : y);
+}
+
+void I_UpdateMouse(void)
+{
+    int x, y;
+
+    if (!G_UseFastMouseInput())
+        return;
+
+    SDL_PumpEvents();
+
+    if (!(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) || !SDL_GetRelativeMouseMode())
+        return;
+
+    SDL_GetRelativeMouseState(&x, &y);
+
+    if (x || y)
+    {
+        event_t ev = { 0 };
+
+        I_ProcessMouseMotion(&ev, x, y);
+        G_MouseMovementResponder(ev.data2, ev.data3);
+    }
 }
 
 static void I_ReadMouse(void)
@@ -840,21 +855,7 @@ static void I_ReadMouse(void)
                 }
             }
             else
-            {
-                if (m_smoothing)
-                    SmoothMouse(&x, &y);
-
-                if (m_acceleration)
-                {
-                    ev.data2 = AccelerateMouse(x);
-                    ev.data3 = AccelerateMouse(y);
-                }
-                else
-                {
-                    ev.data2 = x;
-                    ev.data3 = y;
-                }
-            }
+                I_ProcessMouseMotion(&ev, x, y);
         }
 
         prevmousebuttonstate = mousebuttonstate;

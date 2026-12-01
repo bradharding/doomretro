@@ -91,6 +91,7 @@ void SetCapsLockState(bool enabled);
 // Quick synchronous operations are performed here.
 // Can call D_PostEvent.
 void I_StartTic(void);
+void I_UpdateMouse(void);
 
 // Called by D_DoomMain,
 // determines the hardware configuration

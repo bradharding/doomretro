@@ -972,8 +972,6 @@ consolecmd_t consolecmds[] =
         "The mouse's horizontal sensitivity (" BOLD("0") " to " BOLD("128") ")."),
     FLOATCVAR(m_sensitivity_vertical, "", "", floatfunc1, floatfunc2, 0,
         "The mouse's vertical sensitivity (" BOLD("0") " to " BOLD("128") ")."),
-    BOOLCVAR(m_smoothing, "", "", boolfunc1, boolfunc2, 0,
-        "Toggles the smoothing of mouse movement."),
     CCMD(map, "", warp, mapfunc1, mapfunc2, true, MAPFORMAT1,
         "Warps you to another map."),
     CCMD(maplist, "", "", nullfunc1, maplistfunc2, false, "",

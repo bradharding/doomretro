@@ -35,6 +35,8 @@
 
 #pragma once
 
+#include "doomtype.h"
+
 // The data sampled per tic.
 // Mainly movements/button commands per game tic.
 // [BH] forwardmove, sidemove and angleturn need to be explicitly signed
@@ -45,4 +47,6 @@ typedef struct
     signed short    angleturn;      // << 16 for angle delta
     int             buttons;
     int             pitch;
+    bool            mouseviewangle;
+    bool            mouseviewpitch;
 } ticcmd_t;

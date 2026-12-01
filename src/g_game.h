@@ -91,6 +91,9 @@ void G_QueueJump(void);
 
 void G_Ticker(void);
 bool G_Responder(const event_t *ev);
+bool G_UseFastMouseInput(void);
+void G_MouseMovementResponder(const int x, const int y);
+void G_UpdateMouseView(angle_t *angle, float *pitch);
 
 void G_PlayerReborn(void);
 

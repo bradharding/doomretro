@@ -560,6 +560,8 @@ static void saveg_read_ticcmd_t(ticcmd_t *str)
     str->angleturn = saveg_read16();
     str->buttons = (!P_SaveGameVersionAtLeast(savegameversion_5_7_1) ? saveg_read8() : saveg_read32());
     str->pitch = saveg_read32();
+    str->mouseviewangle = false;
+    str->mouseviewpitch = false;
 }
 
 static void saveg_write_ticcmd_t(const ticcmd_t *str)
