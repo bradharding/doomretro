@@ -210,6 +210,7 @@ typedef struct player_s
     int             oldpitch;
 
     unsigned int    jumptics;
+    bool            jumpheld;
 
     fixed_t         recoil;
     fixed_t         oldrecoil;

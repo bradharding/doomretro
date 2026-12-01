@@ -772,7 +772,14 @@ void P_PlayerThink(void)
         cmd->buttons = 0;
 
     if (cmd->buttons & BT_JUMP)
-        P_TryJump(mo, movementlocked);
+    {
+        if (!viewplayer->jumpheld)
+            P_TryJump(mo, movementlocked);
+
+        viewplayer->jumpheld = true;
+    }
+    else
+        viewplayer->jumpheld = false;
 
     if ((cmd->buttons & BT_CHANGE) && (!automapactive || am_followmode))
     {

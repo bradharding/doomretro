@@ -662,6 +662,7 @@ static void saveg_read_player_t(void)
     viewplayer->recoil = saveg_read32();
     viewplayer->oldrecoil = saveg_read32();
     viewplayer->jumptics = saveg_read32();
+    viewplayer->jumpheld = false;
 
     if (!freelook)
     {
