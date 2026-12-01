@@ -120,6 +120,7 @@ static bool     pendingactivation;
 static bool     pendingactivationdrawn;
 static bool     pendingactivationfiring;
 static bool     pendingactivationwithmouse;
+static bool     pendingactivationmessage;
 static event_t  pendingactivationevent;
 static int      pendingactivationkey;
 static menu_t   *pendingactivationmenu;
@@ -3683,6 +3684,7 @@ static void M_DeferMenuItemActivation(const event_t *ev, const int key, const bo
     pendingactivation = true;
     pendingactivationdrawn = false;
     pendingactivationwithmouse = withmouse;
+    pendingactivationmessage = messagetoprint;
     pendingactivationevent = *ev;
     pendingactivationkey = key;
     pendingactivationmenu = currentmenu;
@@ -3756,16 +3758,8 @@ bool M_Responder(event_t *ev)
 
             pressedmenu = NULL;
             pressedmessagebutton = -1;
-
-            if (!pressmessage)
-            {
-                M_DeferMenuItemActivation(ev, presskey, false);
-                return true;
-            }
-
-            menuitemactivatedonrelease = true;
-            key = presskey;
-            goto handlekey;
+            M_DeferMenuItemActivation(ev, presskey, menuitemactivatedwithmouse);
+            return true;
         }
 
         if ((pressinput == ev_keydown && ev->type == ev_keydown && ev->data1 == presscontrol)
@@ -4129,11 +4123,12 @@ bool M_Responder(event_t *ev)
 
                 if (pressedmessagebuttoninside)
                 {
-                    key = quitmessagebuttonkey[pressedmessagebutton];
+                    const int   buttonkey = quitmessagebuttonkey[pressedmessagebutton];
+
                     pressedmessagebutton = -1;
-                    menuitemactivatedonrelease = true;
                     mousewait = I_GetTime() + 8;
-                    goto handlekey;
+                    M_DeferMenuItemActivation(ev, buttonkey, menuitemactivatedwithmouse);
+                    return true;
                 }
 
                 pressedmessagebutton = -1;
@@ -6151,11 +6146,11 @@ void M_CloseMenu(void)
     menucloseheld = false;
     pressedmenu = NULL;
     pressedslider = NULL;
-    pendingactivation = false;
 
     if (!menuactive)
         return;
 
+    pendingactivation = false;
     menuactive = false;
     menublurtic = -1;
     menuitemfadecount = 0;
@@ -6222,8 +6217,10 @@ void M_Ticker(void)
 {
     if (pendingactivation)
     {
-        if (!windowfocused || !menuactive || messagetoprint || consoleactive
-            || currentmenu != pendingactivationmenu || itemon != pendingactivationitem)
+        if (!windowfocused || consoleactive
+            || (pendingactivationmessage ? !messagetoprint || !messagebuttonsactive :
+                !menuactive || messagetoprint || currentmenu != pendingactivationmenu
+                || itemon != pendingactivationitem))
             pendingactivation = false;
         else if (pendingactivationdrawn && I_GetTime() >= pendingactivationtic)
         {
@@ -6235,6 +6232,9 @@ void M_Ticker(void)
             pendingactivationfiring = false;
         }
     }
+
+    if (!menuactive)
+        return;
 
     if (menucloseheld)
     {

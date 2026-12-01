@@ -75,7 +75,7 @@ void TryRunTics(void)
         if (advancetitle)
             D_DoAdvanceTitle();
 
-        if (menuactive)
+        if (menuactive || messagetoprint)
             M_Ticker();
 
         G_Ticker();
