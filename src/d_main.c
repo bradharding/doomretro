@@ -1775,7 +1775,7 @@ static void D_ProcessDehOnCmdLine(void)
             if (*myargv[p] == '-')
                 deh = (M_StringCompare(myargv[p], "-deh") || M_StringCompare(myargv[p], "-bex"));
             else if (deh)
-                D_ProcessDehFile(myargv[p], 0, false);
+                D_ProcessDehFile(D_TryFindWADByName(myargv[p]), 0, false);
     }
 }
 
