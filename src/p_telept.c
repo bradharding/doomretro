@@ -313,6 +313,10 @@ bool EV_SilentLineTeleport(const line_t *line, int side, mobj_t *thing, const bo
             // Sine, cosine of angle adjustment
             const fixed_t   s = finesine[angle >> ANGLETOFINESHIFT];
             const fixed_t   c = finecosine[angle >> ANGLETOFINESHIFT];
+            const bool      interpolate = (thing->interpolate == 1);
+            const fixed_t   dx = (interpolate ? thing->x - thing->oldx : 0);
+            const fixed_t   dy = (interpolate ? thing->y - thing->oldy : 0);
+            const fixed_t   dz = (interpolate ? thing->z - thing->oldz : 0);
 
             // Maximum distance thing can be moved away from interpolated
             // exit, to ensure that it is on the correct side of exit linedef
@@ -382,6 +386,7 @@ bool EV_SilentLineTeleport(const line_t *line, int side, mobj_t *thing, const bo
                 {
                     // Save the current deltaviewheight, used in stepping
                     const fixed_t   deltaviewheight = player->deltaviewheight;
+                    const fixed_t   viewdelta = (interpolate ? player->viewz - player->oldviewz : 0);
 
                     // Clear deltaviewheight, since we don't want any changes now
                     player->deltaviewheight = 0;
@@ -392,6 +397,9 @@ bool EV_SilentLineTeleport(const line_t *line, int side, mobj_t *thing, const bo
                     // Reset the delta to have the same dynamics as before
                     player->deltaviewheight = deltaviewheight;
 
+                    if (interpolate)
+                        player->oldviewz = player->viewz - viewdelta;
+
                     thing->angle += angle;
                 }
                 else
@@ -399,6 +407,15 @@ bool EV_SilentLineTeleport(const line_t *line, int side, mobj_t *thing, const bo
             }
             else
                 thing->angle += angle;
+
+            if (interpolate)
+            {
+                thing->oldx = thing->x - (FixedMul(dx, c) - FixedMul(dy, s));
+                thing->oldy = thing->y - (FixedMul(dy, c) + FixedMul(dx, s));
+                thing->oldz = thing->z - dz;
+                thing->oldangle += angle;
+                thing->interpolate = 1;
+            }
 
             return true;
         }
