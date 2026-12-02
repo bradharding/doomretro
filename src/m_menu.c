@@ -3406,7 +3406,7 @@ static void M_DrawQuitMessageButtons(void)
         const int   fade = M_GetMessageButtonHighlightFade(i);
 
         V_SetMenuHighlightFade(fade);
-        V_SetMenuItemFlash(menuhighlight && !vanilla && windowfocused
+        V_SetMenuButtonFlash(menuhighlight && !vanilla && windowfocused
             && pressedmessagebutton == i && pressedmessagebuttoninside);
         M_WriteText(quitmessagebuttonx[i] + 6, quitmessagebuttony + 4,
             quitmessagebuttontext[i], (fade > 0), true, '\0');
