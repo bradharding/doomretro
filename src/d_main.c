@@ -746,7 +746,6 @@ patch_t         *titlelump;
 
 static patch_t  *fineprintlump;
 static patch_t  *logolump[LOGOFRAMES];
-static patch_t  *splashbacklump;
 static byte     *splashpal;
 static short    fineprintwidth;
 static short    fineprintheight;
@@ -756,8 +755,6 @@ static short    logowidth;
 static short    logoheight;
 static int      logox;
 static int      logoy;
-static short    splashbackwidth;
-static short    splashbackheight;
 
 //
 // D_PageTicker
@@ -798,8 +795,6 @@ void D_SplashDrawer(void)
 {
     gamestate = GS_TITLESCREEN;
     memset(screens[0], BLACK, SCREENAREA);
-    V_DrawBigPatch(MAX(0, (SCREENWIDTH - splashbackwidth) / 2), 0, splashbackwidth, splashbackheight,
-        splashbacklump, NULL);
     V_DrawBigPatch(logox, logoy, logowidth, logoheight, logolump[BETWEEN(0, 94 - logotic, LOGOFRAMES - 1)], tinttab75);
     V_DrawBigPatch(fineprintx, fineprinty, fineprintwidth, fineprintheight, fineprintlump, tinttab75);
     I_SetPalette(&splashpal[BETWEEN(0, (pagetic < 9 ? 9 - pagetic :
@@ -2599,10 +2594,6 @@ static void D_DoomMainSetup(void)
     fineprintheight = LITTLESHORT(fineprintlump->height);
     fineprintx = (SCREENWIDTH - fineprintwidth) / 2 + 1;
     fineprinty = SCREENHEIGHT - fineprintheight - 14;
-
-    splashbacklump = W_CacheLumpNameFromResourceWAD("SPLSHBCK");
-    splashbackwidth = LITTLESHORT(splashbacklump->width);
-    splashbackheight = LITTLESHORT(splashbacklump->height);
 
     if (autosigil)
     {
