@@ -2866,7 +2866,7 @@ byte V_GetMenuHighlightColor(byte color, bool highlight)
     const byte  *tinttab = tinttab4;
 
     if (menuitemflash)
-        return gold6[menuhighlight && highlight ? gold4[color] : color];
+        return (menuhighlight && highlight ? gold10[color] : gold4[color]);
 
     if (!menuhighlight)
         return color;
