@@ -279,6 +279,7 @@ extern bool         hitwall;
 
 void P_CheckSpechits(void);
 bool P_CheckPosition(mobj_t *thing, const fixed_t x, const fixed_t y);
+bool P_CheckTeleportPosition(mobj_t *thing, const fixed_t x, const fixed_t y, const fixed_t z);
 mobj_t *P_CheckOnMobj(mobj_t *thing);
 bool P_CanStand(const mobj_t *thing);
 bool P_IsInLiquid(mobj_t *thing);

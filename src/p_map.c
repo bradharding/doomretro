@@ -90,6 +90,7 @@ msecnode_t      *sector_list;   // phares 03/16/98
 bool            infight;
 
 static mobj_t   *onmobj;
+static bool     checkingteleportposition;
 
 //
 // TELEPORT MOVE
@@ -406,7 +407,7 @@ static bool PIT_CheckLine(line_t *ld)
         tmdropoffz = lowfloor;
 
     // if contacted a special line, add it to the list
-    if (ld->special)
+    if (ld->special && !checkingteleportposition)
     {
         P_CheckSpechits();
         spechit[numspechit++] = ld;
@@ -426,6 +427,39 @@ static bool P_ProjectileImmune(const mobj_t *target, const mobj_t *source)
         && ((projectilegroup == PG_DEFAULT && source->type == target->type)
             // target type has special behavior, and things have the same group
             || (projectilegroup != PG_DEFAULT && projectilegroup == mobjinfo[source->type].projectilegroup)));
+}
+
+static bool PIT_CheckTeleportPosition(mobj_t *thing)
+{
+    const int64_t   dx = ABS((int64_t)thing->x - tmx);
+    const int64_t   dy = ABS((int64_t)thing->y - tmy);
+    const int64_t   stompradius = (int64_t)thing->radius + tmthing->radius;
+    const int64_t   blockdist = (int64_t)((thing->flags & MF_SPECIAL) && thing->info->pickupradius ?
+                        thing->info->pickupradius : thing->info->radius) + tmthing->radius;
+
+    if (thing == tmthing)
+        return true;
+
+    if ((thing->flags & MF_SHOOTABLE) && dx < stompradius && dy < stompradius)
+        return false;
+
+    if (!(thing->flags & MF_SOLID) || (thing->flags & MF_NOCLIP)
+        || ((thing->flags & MF_CORPSE) && !(thing->flags2 & MF2_RESURRECTING) && thing->type != MT_BARREL)
+        || dx >= blockdist || dy >= blockdist)
+        return true;
+
+    if (!infiniteheight && !compat_nopassover)
+    {
+        if (!(thing->flags & MF_SPECIAL) && ((thing->flags2 | tmthing->flags2) & MF2_PASSMOBJ)
+            && ((int64_t)tmthing->z >= (int64_t)thing->z + thing->height
+                || (int64_t)tmthing->z + tmthing->height <= thing->z))
+            return true;
+
+        if ((thing->flags & MF_SPAWNCEILING) && (int64_t)tmthing->z + tmthing->height <= thing->z)
+            return true;
+    }
+
+    return false;
 }
 
 //
@@ -824,23 +858,28 @@ bool P_CheckPosition(mobj_t *thing, const fixed_t x, const fixed_t y)
     tmbbox[BOXLEFT] = x - radius;
 
     newsec = R_PointInSubsector(x, y)->sector;
-    floorline = NULL;                               // killough 08/01/98
+    floorline = NULL;                                       // killough 08/01/98
     blockline = NULL;
     ceilingline = NULL;
 
     // Whether object can get out of a sticky situation:
-    tmunstuck = (thing->player                      // only players
-                 && thing->player->mo == thing);    // not voodoo dolls
+    tmunstuck = (!checkingteleportposition
+                 && thing->player                           // only players
+                 && thing->player->mo == thing);            // not voodoo dolls
 
     // the base floor/ceiling is from the subsector that contains the
     // point. Any contacted lines the step closer together will adjust them
     tmfloorz = tmdropoffz = newsec->floorheight;
     tmceilingz = newsec->ceilingheight;
     validcount++;
-    numspechit = 0;
 
-    if ((tmthing->flags & MF_NOCLIP) || (viewplayer->cheats & CF_FREEZE))
-        return true;
+    if (!checkingteleportposition)
+    {
+        numspechit = 0;
+
+        if ((tmthing->flags & MF_NOCLIP) || (viewplayer->cheats & CF_FREEZE))
+            return true;
+    }
 
     // Check things first, possibly picking things up.
     // The bounding box is extended by MAXRADIUS
@@ -854,7 +893,7 @@ bool P_CheckPosition(mobj_t *thing, const fixed_t x, const fixed_t y)
 
     for (int bx = xl; bx <= xh; bx++)
         for (int by = yl; by <= yh; by++)
-            if (!P_BlockThingsIterator(bx, by, &PIT_CheckThing,
+            if (!P_BlockThingsIterator(bx, by, (checkingteleportposition ? &PIT_CheckTeleportPosition : &PIT_CheckThing),
                 !(tmthing->mbf21flags & MF_MBF21_RIP)))
                 return false;
 
@@ -881,6 +920,23 @@ bool P_CheckPosition(mobj_t *thing, const fixed_t x, const fixed_t y)
                 return false;
 
     return true;
+}
+
+bool P_CheckTeleportPosition(mobj_t *thing, const fixed_t x, const fixed_t y, const fixed_t z)
+{
+    const fixed_t   oldz = thing->z;
+    bool            valid;
+
+    thing->z = z;
+    checkingteleportposition = true;
+    valid = P_CheckPosition(thing, x, y);
+    checkingteleportposition = false;
+
+    if (valid)
+        valid = (z >= tmfloorz && (int64_t)z + thing->height <= tmceilingz);
+
+    thing->z = oldz;
+    return valid;
 }
 
 //

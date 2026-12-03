@@ -299,6 +299,7 @@ bool EV_SilentLineTeleport(const line_t *line, int side, mobj_t *thing, const bo
             // Get the thing's position along the source linedef
             fixed_t         pos = (ABS(line->dx) > ABS(line->dy) ? FixedDiv(thing->x - line->v1->x, line->dx) :
                                 FixedDiv(thing->y - line->v1->y, line->dy));
+            const fixed_t   sourcepos = pos;
 
             // Get the angle between the two linedefs, for rotating
             // orientation and momentum. Rotate 180 degrees, and flip
@@ -361,6 +362,24 @@ bool EV_SilentLineTeleport(const line_t *line, int side, mobj_t *thing, const bo
                     y -= ((l->dx < 0) != side ? -1 : 1);
                 else
                     x += ((l->dy < 0) != side ? -1 : 1);
+
+            if (player)
+            {
+                const fixed_t   sourcex = line->v1->x + FixedMul(sourcepos, line->dx);
+                const fixed_t   sourcey = line->v1->y + FixedMul(sourcepos, line->dy);
+                const fixed_t   offsetx = thing->x - sourcex;
+                const fixed_t   offsety = thing->y - sourcey;
+                const fixed_t   destx = x + FixedMul(offsetx, c) - FixedMul(offsety, s);
+                const fixed_t   desty = y + FixedMul(offsety, c) + FixedMul(offsetx, s);
+                const fixed_t   destz = z + sides[l->sidenum[stepdown]].sector->floorheight;
+
+                if (P_PointOnLineSide(destx, desty, l) == (int)reverse
+                    && P_CheckTeleportPosition(thing, destx, desty, destz))
+                {
+                    x = destx;
+                    y = desty;
+                }
+            }
 
             // Attempt to teleport, aborting if blocked
             if (!P_TeleportMove(thing, x, y, z, false)) // killough 08/09/98
