@@ -913,7 +913,7 @@ void V_DrawBigStatusBarPatch(int x, int y, short width, patch_t *patch)
     }
 }
 
-void V_DrawBigPatch(int x, int y, short width, short height, patch_t *patch, const byte *tinttab)
+void V_DrawBigPatch(int x, int y, short width, short height, patch_t *patch)
 {
     int     startcol = 0;
     int     endcol = width;
@@ -971,18 +971,11 @@ void V_DrawBigPatch(int x, int y, short width, short height, patch_t *patch, con
                 {
                     byte    *dest = desttop + (size_t)posttop * SCREENWIDTH;
 
-                    if (tinttab)
-                        while (count-- > 0)
-                        {
-                            *dest = tinttab[(*source++ << 8) + *dest];
-                            dest += SCREENWIDTH;
-                        }
-                    else
-                        while (count-- > 0)
-                        {
-                            *dest = *source++;
-                            dest += SCREENWIDTH;
-                        }
+                    while (count-- > 0)
+                    {
+                        *dest = *source++;
+                        dest += SCREENWIDTH;
+                    }
                 }
             }
 
