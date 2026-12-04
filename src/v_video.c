@@ -917,7 +917,12 @@ void V_DrawBigPatch(int x, int y, short width, short height, patch_t *patch)
 {
     int     startcol = 0;
     int     endcol = width;
+    int     startrow = MAX(0, -y);
+    int     endrow = MIN(height, SCREENHEIGHT - y);
     byte    *desttop;
+
+    if (startrow >= endrow)
+        return;
 
     if (endcol > SCREENWIDTH)
     {
@@ -926,60 +931,57 @@ void V_DrawBigPatch(int x, int y, short width, short height, patch_t *patch)
         x = 0;
     }
 
-    desttop = &screens[0][y * SCREENWIDTH + x];
+    desttop = &screens[0][(size_t)(y + startrow) * SCREENWIDTH + x];
 
     for (int col = startcol; col < endcol; col++, desttop++)
     {
-        column_t    *column = (column_t *)((byte *)patch + LITTLELONG(patch->columnoffset[col]));
-        int         td;
-        int         topdelta = -1;
+        const column_t  *column = (column_t *)((byte *)patch + LITTLELONG(patch->columnoffset[col]));
+        int             skip = startrow;
+        int             count = endrow - startrow;
+        int             run;
+        const byte      *source;
+        byte            *dest = desttop;
 
-        while ((td = column->topdelta) != 0xFF)
+        while (skip >= column->length)
         {
-            byte        *source = (byte *)column + 3;
-            const int   length = column->length;
-            int         posttop = (td <= topdelta ? topdelta + td : td);
+            skip -= column->length;
+            column = (column_t *)((byte *)column + column->length + 4);
+        }
 
-            topdelta = posttop;
+        source = (byte *)column + 3 + skip;
+        run = column->length - skip;
 
-            if (posttop < height && y + posttop < SCREENHEIGHT)
+        while (count > 0)
+        {
+            int     pixels = MIN(count, run);
+
+            count -= pixels;
+
+            while (pixels >= 4)
             {
-                int count = length;
-
-                if (posttop < 0)
-                {
-                    const int   skip = -posttop;
-
-                    if (skip >= count)
-                    {
-                        column = (column_t *)((byte *)column + length + 4);
-                        continue;
-                    }
-
-                    source += skip;
-                    count -= skip;
-                    posttop = 0;
-                }
-
-                if (posttop + count > height)
-                    count = height - posttop;
-
-                if (y + posttop + count > SCREENHEIGHT)
-                    count = SCREENHEIGHT - (y + posttop);
-
-                if (count > 0)
-                {
-                    byte    *dest = desttop + (size_t)posttop * SCREENWIDTH;
-
-                    while (count-- > 0)
-                    {
-                        *dest = *source++;
-                        dest += SCREENWIDTH;
-                    }
-                }
+                *dest = *source++;
+                dest += SCREENWIDTH;
+                *dest = *source++;
+                dest += SCREENWIDTH;
+                *dest = *source++;
+                dest += SCREENWIDTH;
+                *dest = *source++;
+                dest += SCREENWIDTH;
+                pixels -= 4;
             }
 
-            column = (column_t *)((byte *)column + length + 4);
+            while (pixels-- > 0)
+            {
+                *dest = *source++;
+                dest += SCREENWIDTH;
+            }
+
+            if (count > 0)
+            {
+                column = (column_t *)((byte *)column + column->length + 4);
+                source = (byte *)column + 3;
+                run = column->length;
+            }
         }
     }
 }
