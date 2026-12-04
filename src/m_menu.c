@@ -1504,20 +1504,28 @@ static void M_DoSave(int slot)
 //
 // User wants to save. Start string input for M_Responder
 //
-static char *RemoveMapNum(const char *string)
+static bool M_SaveGameDescriptionMatchesMap(const char *description, const int ep, const int map)
 {
-    char    *newstr = M_StringDuplicate(string);
-    char    *pos = strchr(newstr, ':');
+    char    savedmapnum[sizeof(mapnum)];
+    char    savedmaptitle[sizeof(maptitle)];
+    char    savedmapnumandtitle[sizeof(mapnumandtitle)];
+    char    savedautomaptitle[sizeof(automaptitle)];
+    bool    match;
 
-    if (pos)
-    {
-        newstr = pos + 1;
+    M_StringCopy(savedmapnum, mapnum, sizeof(savedmapnum));
+    M_StringCopy(savedmaptitle, maptitle, sizeof(savedmaptitle));
+    M_StringCopy(savedmapnumandtitle, mapnumandtitle, sizeof(savedmapnumandtitle));
+    M_StringCopy(savedautomaptitle, automaptitle, sizeof(savedautomaptitle));
 
-        while (newstr[0] == ' ')
-            newstr++;
-    }
+    P_MapName(ep, map);
+    match = M_StringCompare(description, maptitle);
 
-    return newstr;
+    M_StringCopy(mapnum, savedmapnum, sizeof(mapnum));
+    M_StringCopy(maptitle, savedmaptitle, sizeof(maptitle));
+    M_StringCopy(mapnumandtitle, savedmapnumandtitle, sizeof(mapnumandtitle));
+    M_StringCopy(automaptitle, savedautomaptitle, sizeof(automaptitle));
+
+    return match;
 }
 
 char *M_BuildAutosaveName(char *buffer, size_t size)
@@ -1550,7 +1558,7 @@ void M_UpdateSaveGameName(int i)
         && W_CheckNumForName(savegamestrings[i]) >= 0)
         match = true;
 
-    if (!match && !M_StringCompare(mapnum, mapnumandtitle))
+    if (!match)
     {
         if (len >= 4 && savegamestrings[i][len - 1] == '.' && savegamestrings[i][len - 2] == '.'
             && savegamestrings[i][len - 3] == '.' && savegamestrings[i][len - 4] != '.')
@@ -1562,60 +1570,10 @@ void M_UpdateSaveGameName(int i)
 
             if (M_CheckSaveGame(&ep, &map, i))
             {
-                char    mapinfoname[128];
-
-                M_StringCopy(mapinfoname, P_GetMapName(ep, map), sizeof(mapinfoname));
-
-                switch (gamemission)
-                {
-                    case doom:
-                        if ((map == 10 && M_StringCompare(savegamestrings[i], s_HUSTR_E1M4B))
-                            || (map == 11 && M_StringCompare(savegamestrings[i], s_HUSTR_E1M8B))
-                            || M_StringCompare(savegamestrings[i],
-                                RemoveMapNum(*mapinfoname ? mapinfoname : *mapnames[(ep - 1) * 9 + map - 1])))
-                            match = true;
-
-                        break;
-
-                    case doom2:
-                        if (M_StringCompare(savegamestrings[i],
-                            RemoveMapNum(*mapinfoname ? mapinfoname :
-                                (bfgedition ? *mapnames2_bfg[map - 1] : *mapnames2[map - 1]))))
-                            match = true;
-
-                        break;
-
-                    case pack_nerve:
-                        if (M_StringCompare(savegamestrings[i],
-                            RemoveMapNum(*mapinfoname ? mapinfoname : *mapnamesn[map - 1])))
-                            match = true;
-
-                        break;
-
-                    case pack_masterlevels:
-                        if (M_StringCompare(savegamestrings[i],
-                            RemoveMapNum(*mapinfoname ? mapinfoname : *mapnamesm[map - 1])))
-                            match = true;
-
-                        break;
-
-                    case pack_plut:
-                        if (M_StringCompare(savegamestrings[i],
-                            RemoveMapNum(*mapinfoname ? mapinfoname : *mapnamesp[map - 1])))
-                            match = true;
-
-                        break;
-
-                    case pack_tnt:
-                        if (M_StringCompare(savegamestrings[i],
-                            RemoveMapNum(*mapinfoname ? mapinfoname : *mapnamest[map - 1])))
-                            match = true;
-
-                        break;
-
-                    default:
-                        break;
-                }
+                if ((gamemission == doom && map == 10 && M_StringCompare(savegamestrings[i], s_HUSTR_E1M4B))
+                    || (gamemission == doom && map == 11 && M_StringCompare(savegamestrings[i], s_HUSTR_E1M8B))
+                    || M_SaveGameDescriptionMatchesMap(savegamestrings[i], ep, map))
+                    match = true;
             }
         }
     }
