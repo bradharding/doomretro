@@ -2157,6 +2157,27 @@ void R_DrawSpan(void)
 
     if (ds_sectorcolormap == nocolormap)
     {
+        while (count >= 5)
+        {
+            *dest++ = colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             *dest++ = colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
@@ -2168,6 +2189,27 @@ void R_DrawSpan(void)
     }
     else
     {
+        while (count >= 5)
+        {
+            *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
@@ -2270,6 +2312,31 @@ void R_DrawSpanWithBrightmap(void)
 
     if (ds_sectorcolormap == nocolormap)
     {
+        while (count >= 5)
+        {
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
@@ -2283,6 +2350,31 @@ void R_DrawSpanWithBrightmap(void)
     }
     else
     {
+        while (count >= 5)
+        {
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
@@ -2552,6 +2644,27 @@ void R_DrawDitheredSpan(void)
 
     if (ds_sectorcolormap == nocolormap)
     {
+        while (count >= 5)
+        {
+            *dest++ = ds_colormap[dither[xphase]][ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_colormap[dither[(xphase + 1) & DITHERMASK]][ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_colormap[dither[(xphase + 2) & DITHERMASK]][ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_colormap[dither[(xphase + 3) & DITHERMASK]][ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             *dest++ = ds_colormap[dither[xphase]][ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]];
@@ -2564,6 +2677,31 @@ void R_DrawDitheredSpan(void)
     }
     else
     {
+        while (count >= 5)
+        {
+            *dest++ = ds_sectorcolormap[ds_colormap[dither[xphase]]
+                [ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[ds_colormap[dither[(xphase + 1) & DITHERMASK]]
+                [ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[ds_colormap[dither[(xphase + 2) & DITHERMASK]]
+                [ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[ds_colormap[dither[(xphase + 3) & DITHERMASK]]
+                [ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             *dest++ = ds_sectorcolormap[ds_colormap[dither[xphase]]
@@ -2692,6 +2830,31 @@ void R_DrawDitheredSpanWithBrightmap(void)
 
     if (ds_sectorcolormap == nocolormap)
     {
+        while (count >= 5)
+        {
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dither[xphase]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dither[(xphase + 1) & DITHERMASK]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dither[(xphase + 2) & DITHERMASK]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dither[(xphase + 3) & DITHERMASK]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
@@ -2706,6 +2869,31 @@ void R_DrawDitheredSpanWithBrightmap(void)
     }
     else
     {
+        while (count >= 5)
+        {
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dither[xphase]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dither[(xphase + 1) & DITHERMASK]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dither[(xphase + 2) & DITHERMASK]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dither[(xphase + 3) & DITHERMASK]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             dot = ds_source[R_FlatIndex(ds_xfrac, ds_yfrac)];
@@ -2843,6 +3031,27 @@ void R_DrawSpan64(void)
 
     if (ds_sectorcolormap == nocolormap)
     {
+        while (count >= 5)
+        {
+            *dest++ = colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             *dest++ = colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]];
@@ -2854,6 +3063,27 @@ void R_DrawSpan64(void)
     }
     else
     {
+        while (count >= 5)
+        {
+            *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             *dest++ = ds_sectorcolormap[colormap[ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
@@ -2956,6 +3186,31 @@ void R_DrawSpanWithBrightmap64(void)
 
     if (ds_sectorcolormap == nocolormap)
     {
+        while (count >= 5)
+        {
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
@@ -2969,6 +3224,31 @@ void R_DrawSpanWithBrightmap64(void)
     }
     else
     {
+        while (count >= 5)
+        {
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
@@ -3236,6 +3516,31 @@ void R_DrawDitheredSpan64(void)
     const byte  *dither = ditherspan[(ds_y + ditheryoffset) & DITHERMASK][ds_z];
     int         xphase = (ds_x1 + ditherxoffset) & DITHERMASK;
 
+    while (count >= 5)
+    {
+        *dest++ = ds_sectorcolormap[ds_colormap[dither[xphase]]
+            [ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
+        ds_xfrac += ds_xstep;
+        ds_yfrac += ds_ystep;
+
+        *dest++ = ds_sectorcolormap[ds_colormap[dither[(xphase + 1) & DITHERMASK]]
+            [ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
+        ds_xfrac += ds_xstep;
+        ds_yfrac += ds_ystep;
+
+        *dest++ = ds_sectorcolormap[ds_colormap[dither[(xphase + 2) & DITHERMASK]]
+            [ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
+        ds_xfrac += ds_xstep;
+        ds_yfrac += ds_ystep;
+
+        *dest++ = ds_sectorcolormap[ds_colormap[dither[(xphase + 3) & DITHERMASK]]
+            [ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)]]];
+        ds_xfrac += ds_xstep;
+        ds_yfrac += ds_ystep;
+
+        count -= 4;
+    }
+
     while (--count)
     {
         *dest++ = ds_sectorcolormap[ds_colormap[dither[xphase]]
@@ -3362,6 +3667,31 @@ void R_DrawDitheredSpanWithBrightmap64(void)
 
     if (ds_sectorcolormap == nocolormap)
     {
+        while (count >= 5)
+        {
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dither[xphase]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dither[(xphase + 1) & DITHERMASK]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dither[(xphase + 2) & DITHERMASK]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = colormap[ds_brightmap[dot]][dither[(xphase + 3) & DITHERMASK]][dot];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
@@ -3376,6 +3706,31 @@ void R_DrawDitheredSpanWithBrightmap64(void)
     }
     else
     {
+        while (count >= 5)
+        {
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dither[xphase]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dither[(xphase + 1) & DITHERMASK]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dither[(xphase + 2) & DITHERMASK]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
+            *dest++ = ds_sectorcolormap[colormap[ds_brightmap[dot]][dither[(xphase + 3) & DITHERMASK]][dot]];
+            ds_xfrac += ds_xstep;
+            ds_yfrac += ds_ystep;
+
+            count -= 4;
+        }
+
         while (--count)
         {
             dot = ds_source[R_FlatIndex64(ds_xfrac, ds_yfrac)];
