@@ -56,6 +56,9 @@ static visplane_t   **freehead = &freetail;     // killough
 visplane_t          *floorplane;
 visplane_t          *ceilingplane;
 
+static unsigned int usedplanehashes[MAXVISPLANES];
+static int          numusedplanehashes;
+
 fixed_t             planenum;
 
 int                 openings[MAXOPENINGS];
@@ -92,6 +95,9 @@ static fixed_t      cachedheight[MAXHEIGHT];
 static angle_t      *xtoskyangle;
 
 static byte         **texflatcache;
+
+static void (*planenormalfunc)(void);
+static void (*planealtfunc)(void);
 
 static byte *R_GetTexFlat(const int texnum, const rpatch_t *patch)
 {
@@ -181,11 +187,7 @@ static void R_MapPlane(const int y, const int x1)
     if (fixedcolormap)
     {
         ds_colormap[0] = ds_colormap[1] = fixedcolormap;
-
-        if (ds_flatwidth == 64 && ds_flatheight == 64)
-            altspanfunc64();
-        else
-            altspanfunc();
+        planealtfunc();
     }
     else
     {
@@ -194,75 +196,22 @@ static void R_MapPlane(const int y, const int x1)
         if (r_ditheredlighting)
         {
             if (r_radiallighting)
-            {
-                if (ds_flatwidth == 64 && ds_flatheight == 64)
-                {
-                    if (ds_brightmap)
-                        bmapspanfunc64();
-                    else
-                        spanfunc64();
-                }
-                else
-                {
-                    if (ds_brightmap)
-                        bmapspanfunc();
-                    else
-                        spanfunc();
-                }
-            }
+                planenormalfunc();
             else
             {
                 ds_colormap[1] = planezlight[BETWEEN(0, (ds_z >> LIGHTZSHIFT) + 1, MAXLIGHTZ - 1)];
 
                 if (ds_colormap[0] == ds_colormap[1])
-                {
-                    if (ds_flatwidth == 64 && ds_flatheight == 64)
-                    {
-                        if (ds_brightmap)
-                            altbmapspanfunc64();
-                        else
-                            altspanfunc64();
-                    }
-                    else
-                    {
-                        if (ds_brightmap)
-                            altbmapspanfunc();
-                        else
-                            altspanfunc();
-                    }
-                }
+                    planealtfunc();
                 else
                 {
                     ds_z = ((ds_z >> 12) & 255);
-
-                    if (ds_flatwidth == 64 && ds_flatheight == 64)
-                    {
-                        if (ds_brightmap)
-                            bmapspanfunc64();
-                        else
-                            spanfunc64();
-                    }
-                    else
-                    {
-                        if (ds_brightmap)
-                            bmapspanfunc();
-                        else
-                            spanfunc();
-                    }
+                    planenormalfunc();
                 }
             }
         }
-        else if (ds_flatwidth == 64 && ds_flatheight == 64)
-        {
-            if (ds_brightmap)
-                bmapspanfunc64();
-            else
-                spanfunc64();
-        }
-        else if (ds_brightmap)
-            bmapspanfunc();
         else
-            spanfunc();
+            planenormalfunc();
     }
 
     if (spanshadows && planez < viewz)
@@ -286,17 +235,18 @@ void R_ClearPlanes(void)
         ceilingclip[i] = -1;
     }
 
-    // [PN] Optimize loop by avoiding unnecessary assignments and checks.
-    // Only process non-null visplanes and simplify inner loop performance.
-    for (int i = 0; i < MAXVISPLANES; i++)
-        if (visplanes[i])
-        {
-            *freehead = visplanes[i];
-            visplanes[i] = NULL;
+    for (int i = 0; i < numusedplanehashes; i++)
+    {
+        const unsigned int hash = usedplanehashes[i];
 
-            while (*freehead)
-                freehead = &(*freehead)->next;
-        }
+        *freehead = visplanes[hash];
+        visplanes[hash] = NULL;
+
+        while (*freehead)
+            freehead = &(*freehead)->next;
+    }
+
+    numusedplanehashes = 0;
 
     lastopening = openings;
 
@@ -316,6 +266,9 @@ static visplane_t *new_visplane(const unsigned int hash)
 
     if (check)
     {
+        if (!visplanes[hash])
+            usedplanehashes[numusedplanehashes++] = hash;
+
         check->next = visplanes[hash];
         visplanes[hash] = check;
     }
@@ -490,6 +443,17 @@ static void R_MakeSpans(visplane_t *pl)
     ds_zlight = planezlight;
     pl->top[pl->left - 1] = USHRT_MAX;
     pl->top[stop] = USHRT_MAX;
+
+    if (ds_flatwidth == 64 && ds_flatheight == 64)
+    {
+        planenormalfunc = (ds_brightmap ? bmapspanfunc64 : spanfunc64);
+        planealtfunc = (ds_brightmap ? altbmapspanfunc64 : altspanfunc64);
+    }
+    else
+    {
+        planenormalfunc = (ds_brightmap ? bmapspanfunc : spanfunc);
+        planealtfunc = (ds_brightmap ? altbmapspanfunc : altspanfunc);
+    }
 
     for (ds_x2 = pl->left; ds_x2 <= stop; ds_x2++)
     {
@@ -686,8 +650,8 @@ void R_DrawPlanes(void)
 
     spanshadows = R_PrepareShadows();
 
-    for (int i = 0; i < MAXVISPLANES; i++)
-        for (visplane_t *pl = visplanes[i]; pl; pl = pl->next)
+    for (int i = 0; i < numusedplanehashes; i++)
+        for (visplane_t *pl = visplanes[usedplanehashes[i]]; pl; pl = pl->next)
             if (pl->modified && pl->left <= pl->right)
             {
                 const int   picnum = pl->picnum;
