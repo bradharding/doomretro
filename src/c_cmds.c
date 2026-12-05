@@ -571,6 +571,7 @@ static void am_forcepalettefunc2(char *cmd, char *parms);
 static void am_gridsizefunc2(char *cmd, char *parms);
 static void am_pathfunc2(char *cmd, char *parms);
 static void am_rotatemodefunc2(char *cmd, char *parms);
+static void am_thickwallsfunc2(char *cmd, char *parms);
 static bool armortypefunc1(char *cmd, char *parms);
 static void armortypefunc2(char *cmd, char *parms);
 static void autotiltfunc2(char *cmd, char *parms);
@@ -788,6 +789,8 @@ consolecmd_t consolecmds[] =
         ", or " BOLD("0") " to " BOLD("255") ")."),
     COLORCVAR(am_teleportercolor, am_teleportercolour,
         "The color of teleporter lines in the automap (" BOLD("0") " to " BOLD("255") ")."),
+    BOOLCVAR(am_thickwalls, "", "", boolfunc1, am_thickwallsfunc2, 0,
+        "Toggles drawing solid walls using thick lines in the automap."),
     COLORCVAR(am_thingcolor, am_thingcolour,
         "The color of things in the automap when you cheat (" BOLD("0") " to " BOLD("255") ")."),
     COLORCVAR(am_tswallcolor, am_tswallcolour,
@@ -11866,6 +11869,19 @@ static void am_rotatemodefunc2(char *cmd, char *parms)
 
     if (automapactive && am_rotatemode != am_rotatemode_old)
         AM_ToggleRotateMode(am_rotatemode);
+}
+
+//
+// am_thickwalls CVAR
+//
+static void am_thickwallsfunc2(char *cmd, char *parms)
+{
+    const bool  am_thickwalls_old = am_thickwalls;
+
+    boolfunc2(cmd, parms);
+
+    if (am_thickwalls != am_thickwalls_old)
+        AM_InitPixelSize();
 }
 
 //
