@@ -233,9 +233,11 @@ static void (*putbigwalldot)(int, int, const byte *);
 static void (*putbigdot)(int, int, const byte *);
 static void (*putbigdot2)(int, int, const byte *);
 static inline void PUTDOT(int x, int y, const byte *color);
+static inline void PUTLOWDOT(int x, int y, const byte *color);
 static inline void PUTDOT2(int x, int y, const byte *color);
+static inline void PUTLOWDOT2(int x, int y, const byte *color);
 static inline void PUTBIGDOT(int x, int y, const byte *color);
-static inline void PUTBIGDOT2(int x, int y, const byte *color);
+static inline void PUTLOWBIGDOT(int x, int y, const byte *color);
 
 static void AM_ActivateNewScale(void)
 {
@@ -245,8 +247,10 @@ static void AM_ActivateNewScale(void)
     m_h = FTOM(MAPHEIGHT);
     m_x -= m_w / 2;
     m_y -= m_h / 2;
-    putbigwalldot = (r_detail == r_detail_low
-        || (am_thickwalls && scale_mtof >= USEBIGDOTS) ? &PUTBIGDOT : &PUTDOT);
+
+    putbigwalldot = (r_detail == r_detail_low ?
+        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
+        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTBIGDOT : &PUTDOT));
 }
 
 static void AM_SaveScaleAndLoc(void)
@@ -271,8 +275,10 @@ static void AM_RestoreScaleAndLoc(void)
     // Change the scaling multipliers
     scale_mtof = FixedDiv(MAPWIDTH << FRACBITS, m_w);
     scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
-    putbigwalldot = (r_detail == r_detail_low
-        || (am_thickwalls && scale_mtof >= USEBIGDOTS) ? &PUTBIGDOT : &PUTDOT);
+
+    putbigwalldot = (r_detail == r_detail_low ?
+        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
+        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTBIGDOT : &PUTDOT));
 }
 
 //
@@ -514,8 +520,9 @@ static void AM_LevelInit(void)
     if (scale_mtof > max_scale_mtof)
         scale_mtof = min_scale_mtof;
 
-    putbigwalldot = (r_detail == r_detail_low
-        || (am_thickwalls && scale_mtof >= USEBIGDOTS) ? &PUTBIGDOT : &PUTDOT);
+    putbigwalldot = (r_detail == r_detail_low ?
+        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
+        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTBIGDOT : &PUTDOT));
     scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
 
     // for saving and restoring
@@ -543,9 +550,9 @@ void AM_InitPixelSize(void)
     }
     else
     {
-        putbigdot = &PUTBIGDOT;
-        putbigdot2 = &PUTBIGDOT2;
-        putbigwalldot = &PUTBIGDOT;
+        putbigdot = &PUTLOWDOT;
+        putbigdot2 = &PUTLOWDOT2;
+        putbigwalldot = (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT);
     }
 }
 
@@ -1904,6 +1911,27 @@ static inline void PUTDOT2(int x, int y, const byte *color)
         *(mapscreen + y + x) = *color;
 }
 
+static inline int LOWDOTY(const int y)
+{
+    return ((y >= 0 ? y / MAPWIDTH : -((-y + MAPWIDTH - 1) / MAPWIDTH)) & ~1) * MAPWIDTH;
+}
+
+static inline void PUTLOWDOT(int x, int y, const byte *color)
+{
+    PUTBIGDOT(x & ~1, LOWDOTY(y), color);
+}
+
+static inline void PUTLOWDOT2(int x, int y, const byte *color)
+{
+    const int   lowx = x & ~1;
+    const int   lowy = LOWDOTY(y);
+
+    PUTDOT2(lowx, lowy, color);
+    PUTDOT2(lowx + 1, lowy, color);
+    PUTDOT2(lowx, lowy + MAPWIDTH, color);
+    PUTDOT2(lowx + 1, lowy + MAPWIDTH, color);
+}
+
 static inline void PUTBIGDOT(int x, int y, const byte *color)
 {
     if (x >= 0)
@@ -1932,17 +1960,15 @@ static inline void PUTBIGDOT(int x, int y, const byte *color)
     }
 }
 
-static inline void PUTBIGDOT2(int x, int y, const byte *color)
+static inline void PUTLOWBIGDOT(int x, int y, const byte *color)
 {
-    if (x >= 0 && x < MAPWIDTH - 1 && y >= 0 && y < MAPAREA)
-    {
-        byte    *dot = mapscreen + y + x;
+    const int   lowx = x & ~1;
+    const int   lowy = LOWDOTY(y);
 
-        *dot = *color;
-        *(dot + 1) = *color;
-        *(dot + MAPWIDTH) = *color;
-        *(dot + MAPWIDTH + 1) = *color;
-    }
+    PUTBIGDOT(lowx, lowy, color);
+    PUTBIGDOT(lowx + 2, lowy, color);
+    PUTBIGDOT(lowx, lowy + MAPWIDTH * 2, color);
+    PUTBIGDOT(lowx + 2, lowy + MAPWIDTH * 2, color);
 }
 
 static inline byte *AM_AntialiasingTable(const int coverage)
@@ -1972,40 +1998,39 @@ static inline byte *AM_AntialiasingTable(const int coverage)
 static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *color,
     const int coverage, const bool thick, const bool priority)
 {
+    const int   pixelsize = (r_detail == r_detail_low ? 2 : 1);
+    const int   dotsize = pixelsize * (thick ? 2 : 1);
+    const int   dotx = x * pixelsize;
+    const int   doty = y * pixelsize;
+
     if (coverage <= 0)
         return;
 
-    if (x >= 0 && x < MAPWIDTH && y >= 0 && y < MAPHEIGHT)
-    {
-        const int   index = y * MAPWIDTH + x;
-
-        if (!priority || priorities[(am_mapcolor[index] << 8) + *color] == *color)
+    for (int row = 0; row < dotsize; row++)
+        for (int col = 0; col < dotsize; col++)
         {
-            byte    *dot = mapscreen + index;
-            byte    *table;
+            const int px = dotx + col;
+            const int py = doty + row;
 
-            if (priority)
-                am_mapcolor[index] = *color;
+            if (px >= 0 && px < MAPWIDTH && py >= 0 && py < MAPHEIGHT)
+            {
+                const int   index = py * MAPWIDTH + px;
 
-            if ((table = AM_AntialiasingTable(coverage)))
-                *dot = table[(*dot << 8) + *color];
-            else
-                *dot = *color;
+                if (!priority || priorities[(am_mapcolor[index] << 8) + *color] == *color)
+                {
+                    byte    *dot = mapscreen + index;
+                    byte    *table;
+
+                    if (priority)
+                        am_mapcolor[index] = *color;
+
+                    if ((table = AM_AntialiasingTable(coverage)))
+                        *dot = table[(*dot << 8) + *color];
+                    else
+                        *dot = *color;
+                }
+            }
         }
-    }
-
-    if (thick)
-    {
-        if (x + 1 < MAPWIDTH)
-            AM_PutAntialiasedDot(x + 1, y, color, coverage, false, priority);
-        if (y + 1 < MAPHEIGHT)
-        {
-            AM_PutAntialiasedDot(x, y + 1, color, coverage, false, priority);
-
-            if (x + 1 < MAPWIDTH)
-                AM_PutAntialiasedDot(x + 1, y + 1, color, coverage, false, priority);
-        }
-    }
 }
 
 static inline int AM_WuCoverage(const fixed_t intensity)
@@ -2028,6 +2053,14 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1,
         fixed_t     intery;
         int         xpxl1, ypxl1;
         int         xpxl2, ypxl2;
+
+        if (r_detail == r_detail_low)
+        {
+            x0 /= 2;
+            y0 /= 2;
+            x1 /= 2;
+            y1 /= 2;
+        }
 
         if (x0 == x1 && y0 == y1)
         {
@@ -2126,13 +2159,28 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1,
 
 static inline void PUTTRANSLUCENTDOT(int x, int y, const byte *color)
 {
-    if (x >= 0 && x < MAPWIDTH && y >= 0 && y < MAPAREA)
-    {
-        byte    *dot = mapscreen + y + x;
+    const int   size = (r_detail == r_detail_low ? 2 : 1);
 
-        if (*dot != tinttab50[*color])
-            *dot = tinttab50[(*dot << 8) + *color];
+    if (size == 2)
+    {
+        x &= ~1;
+        y = LOWDOTY(y);
     }
+
+    for (int row = 0; row < size; row++)
+        for (int col = 0; col < size; col++)
+        {
+            const int dotx = x + col;
+            const int doty = y + row * MAPWIDTH;
+
+            if (dotx >= 0 && dotx < MAPWIDTH && doty >= 0 && doty < MAPAREA)
+            {
+                byte    *dot = mapscreen + doty + dotx;
+
+                if (*dot != tinttab50[*color])
+                    *dot = tinttab50[(*dot << 8) + *color];
+            }
+        }
 }
 
 //
@@ -2143,8 +2191,9 @@ static void AM_DrawFline(int x0, int y0, int x1, int y1, const byte *color,
 {
     if (am_antialiasing)
     {
-        AM_DrawWuLine(x0, y0, x1, y1, color, (putdot == PUTBIGDOT || putdot == PUTBIGDOT2),
-            (putdot == PUTDOT || putdot == PUTBIGDOT));
+        AM_DrawWuLine(x0, y0, x1, y1, color,
+            (putdot == PUTBIGDOT || putdot == PUTLOWBIGDOT),
+            (putdot == PUTDOT || putdot == PUTBIGDOT || putdot == PUTLOWDOT || putdot == PUTLOWBIGDOT));
         return;
     }
 
@@ -3337,8 +3386,6 @@ void AM_Drawer(void)
 
     if (r_detail == r_detail_low)
     {
-        V_LowGraphicDetail_2x2(mapscreen, MAPWIDTH, 0, 0, MAPWIDTH, MAPAREA, 2, 2);
-
         if (nummarks)
             AM_DrawMarks(bigmarknums);
 
