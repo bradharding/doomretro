@@ -290,7 +290,7 @@ void R_RenderMaskedSegRange(const drawseg_t *ds, const int x1, const int x2)
                     dc_z = ((spryscale >> 5) & 255);
                 }
 
-                dc_iscale = UINT_MAX / (unsigned int)spryscale;
+                dc_iscale = UINT_MAX / (uint64_t)spryscale;
 
                 // draw the texture
                 R_BlastMaskedSegColumn(column);
@@ -381,7 +381,7 @@ static void R_RenderSegLoop(void)
             }
 
             dc_x = rw_x;
-            dc_iscale = UINT_MAX / (unsigned int)fracscale;
+            dc_iscale = UINT_MAX / (uint64_t)fracscale;
 
             if (r_ditheredlighting)
                 samecolormap = !memcmp(dc_colormap, dc_nextcolormap, sizeof(dc_colormap));
@@ -579,7 +579,7 @@ static void R_RenderSegLoop(void)
 static fixed_t R_ScaleFromGlobalAngle(angle_t visangle)
 {
     const angle_t   angle = ANG90 + visangle;
-    const int       den = FixedMul(rw_distance, finesine[angle >> ANGLETOFINESHIFT]);
+    const fixed_t   den = FixedMul(rw_distance, finesine[angle >> ANGLETOFINESHIFT]);
     const fixed_t   num = FixedMul(projection, finesine[(angle + viewangle - rw_normalangle) >> ANGLETOFINESHIFT]);
 
     return MAX(256, FixedDiv(num, den));

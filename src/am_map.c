@@ -2009,8 +2009,8 @@ static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *co
     for (int row = 0; row < dotsize; row++)
         for (int col = 0; col < dotsize; col++)
         {
-            const int px = dotx + col;
-            const int py = doty + row;
+            const int   px = dotx + col;
+            const int   py = doty + row;
 
             if (px >= 0 && px < MAPWIDTH && py >= 0 && py < MAPHEIGHT)
             {
@@ -2043,16 +2043,16 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1,
 {
     if (AM_ClipMlineFrac(&x0, &y0, &x1, &y1))
     {
-        bool        steep;
-        fixed_t     gradient;
-        fixed_t     dx, dy;
-        fixed_t     xend, yend;
-        fixed_t     xgap;
-        fixed_t     fpart;
-        fixed_t     rfpart;
-        fixed_t     intery;
-        int         xpxl1, ypxl1;
-        int         xpxl2, ypxl2;
+        bool    steep;
+        fixed_t gradient;
+        fixed_t dx, dy;
+        fixed_t xend, yend;
+        fixed_t xgap;
+        fixed_t fpart;
+        fixed_t rfpart;
+        fixed_t intery;
+        int     xpxl1, ypxl1;
+        int     xpxl2, ypxl2;
 
         if (r_detail == r_detail_low)
         {
@@ -2170,8 +2170,8 @@ static inline void PUTTRANSLUCENTDOT(int x, int y, const byte *color)
     for (int row = 0; row < size; row++)
         for (int col = 0; col < size; col++)
         {
-            const int dotx = x + col;
-            const int doty = y + row * MAPWIDTH;
+            const int   dotx = x + col;
+            const int   doty = y + row * MAPWIDTH;
 
             if (dotx >= 0 && dotx < MAPWIDTH && doty >= 0 && doty < MAPAREA)
             {
