@@ -453,7 +453,6 @@ void D_Display(void)
     bool                done;
 
     I_UpdateDiscordRPC();
-    I_UpdateMouse();
 
     V_UpdateScreenShot();
 

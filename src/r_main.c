@@ -42,7 +42,6 @@
 #include "d_deh.h"
 #include "doomstat.h"
 #include "d_loop.h"
-#include "g_game.h"
 #include "i_colors.h"
 #include "i_timer.h"
 #include "m_config.h"
@@ -1210,18 +1209,17 @@ static void R_SetupFrame(void)
         // Don't interpolate during a paused state
         && !menuactive && !consoleactive && !consoleheight && !paused)
     {
-        float   interpitch = viewplayer->oldpitch + (viewplayer->pitch - viewplayer->oldpitch)
-                    * (float)FIXED2DOUBLE(fractionaltic);
-
         // Interpolate player camera from their old position to their current one.
         viewx = mo->oldx + FixedMul(mo->x - mo->oldx, fractionaltic);
         viewy = mo->oldy + FixedMul(mo->y - mo->oldy, fractionaltic);
         viewz = viewplayer->oldviewz + FixedMul(viewplayer->viewz - viewplayer->oldviewz, fractionaltic);
         viewangle = R_InterpolateAngle(mo->oldangle, mo->angle);
-        G_UpdateMouseView(&viewangle, &interpitch);
 
         if (canfreelook)
         {
+            const float interpitch = viewplayer->oldpitch + (viewplayer->pitch - viewplayer->oldpitch)
+                            * (float)FIXED2DOUBLE(fractionaltic);
+
             pitchf = interpitch / MLOOKUNIT;
             weaponpitch = (fixed_t)interpitch;
         }

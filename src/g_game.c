@@ -217,8 +217,6 @@ char            mouseactionlist[MAXMOUSEBUTTONS + 4][255] = { "" };
 
 static int      mousex;
 static int      mousey;
-static double   mousexcarry;
-static double   mouseycarry;
 
 bool            usefreelook = false;
 
@@ -560,62 +558,6 @@ void G_QueueJump(void)
     queuedbuttons |= BT_JUMP;
 }
 
-bool G_UseFastMouseInput(void)
-{
-    return (vid_capfps != TICRATE && gamestate == GS_LEVEL && windowfocused
-        && !menuactive && !consoleactive && !consoleheight && !paused && !dowipe
-        && !(automapactive && !am_followmode) && viewplayer && viewplayer->mo
-        && viewplayer->health > 0 && !(viewplayer->cheats & CF_FREEZE));
-}
-
-static bool G_MouseStrafing(void)
-{
-    return (gamekeydown[keyboardstrafe] || gamekeydown[keyboardstrafe2] || mousebuttons[mousestrafe]
-        || (controllerbuttons & controllerstrafe));
-}
-
-void G_MouseMovementResponder(const int x, const int y)
-{
-    if (G_UseFastMouseInput())
-    {
-        const double    dx = x * m_sensitivity_horizontal / 10.0 + mousexcarry;
-        const double    dy = -y * m_sensitivity_vertical / 10.0 + mouseycarry;
-        const int       ix = (int)dx;
-        const int       iy = (int)dy;
-
-        mousex += ix;
-        mousey += iy;
-        mousexcarry = dx - ix;
-        mouseycarry = dy - iy;
-    }
-    else
-    {
-        mousex = (int)(x * m_sensitivity_horizontal / 10.0f);
-        mousey = (int)(-y * m_sensitivity_vertical / 10.0f);
-        mousexcarry = mouseycarry = 0.0;
-    }
-}
-
-void G_UpdateMouseView(angle_t *angle, float *pitch)
-{
-    if (!G_UseFastMouseInput() || !viewplayer->mo->interpolate || viewplayer->mo->reactiontime)
-        return;
-
-    if (viewplayer->cmd.mouseviewangle && !G_MouseStrafing())
-    {
-        const short turn = (short)(-(int64_t)mousex * 0x08);
-        const int   ticturn = viewplayer->cmd.angleturn * turbo / 100;
-
-        *angle += (angle_t)((int64_t)ticturn * (FRACUNIT - fractionaltic))
-            + (angle_t)(turn * turbo / 100) * FRACUNIT;
-    }
-
-    if (viewplayer->cmd.mouseviewpitch && canfreelook && usefreelook && !automapactive
-        && !(autotilt && !freelook))
-        *pitch = (float)BETWEEN(-PITCHMAX * MLOOKUNIT, viewplayer->pitch + (m_invertyaxis ? -mousey : mousey),
-            PITCHMAX * MLOOKUNIT);
-}
-
 //
 // G_BuildTiccmd
 // Builds a ticcmd from all of the available inputs.
@@ -640,7 +582,8 @@ void G_BuildTiccmd(ticcmd_t *cmd)
         return;
 
     cmd->buttons = buttons;
-    strafe = G_MouseStrafing();
+    strafe = (gamekeydown[keyboardstrafe] || gamekeydown[keyboardstrafe2] || mousebuttons[mousestrafe]
+        || (controllerbuttons & controllerstrafe));
     run = ((gamekeydown[keyboardrun] || gamekeydown[keyboardrun2] || mousebuttons[mouserun]
         || (controllerbuttons & controllerrun)) ^ alwaysrun);
     lookup = (gamekeydown[keyboardlookup] || gamekeydown[keyboardlookup2] || mousebuttons[mouselookup]
@@ -946,10 +889,6 @@ void G_BuildTiccmd(ticcmd_t *cmd)
         }
     }
 
-    cmd->mouseviewangle = (!cmd->angleturn && !strafe);
-    cmd->mouseviewpitch = (usefreelook && !automapactive && !cmd->pitch
-        && !lookup && !lookdown && !pendinglookcenter);
-
     if (mousex)
     {
         if (strafe)
@@ -1169,7 +1108,6 @@ void G_DoLoadLevel(void)
     memset(gamekeydown, 0, sizeof(gamekeydown));
     mousex = 0;
     mousey = 0;
-    mousexcarry = mouseycarry = 0.0;
     sendpause = false;
     sendsave = false;
     paused = false;
@@ -1415,7 +1353,10 @@ bool G_Responder(const event_t *ev)
             }
 
             if (!automapactive || am_followmode)
-                G_MouseMovementResponder(ev->data2, ev->data3);
+            {
+                mousex = (int)(ev->data2 * m_sensitivity_horizontal / 10.0f);
+                mousey = (int)(-ev->data3 * m_sensitivity_vertical / 10.0f);
+            }
 
             return true;    // eat events
         }
