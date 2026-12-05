@@ -1081,8 +1081,7 @@ int C_TextWidth(const char *text, const int tabs[MAXTABS], const bool formatting
             }
 
             width += adjust;
-            width += (monospaced && LITTLESHORT(patch->width) < zerowidth ? zerowidth : LITTLESHORT(patch->width))
-                - (monospaced && letter == '4');
+            width += (monospaced && LITTLESHORT(patch->width) < zerowidth ? zerowidth : LITTLESHORT(patch->width));
         }
 
         prevletter3 = prevletter2;
@@ -2870,7 +2869,8 @@ static int C_DrawConsoleText(int x, int y, const char *text, const int color1, c
             {
                 int width = LITTLESHORT(patch->width);
 
-                consoletextfunc(x + (monospaced && width <= zerowidth ? (zerowidth - width) / 2 : 0), y,
+                consoletextfunc(x + (monospaced && width <= zerowidth ? (zerowidth - width) / 2 : 0)
+                    - (monospaced && letter == '4'), y,
                     patch, width, (bold && italics ? (color1 == consolewarningcolor ? color1 :
                         consolebolditalicscolor) : (bold ? boldcolor : color1)),
                     color2, (italics && letter != '_' && letter != '-' && letter != '+' && letter != ','
