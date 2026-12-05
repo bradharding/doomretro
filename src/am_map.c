@@ -106,7 +106,8 @@ static byte priorities[256 * 256];
 #define INITSCALEMTOF           125114
 
 // minimum scale needed to use big dots for solid walls
-#define USEBIGDOTS              (FRACUNIT * 3 / 2)
+#define USEHIGHBIGDOTS          (FRACUNIT * 3 / 2)
+#define USELOWBIGDOTS           (USEHIGHBIGDOTS * 3)
 
 // how much the automap moves window per tic in map coordinates
 // moves 140 pixels in 1 second
@@ -249,8 +250,8 @@ static void AM_ActivateNewScale(void)
     m_y -= m_h / 2;
 
     putbigwalldot = (r_detail == r_detail_low ?
-        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
-        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTBIGDOT : &PUTDOT));
+        (am_thickwalls && scale_mtof >= USELOWBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
+        (am_thickwalls && scale_mtof >= USEHIGHBIGDOTS ? &PUTBIGDOT : &PUTDOT));
 }
 
 static void AM_SaveScaleAndLoc(void)
@@ -277,8 +278,8 @@ static void AM_RestoreScaleAndLoc(void)
     scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
 
     putbigwalldot = (r_detail == r_detail_low ?
-        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
-        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTBIGDOT : &PUTDOT));
+        (am_thickwalls && scale_mtof >= USELOWBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
+        (am_thickwalls && scale_mtof >= USEHIGHBIGDOTS ? &PUTBIGDOT : &PUTDOT));
 }
 
 //
@@ -521,8 +522,8 @@ static void AM_LevelInit(void)
         scale_mtof = min_scale_mtof;
 
     putbigwalldot = (r_detail == r_detail_low ?
-        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
-        (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTBIGDOT : &PUTDOT));
+        (am_thickwalls && scale_mtof >= USELOWBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
+        (am_thickwalls && scale_mtof >= USEHIGHBIGDOTS ? &PUTBIGDOT : &PUTDOT));
     scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
 
     // for saving and restoring
@@ -546,13 +547,13 @@ void AM_InitPixelSize(void)
     {
         putbigdot = &PUTDOT;
         putbigdot2 = &PUTDOT2;
-        putbigwalldot = (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTBIGDOT : &PUTDOT);
+        putbigwalldot = (am_thickwalls && scale_mtof >= USEHIGHBIGDOTS ? &PUTBIGDOT : &PUTDOT);
     }
     else
     {
         putbigdot = &PUTLOWDOT;
         putbigdot2 = &PUTLOWDOT2;
-        putbigwalldot = (am_thickwalls && scale_mtof >= USEBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT);
+        putbigwalldot = (am_thickwalls && scale_mtof >= USELOWBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT);
     }
 }
 
