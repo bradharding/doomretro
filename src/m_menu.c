@@ -3064,7 +3064,7 @@ static void M_DrawSlider(int x, int y, int width, int shadowwidth, float dot, fl
 {
     int xx = x;
 
-    V_SetMenuSliderFlash(pressedslider && sliderinput == ev_mouse);
+    V_SetMenuSliderFlash(pressedslider != NULL);
 
     if (chex || hacx)
     {
@@ -3368,7 +3368,7 @@ static void M_DrawQuitMessageButtons(void)
         const int   fade = M_GetMessageButtonHighlightFade(i);
 
         V_SetMenuHighlightFade(fade);
-        V_SetMenuButtonFlash(menuhighlight && !vanilla && windowfocused
+        V_SetMenuItemFlash(menuhighlight && !vanilla && windowfocused
             && pressedmessagebutton == i && pressedmessagebuttoninside);
         M_WriteText(quitmessagebuttonx[i] + 6, quitmessagebuttony + 4,
             quitmessagebuttontext[i], (fade > 0), true, '\0');

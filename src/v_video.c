@@ -68,7 +68,6 @@ int                 consoleoutputclipy = INT_MAX;
 static int          menuhighlightfade = 100;
 static bool         menuitemflash;
 static bool         menusliderflash;
-static bool         menubuttonflash;
 
 static bool         drawingmenuelements;
 static byte         menushadowmask[MAXSCREENAREA];
@@ -2860,13 +2859,10 @@ byte V_GetMenuHighlightColor(byte color, bool highlight)
         {  0, tinttab4  }
     };
 
-    const byte  *tinttab = tinttab4;
-
-    if (menubuttonflash)
-        return (menuhighlight && highlight ? gold12[color] : gold4[color]);
+    const byte  *tinttab;
 
     if (menuitemflash)
-        return (menuhighlight && highlight ? (menusliderflash ? white5[color] : gold10[color]) : gold4[color]);
+        return (menuhighlight && highlight ? (menusliderflash ? white10[color] : gold11[color]) : gold4[color]);
 
     if (!menuhighlight)
         return color;
@@ -2889,7 +2885,6 @@ void V_SetMenuHighlightFade(int fade)
 {
     menuhighlightfade = BETWEEN(0, fade, 100);
     menuitemflash = false;
-    menubuttonflash = false;
 }
 
 void V_SetMenuItemFlash(bool flash)
@@ -2900,11 +2895,6 @@ void V_SetMenuItemFlash(bool flash)
 void V_SetMenuSliderFlash(bool flash)
 {
     menusliderflash = flash;
-}
-
-void V_SetMenuButtonFlash(bool flash)
-{
-    menubuttonflash = flash;
 }
 
 static void V_LowGraphicDetail(byte *screen, int screenwidth, int left,
