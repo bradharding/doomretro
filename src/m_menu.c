@@ -3064,6 +3064,8 @@ static void M_DrawSlider(int x, int y, int width, int shadowwidth, float dot, fl
 {
     int xx = x;
 
+    V_SetMenuSliderFlash(pressedslider && sliderinput == ev_mouse);
+
     if (chex || hacx)
     {
         xx--;
@@ -3081,6 +3083,8 @@ static void M_DrawSlider(int x, int y, int width, int shadowwidth, float dot, fl
 
     M_DrawPatchWithShadow(xx, y, W_CacheLumpName("M_THERMR"), highlight);
     V_DrawMenuPatch(x + offset + (int)(dot * factor), y, W_CacheLumpName("M_THERMO"), highlight, 0);
+
+    V_SetMenuSliderFlash(false);
 }
 
 void M_StartMessage(char *string, void (*routine)(int), bool input)

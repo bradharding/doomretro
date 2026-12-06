@@ -67,6 +67,7 @@ int                 consoleoutputclipy = INT_MAX;
 
 static int          menuhighlightfade = 100;
 static bool         menuitemflash;
+static bool         menusliderflash;
 static bool         menubuttonflash;
 
 static bool         drawingmenuelements;
@@ -2865,7 +2866,7 @@ byte V_GetMenuHighlightColor(byte color, bool highlight)
         return (menuhighlight && highlight ? gold12[color] : gold4[color]);
 
     if (menuitemflash)
-        return (menuhighlight && highlight ? gold10[color] : gold4[color]);
+        return (menuhighlight && highlight ? (menusliderflash ? white5[color] : gold10[color]) : gold4[color]);
 
     if (!menuhighlight)
         return color;
@@ -2894,6 +2895,11 @@ void V_SetMenuHighlightFade(int fade)
 void V_SetMenuItemFlash(bool flash)
 {
     menuitemflash = flash;
+}
+
+void V_SetMenuSliderFlash(bool flash)
+{
+    menusliderflash = flash;
 }
 
 void V_SetMenuButtonFlash(bool flash)
