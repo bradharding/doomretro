@@ -640,7 +640,7 @@ static bool PIT_CheckThing(mobj_t *thing)
             P_DamageMobj(thing, tmthing, tmthing->target, damage, true, false, false);
             numspechit = 0;
 
-            if (tmtype == MT_RIPPER)
+            if (tmtype == MT_RIPPER || tmtype == id24calamitybladeprojectiletype)
             {
                 viewplayer->shotssuccessful_calamityblade++;
                 stat_shotssuccessful_calamityblade = SafeAdd(stat_shotssuccessful_calamityblade, 1);
@@ -670,7 +670,7 @@ static bool PIT_CheckThing(mobj_t *thing)
 
                 tmthing->nudge++;
             }
-            else if (tmtype == MT_FLAME)
+            else if (tmtype == MT_FLAME || tmtype == id24incineratorprojectiletype)
             {
                 if (tmthing->nudge == 1)
                 {
@@ -2206,7 +2206,8 @@ bool PIT_RadiusAttack(mobj_t *thing)
 
             bombspot->nudge++;
         }
-        else if (bombspot->type == MT_FLAME && type != MT_BARREL && type != MT_LAMP && !(thing->flags & MF_CORPSE))
+        else if ((bombspot->type == MT_FLAME || bombspot->type == id24incineratorprojectiletype)
+            && type != MT_BARREL && type != MT_LAMP && !(thing->flags & MF_CORPSE))
         {
             if (bombspot->nudge == 1)
             {

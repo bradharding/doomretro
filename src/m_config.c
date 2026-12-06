@@ -745,9 +745,9 @@ valuealias_t valuealiases[] =
     { "chaingun",          wp_chaingun,                               WEAPONVALUEALIAS        },
     { "rocketlauncher",    wp_missile,                                WEAPONVALUEALIAS        },
     { "plasmarifle",       wp_plasma,                                 WEAPONVALUEALIAS        },
-    { "incinerator",       wp_incinerator,                            WEAPONVALUEALIAS        },
+    { "incinerator",       wp_id24incinerator,                        WEAPONVALUEALIAS        },
     { "bfg9000",           wp_bfg,                                    WEAPONVALUEALIAS        },
-    { "calamityblade",     wp_calamityblade,                          WEAPONVALUEALIAS        },
+    { "calamityblade",     wp_id24calamityblade,                      WEAPONVALUEALIAS        },
     { "chainsaw",          wp_chainsaw,                               WEAPONVALUEALIAS        },
     { "supershotgun",      wp_supershotgun,                           WEAPONVALUEALIAS        },
     { "",                  0,                                         0                       }
@@ -1329,6 +1329,12 @@ static void M_CheckCVARs(void)
 
     if (!keyboardsizeup && !keyboardsizeup2 && !IsControlBound(keyboardcontrol, '=', false))
         bindfunc2("bind", "'=' +sizeup");
+
+    if (!keyboardweapon8A && !keyboardweapon8B && !IsControlBound(keyboardcontrol, '8', false))
+        bindfunc2("bind", "'8' +weapon8");
+
+    if (!keyboardweapon9A && !keyboardweapon9B && !IsControlBound(keyboardcontrol, '9', false))
+        bindfunc2("bind", "'9' +weapon9");
 }
 
 //

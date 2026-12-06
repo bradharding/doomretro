@@ -48,6 +48,7 @@
 #include "i_swap.h"
 #include "i_timer.h"
 #include "i_video.h"
+#include "id24info.h"
 #include "m_cheat.h"
 #include "m_config.h"
 #include "m_menu.h"
@@ -159,8 +160,20 @@
 #define ST_MAXAMMO3X        ST_MAXAMMO0X
 #define ST_MAXAMMO3Y        191
 
+#define ST_ID24AMMOBGX      249
+#define ST_ID24AMMOY(n)     (169 + (n) * 6)
+#define ST_ID24ARMSX        (ST_ARMSX + 6)
+#define ST_ID24ARMSY        (ST_ARMSY + 2 * ST_ARMSYSPACE)
+
+#define ST_SMALLAMMOY(n)    (ST_ID24BarActive() ? ST_ID24AMMOY(n) : ST_AMMO0Y + (n) * 6)
+#define ST_SMALLMAXAMMOY(n) (ST_ID24BarActive() ? ST_ID24AMMOY(n) : ST_MAXAMMO0Y + (n) * 6)
+
 // ST_Start() has just been called
 static bool             st_firsttime;
+
+static bool             st_id24bar;
+
+static void ST_CreateWidgets(void);
 
 // whether left-side main status bar is active
 static bool             st_statusbaron;
@@ -196,13 +209,15 @@ static int              xdthfaces;
 
 // main bar right
 static patch_t          *armsbg;
+static patch_t          *armsbg24;
+static patch_t          *ammobg24;
 
 static patch_t          *ammobg;
 static patch_t          *ammobg2;
 static short            ammobg2width;
 
 // weapon ownership patches
-static patch_t          *arms[6][2];
+static patch_t          *arms[8][2];
 
 // ready-weapon widget
 static st_number_t      w_ready;
@@ -211,7 +226,7 @@ static st_number_t      w_ready;
 static st_percent_t     w_health;
 
 // weapon ownership widgets
-static st_multicon_t    w_arms[6];
+static st_multicon_t    w_arms[8];
 
 // face status widget
 static st_multicon_t    w_faces;
@@ -223,10 +238,10 @@ static st_multicon_t    w_keyboxes[3];
 static st_percent_t     w_armor;
 
 // ammo widgets
-static st_number_t      w_ammo[4];
+static st_number_t      w_ammo[NUMAMMO];
 
 // max ammo widgets
-static st_number_t      w_maxammo[4];
+static st_number_t      w_maxammo[NUMAMMO];
 
 byte                    *grnrock;
 patch_t                 *brdr_t;
@@ -333,6 +348,13 @@ static void ST_InitCheats(void)
 //
 // STATUS BAR CODE
 //
+static bool ST_ID24BarActive(void)
+{
+    return (ID24_Active() && armsbg24 && ammobg24 && !legacyofrust && viewplayer
+        && (viewplayer->weaponowned[wp_id24incinerator] || viewplayer->weaponowned[wp_id24calamityblade]
+        || viewplayer->ammo[am_fuel] > 0));
+}
+
 static void ST_RefreshBackground(void)
 {
     if (STBARs < 3 || legacyofrust)
@@ -406,6 +428,12 @@ static void ST_RefreshBackground(void)
                     V_DrawWidePatch(ST_AMMOBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, ammobg);
             }
         }
+
+        if (ST_ID24BarActive())
+        {
+            V_DrawPatch(ST_ARMSBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, armsbg24);
+            V_DrawPatch(ST_ID24AMMOBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, ammobg24);
+        }
     }
     else
     {
@@ -413,7 +441,14 @@ static void ST_RefreshBackground(void)
             R_FillBezel();
 
         V_DrawWidePatch((SCREENWIDTH / 2 - sbarwidth) / 2, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, sbar);
-        V_DrawPatch((hacx ? ST_ARMSBGX + 4 : ST_ARMSBGX), VANILLAHEIGHT - VANILLASBARHEIGHT, 0, armsbg);
+
+        if (ST_ID24BarActive())
+        {
+            V_DrawPatch(ST_ARMSBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, armsbg24);
+            V_DrawPatch(ST_ID24AMMOBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, ammobg24);
+        }
+        else
+            V_DrawPatch((hacx ? ST_ARMSBGX + 4 : ST_ARMSBGX), VANILLAHEIGHT - VANILLASBARHEIGHT, 0, armsbg);
     }
 }
 
@@ -1479,6 +1514,12 @@ static void ST_DrawWidgets(bool refresh)
     STlib_UpdateSmallAmmoNum(&w_ammo[am_cell], am_cell);
     STlib_UpdateSmallMaxAmmoNum(&w_maxammo[am_cell], am_cell);
 
+    if (ST_ID24BarActive())
+    {
+        STlib_UpdateSmallAmmoNum(&w_ammo[am_fuel], am_fuel);
+        STlib_UpdateSmallMaxAmmoNum(&w_maxammo[am_fuel], am_fuel);
+    }
+
     STlib_UpdateBigHealth(&w_health, refresh);
     STlib_UpdateBigArmor(&w_armor, refresh);
 
@@ -1493,6 +1534,12 @@ static void ST_DrawWidgets(bool refresh)
     {
         STlib_UpdateSmallWeaponNum(&w_arms[4], refresh, 4);
         STlib_UpdateSmallWeaponNum(&w_arms[5], refresh, 5);
+    }
+
+    if (ST_ID24BarActive())
+    {
+        STlib_UpdateSmallWeaponNum(&w_arms[6], refresh, 6);
+        STlib_UpdateSmallWeaponNum(&w_arms[7], refresh, 7);
     }
 
     if (facebackcolor != facebackcolor_default)
@@ -1626,6 +1673,12 @@ void ST_Drawer(const bool fullscreen, const bool refresh)
     // Do red/gold-shifts from damage/items
     ST_DoPaletteStuff();
 
+    if (viewplayer && ST_ID24BarActive() != st_id24bar)
+    {
+        ST_CreateWidgets();
+        st_firsttime = true;
+    }
+
     if (!st_statusbarvisible
         || (menuactive && ((messagetoprint && !consoleactive) || !messagetoprint)))
         return;
@@ -1717,7 +1770,7 @@ static void ST_LoadUnloadGraphics(void callback(const char *, patch_t **))
 
     // arms ownership widgets
     // [BH] now manually drawn
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 8; i++)
     {
         M_snprintf(namebuf, sizeof(namebuf), "STGNUM%i", i + 2);
 
@@ -1827,6 +1880,8 @@ static void ST_InitData(void)
 
 static void ST_CreateWidgets(void)
 {
+    st_id24bar = ST_ID24BarActive();
+
     // ready weapon ammo
     STlib_InitNum(&w_ready, ST_AMMOX, ST_AMMOY, tallnum,
         &viewplayer->ammo[weaponinfo[viewplayer->readyweapon].ammotype], ST_AMMOWIDTH);
@@ -1856,6 +1911,11 @@ static void ST_CreateWidgets(void)
             arms[5], &viewplayer->weaponowned[wp_bfg]);
     }
 
+    STlib_InitMultIcon(&w_arms[6], ST_ID24ARMSX, ST_ID24ARMSY,
+        arms[6], &viewplayer->weaponowned[wp_id24incinerator]);
+    STlib_InitMultIcon(&w_arms[7], ST_ID24ARMSX + ST_ARMSXSPACE, ST_ID24ARMSY,
+        arms[7], &viewplayer->weaponowned[wp_id24calamityblade]);
+
     // faces
     STlib_InitMultIcon(&w_faces, ST_FACESX, ST_FACESY, faces, &st_faceindex);
 
@@ -1869,24 +1929,53 @@ static void ST_CreateWidgets(void)
     STlib_InitMultIcon(&w_keyboxes[2], ST_KEY2X + (STBARs >= 3 && !legacyofrust), ST_KEY2Y, keys, &keyboxes[2]);
 
     // ammo count (all four kinds)
-    STlib_InitNum(&w_ammo[am_clip], ST_AMMO0X, ST_AMMO0Y,
+    STlib_InitNum(&w_ammo[am_clip], ST_AMMO0X, ST_SMALLAMMOY(0),
         shortnum, &viewplayer->ammo[am_clip], ST_AMMO0WIDTH);
-    STlib_InitNum(&w_ammo[am_shell], ST_AMMO1X, ST_AMMO1Y,
+    STlib_InitNum(&w_ammo[am_shell], ST_AMMO1X, ST_SMALLAMMOY(1),
         shortnum, &viewplayer->ammo[am_shell], ST_AMMO1WIDTH);
-    STlib_InitNum(&w_ammo[am_misl], ST_AMMO2X, ST_AMMO2Y,
+    STlib_InitNum(&w_ammo[am_misl], ST_AMMO2X, ST_SMALLAMMOY(2),
         shortnum, &viewplayer->ammo[am_misl], ST_AMMO2WIDTH);
-    STlib_InitNum(&w_ammo[am_cell], ST_AMMO3X, ST_AMMO3Y,
+    STlib_InitNum(&w_ammo[am_cell], ST_AMMO3X, ST_SMALLAMMOY(3),
         shortnum, &viewplayer->ammo[am_cell], ST_AMMO3WIDTH);
+    STlib_InitNum(&w_ammo[am_fuel], ST_AMMO0X, ST_ID24AMMOY(4),
+        shortnum, &viewplayer->ammo[am_fuel], ST_AMMO0WIDTH);
 
     // max ammo count (all four kinds)
-    STlib_InitNum(&w_maxammo[am_clip], ST_MAXAMMO0X, ST_MAXAMMO0Y,
+    STlib_InitNum(&w_maxammo[am_clip], ST_MAXAMMO0X, ST_SMALLMAXAMMOY(0),
         shortnum, &viewplayer->maxammo[am_clip], ST_MAXAMMO0WIDTH);
-    STlib_InitNum(&w_maxammo[am_shell], ST_MAXAMMO1X, ST_MAXAMMO1Y,
+    STlib_InitNum(&w_maxammo[am_shell], ST_MAXAMMO1X, ST_SMALLMAXAMMOY(1),
         shortnum, &viewplayer->maxammo[am_shell], ST_MAXAMMO1WIDTH);
-    STlib_InitNum(&w_maxammo[am_misl], ST_MAXAMMO2X, ST_MAXAMMO2Y,
+    STlib_InitNum(&w_maxammo[am_misl], ST_MAXAMMO2X, ST_SMALLMAXAMMOY(2),
         shortnum, &viewplayer->maxammo[am_misl], ST_MAXAMMO2WIDTH);
-    STlib_InitNum(&w_maxammo[am_cell], ST_MAXAMMO3X, ST_MAXAMMO3Y,
+    STlib_InitNum(&w_maxammo[am_cell], ST_MAXAMMO3X, ST_SMALLMAXAMMOY(3),
         shortnum, &viewplayer->maxammo[am_cell], ST_MAXAMMO3WIDTH);
+    STlib_InitNum(&w_maxammo[am_fuel], ST_MAXAMMO0X, ST_ID24AMMOY(4),
+        shortnum, &viewplayer->maxammo[am_fuel], ST_MAXAMMO0WIDTH);
+}
+
+void ST_ID24Activated(void)
+{
+    int lump;
+
+    if (!armsbg24 && (lump = W_CheckNumForName("STARMS24")) >= 0)
+    {
+        armsbg24 = W_CacheLumpNum(lump);
+        armsbg24->leftoffset = 0;
+        armsbg24->topoffset = 0;
+    }
+
+    if (!ammobg24 && (lump = W_CheckNumForName("STAMMO24")) >= 0)
+    {
+        ammobg24 = W_CacheLumpNum(lump);
+        ammobg24->leftoffset = 0;
+        ammobg24->topoffset = 0;
+    }
+
+    if (viewplayer)
+    {
+        ST_CreateWidgets();
+        st_firsttime = true;
+    }
 }
 
 void ST_Start(void)

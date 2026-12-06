@@ -285,6 +285,53 @@ static int HU_BigHUDNumberWidth(int val)
     return width;
 }
 
+void HU_UpdateWeaponIcon(const int weapon)
+{
+    const spritenum_t   ammosprite = weaponinfo[weapon].ammosprite;
+    const spritenum_t   weaponsprite = weaponinfo[weapon].weaponsprite;
+
+    weaponinfo[weapon].ammopatch = NULL;
+    weaponinfo[weapon].ammowidth = 0;
+
+    if (ammosprite)
+    {
+        weaponinfo[weapon].ammopatch = W_CacheLumpNum(firstspritelump + ammosprite);
+
+        for (int j = numstates - 1; j >= 0; j--)
+        {
+            state_t *state = &states[j];
+
+            if (state->sprite == ammosprite)
+            {
+                spriteframe_t   *frame = &sprites[ammosprite].spriteframes[state->frame & FF_FRAMEMASK];
+
+                if (frame)
+                    weaponinfo[weapon].ammopatch = W_CacheLumpNum(firstspritelump + frame->lump[0]);
+
+                break;
+            }
+        }
+
+        weaponinfo[weapon].ammowidth = LITTLESHORT(weaponinfo[weapon].ammopatch->width);
+        widestammopatchwidth = MAX(widestammopatchwidth, weaponinfo[weapon].ammowidth);
+    }
+
+    weaponinfo[weapon].weaponpatch = NULL;
+
+    if (weaponsprite)
+        for (int j = numstates - 1; j >= 0; j--)
+        {
+            state_t *state = &states[j];
+
+            if (state->sprite == weaponsprite)
+            {
+                weaponinfo[weapon].weaponpatch = W_CacheLumpNum(firstspritelump
+                    + sprites[state->sprite].spriteframes[state->frame & FF_FRAMEMASK].lump[0]);
+                break;
+            }
+        }
+}
+
 void HU_Init(void)
 {
     int lump;

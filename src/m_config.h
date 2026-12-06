@@ -1237,6 +1237,10 @@ enum
 #define KEYWEAPON6B_DEFAULT                     0
 #define KEYWEAPON7A_DEFAULT                     '7'
 #define KEYWEAPON7B_DEFAULT                     0
+#define KEYWEAPON8A_DEFAULT                     '8'
+#define KEYWEAPON8B_DEFAULT                     0
+#define KEYWEAPON9A_DEFAULT                     '9'
+#define KEYWEAPON9B_DEFAULT                     0
 #define KEYZOOMIN_DEFAULT                       '='
 #define KEYZOOMIN2_DEFAULT                      0
 #define KEYZOOMOUT_DEFAULT                      '-'
@@ -1292,6 +1296,8 @@ enum
 #define MOUSEWEAPON5_DEFAULT                    -1
 #define MOUSEWEAPON6_DEFAULT                    -1
 #define MOUSEWEAPON7_DEFAULT                    -1
+#define MOUSEWEAPON8_DEFAULT                    -1
+#define MOUSEWEAPON9_DEFAULT                    -1
 #define MOUSEZOOMIN_DEFAULT                     -1
 #define MOUSEZOOMOUT_DEFAULT                    -1
 
@@ -1346,6 +1352,8 @@ enum
 #define CONTROLLERWEAPON5_DEFAULT               0
 #define CONTROLLERWEAPON6_DEFAULT               0
 #define CONTROLLERWEAPON7_DEFAULT               0
+#define CONTROLLERWEAPON8_DEFAULT               0
+#define CONTROLLERWEAPON9_DEFAULT               0
 #define CONTROLLERZOOMIN_DEFAULT                CONTROLLER_RIGHT_SHOULDER
 #define CONTROLLERZOOMOUT_DEFAULT               CONTROLLER_LEFT_SHOULDER
 

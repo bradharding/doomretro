@@ -42,5 +42,17 @@ extern bool id24res;
 extern int  id24firstmobj;
 extern int  id24nummobjs;
 
+extern int  id24fuelcantype;
+extern int  id24fueltanktype;
+extern int  id24calamitybladetype;
+extern int  id24incineratortype;
+
+extern int  id24incineratorprojectiletype;
+extern int  id24calamitybladeprojectiletype;
+
 void ID24_Init(void);
 bool ID24_IsPlaceable(const int type);
+int  ID24_State(const int offset);
+
+bool ID24_Active(void);
+void ID24_Activate(void);

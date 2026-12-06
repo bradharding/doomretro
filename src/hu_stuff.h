@@ -88,6 +88,7 @@
 void HU_Init(void);
 void HU_SetTranslucency(void);
 void HU_Start(void);
+void HU_UpdateWeaponIcon(const int weapon);
 
 void HU_Ticker(void);
 void HU_Drawer(void);

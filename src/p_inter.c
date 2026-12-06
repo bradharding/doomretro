@@ -43,6 +43,7 @@
 #include "hu_stuff.h"
 #include "i_controller.h"
 #include "i_timer.h"
+#include "id24info.h"
 #include "m_config.h"
 #include "m_misc.h"
 #include "m_random.h"
@@ -78,8 +79,8 @@ bool        species_infighting = false;
 
 // a weapon is found with two clip loads,
 // a big item has five clip loads
-int         maxammo[] =  { 200, 50, 300, 50 };
-int         clipammo[] = {  10,  4,  20,  1 };
+int         maxammo[] =  { 200, 50, 300, 50,   0 };
+int         clipammo[] = {  10,  4,  20,  1,  10 };
 
 int         cardsfound;
 mobjtype_t  prevtouchtype = MT_NULL;
@@ -115,6 +116,11 @@ void P_UpdateAmmoStat(const ammotype_t ammotype, const int num)
         case am_misl:
             viewplayer->itemspickedup_ammo_rockets += num;
             stat_itemspickedup_ammo[am_misl] = SafeAdd(stat_itemspickedup_ammo[am_misl], num);
+            break;
+
+        case am_fuel:
+            viewplayer->itemspickedup_ammo_fuel += num;
+            stat_itemspickedup_ammo_fuel = SafeAdd(stat_itemspickedup_ammo_fuel, num);
             break;
 
         default:
@@ -372,6 +378,23 @@ static bool P_GiveWeapon(const weapontype_t weapon, const bool dropped, const bo
 bool P_GiveAllWeapons(void)
 {
     bool    result = false;
+
+    if (id24res && !legacyofrust)
+    {
+        ID24_Activate();
+
+        if (!viewplayer->weaponowned[wp_id24incinerator])
+        {
+            viewplayer->weaponowned[wp_id24incinerator] = true;
+            result = true;
+        }
+
+        if (!viewplayer->weaponowned[wp_id24calamityblade])
+        {
+            viewplayer->weaponowned[wp_id24calamityblade] = true;
+            result = true;
+        }
+    }
 
     if (!viewplayer->weaponowned[wp_chainsaw])
     {
@@ -770,6 +793,7 @@ bool P_TouchSpecialThing(mobj_t *special, const mobj_t *toucher, const bool mess
     static int  prevtic;
     static int  prevx, prevy;
     bool        duplicate;
+    bool        id24pickup;
     mobjinfo_t  *info = special->info;
 
     if (viewplayer->cheats & CF_FREEZE)
@@ -791,7 +815,42 @@ bool P_TouchSpecialThing(mobj_t *special, const mobj_t *toucher, const bool mess
     if (info->pickupsound != sfx_none)
         sound = info->pickupsound;
 
-    if (!spritebasedpickups
+    id24pickup = (id24res && !legacyofrust
+        && (special->type == id24fuelcantype || special->type == id24fueltanktype
+            || special->type == id24incineratortype || special->type == id24calamitybladetype));
+
+    if (id24pickup)
+    {
+        ID24_Activate();
+
+        if (special->type == id24fuelcantype)
+        {
+            if (!P_GiveAmmo(am_fuel, 1, stat))
+                return false;
+
+            pickupmessage = s_ID24_GOTFUELCAN;
+        }
+        else if (special->type == id24fueltanktype)
+        {
+            if (!P_GiveAmmo(am_fuel, 5, stat))
+                return false;
+
+            pickupmessage = s_ID24_GOTFUELTANK;
+        }
+        else
+        {
+            const bool  incinerator = (special->type == id24incineratortype);
+
+            if (!P_GiveWeapon((incinerator ? wp_id24incinerator : wp_id24calamityblade), false, stat))
+                return false;
+
+            pickupmessage = (incinerator ? s_ID24_GOTINCINERATOR : s_ID24_GOTCALAMITYBLADE);
+
+            if (sound == sfx_itemup)
+                sound = sfx_wpnup;
+        }
+    }
+    else if (!spritebasedpickups
         && (info->pickupitemtype != PI_NOITEM || info->pickupweapontype || info->pickupammotype))
     {
         switch (info->pickupitemtype)

@@ -191,8 +191,13 @@ typedef enum
     it_all6keys
 } card_t;
 
+// Legacy of Rust reuses the Plasma Rifle and BFG9000 slots
 #define wp_incinerator      wp_plasma
 #define wp_calamityblade    wp_bfg
+
+// Weapons and ammo types that exist without ID24
+#define NUMBASEWEAPONS      wp_id24incinerator
+#define NUMBASEAMMO         am_fuel
 
 // The defined weapons,
 //  including a marker indicating
@@ -208,6 +213,8 @@ typedef enum
     wp_bfg,
     wp_chainsaw,
     wp_supershotgun,
+    wp_id24incinerator,
+    wp_id24calamityblade,
     NUMWEAPONS,
 
     // No pending weapon change.
@@ -221,6 +228,7 @@ typedef enum
     am_shell,   // Shotgun/double-barreled shotgun.
     am_cell,    // Plasma rifle, BFG.
     am_misl,    // Missile launcher.
+    am_fuel,    // ID24 Incinerator, Calamity Blade.
     NUMAMMO,
 
     am_noammo

@@ -40,6 +40,7 @@
 #include "doomstat.h"
 #include "g_game.h"
 #include "i_system.h"
+#include "id24info.h"
 #include "m_config.h"
 #include "m_menu.h"
 #include "m_misc.h"
@@ -627,13 +628,13 @@ static void saveg_read_player_t(void)
     viewplayer->readyweapon = (weapontype_t)saveg_read_enum();
     viewplayer->pendingweapon = (weapontype_t)saveg_read_enum();
 
-    for (int i = 0; i < NUMWEAPONS; i++)
+    for (int i = 0; i < NUMBASEWEAPONS; i++)
         viewplayer->weaponowned[i] = oldweaponsowned[i] = saveg_read32();
 
-    for (ammotype_t i = 0; i < NUMAMMO; i++)
+    for (ammotype_t i = 0; i < NUMBASEAMMO; i++)
         viewplayer->ammo[i] = saveg_read32();
 
-    for (ammotype_t i = 0; i < NUMAMMO; i++)
+    for (ammotype_t i = 0; i < NUMBASEAMMO; i++)
         viewplayer->maxammo[i] = saveg_read32();
 
     viewplayer->attackdown = saveg_read_bool();
@@ -676,10 +677,10 @@ static void saveg_read_player_t(void)
     viewplayer->damagereceived = saveg_read32();
     viewplayer->cheated = saveg_read32();
 
-    for (int i = 0; i < NUMWEAPONS; i++)
+    for (int i = 0; i < NUMBASEWEAPONS; i++)
         viewplayer->shotssuccessful[i] = saveg_read32();
 
-    for (int i = 0; i < NUMWEAPONS; i++)
+    for (int i = 0; i < NUMBASEWEAPONS; i++)
         viewplayer->shotsfired[i] = saveg_read32();
 
     viewplayer->deaths = saveg_read32();
@@ -724,6 +725,36 @@ static void saveg_read_player_t(void)
     viewplayer->itemspickedup_ammo_fuel = saveg_read32();
     viewplayer->lastweapon = (P_SaveGameVersionAtLeast(savegameversion_7_0) ?
         (weapontype_t)saveg_read_enum() : wp_nochange);
+
+    if (P_SaveGameVersionAtLeast(savegameversion_7_0))
+    {
+        const bool  id24 = saveg_read_bool();
+        const bool  incineratorowned = saveg_read32();
+        const bool  calamitybladeowned = saveg_read32();
+        const int   fuel = saveg_read32();
+        const int   maxfuel = saveg_read32();
+
+        if (id24)
+            ID24_Activate();
+
+        if (ID24_Active())
+        {
+            viewplayer->weaponowned[wp_id24incinerator] = oldweaponsowned[wp_id24incinerator] = incineratorowned;
+            viewplayer->weaponowned[wp_id24calamityblade] = oldweaponsowned[wp_id24calamityblade] = calamitybladeowned;
+            viewplayer->ammo[am_fuel] = fuel;
+            viewplayer->maxammo[am_fuel] = maxfuel;
+        }
+    }
+
+    if (!ID24_Active())
+    {
+        if (viewplayer->readyweapon >= NUMBASEWEAPONS)
+            viewplayer->readyweapon = wp_pistol;
+
+        if (viewplayer->pendingweapon >= NUMBASEWEAPONS && viewplayer->pendingweapon != wp_nochange)
+            viewplayer->pendingweapon = wp_nochange;
+    }
+
     G_ResetQuickMelee();
 }
 
@@ -753,13 +784,13 @@ static void saveg_write_player_t(void)
     saveg_write_enum(viewplayer->readyweapon);
     saveg_write_enum(viewplayer->pendingweapon);
 
-    for (int i = 0; i < NUMWEAPONS; i++)
+    for (int i = 0; i < NUMBASEWEAPONS; i++)
         saveg_write32(viewplayer->weaponowned[i]);
 
-    for (ammotype_t i = 0; i < NUMAMMO; i++)
+    for (ammotype_t i = 0; i < NUMBASEAMMO; i++)
         saveg_write32(viewplayer->ammo[i]);
 
-    for (ammotype_t i = 0; i < NUMAMMO; i++)
+    for (ammotype_t i = 0; i < NUMBASEAMMO; i++)
         saveg_write32(viewplayer->maxammo[i]);
 
     saveg_write_bool(viewplayer->attackdown);
@@ -792,10 +823,10 @@ static void saveg_write_player_t(void)
     saveg_write32(viewplayer->damagereceived);
     saveg_write32(viewplayer->cheated);
 
-    for (int i = 0; i < NUMWEAPONS; i++)
+    for (int i = 0; i < NUMBASEWEAPONS; i++)
         saveg_write32(viewplayer->shotssuccessful[i]);
 
-    for (int i = 0; i < NUMWEAPONS; i++)
+    for (int i = 0; i < NUMBASEWEAPONS; i++)
         saveg_write32(viewplayer->shotsfired[i]);
 
     saveg_write32(viewplayer->deaths);
@@ -836,6 +867,11 @@ static void saveg_write_player_t(void)
     saveg_write32(viewplayer->shotsfired_calamityblade);
     saveg_write32(viewplayer->itemspickedup_ammo_fuel);
     saveg_write_enum(viewplayer->lastweapon);
+    saveg_write_bool(ID24_Active());
+    saveg_write32(viewplayer->weaponowned[wp_id24incinerator]);
+    saveg_write32(viewplayer->weaponowned[wp_id24calamityblade]);
+    saveg_write32(viewplayer->ammo[am_fuel]);
+    saveg_write32(viewplayer->maxammo[am_fuel]);
 }
 
 //

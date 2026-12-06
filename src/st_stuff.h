@@ -83,6 +83,7 @@ void ST_Start(void);
 void ST_Init(void);
 
 void ST_InitStatBar(void);
+void ST_ID24Activated(void);
 void ST_SetScreenSize(int oldscreensize, int newscreensize, bool animate, bool forcefullrefresh);
 void ST_PlayerCheated(const char *cheat, const char *parm, const char *output, const bool warning);
 bool ST_BerserkEffectActive(void);

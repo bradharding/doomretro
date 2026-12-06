@@ -34,6 +34,8 @@
 */
 
 #include "d_player.h"
+#include "doomstat.h"
+#include "hu_stuff.h"
 #include "i_system.h"
 #include "id24info.h"
 #include "info.h"
@@ -42,6 +44,8 @@
 #include "sounds.h"
 #include "sprites.h"
 #include "states.h"
+#include "st_carousel.h"
+#include "st_stuff.h"
 
 // References to other ID24 sprites, states, sounds and things are stored in the
 // tables below relative to the start of each table, tagged with the kind of
@@ -4226,8 +4230,8 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* minrespawntics       */ 420,
         /* respawndice          */ 4,
         /* selfdamage           */ 1 * FRACUNIT,
-        /* pickupammotype       */ am_noammo,
-        /* pickupammocategory   */ PI_NOITEM,
+        /* pickupammotype       */ am_fuel,
+        /* pickupammocategory   */ PI_CLIPAMMO,
         /* pickupweapontype     */ 0,
         /* pickupitemtype       */ PI_NOITEM,
         /* pickupbonuscount     */ 0,
@@ -4287,8 +4291,8 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* minrespawntics       */ 420,
         /* respawndice          */ 4,
         /* selfdamage           */ 1 * FRACUNIT,
-        /* pickupammotype       */ am_noammo,
-        /* pickupammocategory   */ PI_NOITEM,
+        /* pickupammotype       */ am_fuel,
+        /* pickupammocategory   */ PI_BOXAMMO,
         /* pickupweapontype     */ 0,
         /* pickupitemtype       */ PI_NOITEM,
         /* pickupbonuscount     */ 0,
@@ -4350,7 +4354,7 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* selfdamage           */ 1 * FRACUNIT,
         /* pickupammotype       */ am_noammo,
         /* pickupammocategory   */ PI_NOITEM,
-        /* pickupweapontype     */ 0,
+        /* pickupweapontype     */ wp_id24calamityblade,
         /* pickupitemtype       */ PI_NOITEM,
         /* pickupbonuscount     */ 0,
         /* pickupsound          */ sfx_none,
@@ -4411,7 +4415,7 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* selfdamage           */ 1 * FRACUNIT,
         /* pickupammotype       */ am_noammo,
         /* pickupammocategory   */ PI_NOITEM,
-        /* pickupweapontype     */ 0,
+        /* pickupweapontype     */ wp_id24incinerator,
         /* pickupitemtype       */ PI_NOITEM,
         /* pickupbonuscount     */ 0,
         /* pickupsound          */ sfx_none,
@@ -4430,10 +4434,20 @@ bool    id24res;
 int     id24firstmobj;
 int     id24nummobjs;
 
+int     id24fuelcantype = -1;
+int     id24fueltanktype = -1;
+int     id24calamitybladetype = -1;
+int     id24incineratortype = -1;
+
+int     id24incineratorprojectiletype = -1;
+int     id24calamitybladeprojectiletype = -1;
+
 static int  sprbase;
 static int  statebase;
 static int  sfxbase;
 static int  mobjbase;
+
+static bool id24active;
 
 static int ID24_Remap(const int value)
 {
@@ -4552,4 +4566,64 @@ void ID24_Init(void)
     nummobjtypes = oldnummobjtypes + NUMID24MOBJS;
     id24firstmobj = oldnummobjtypes;
     id24nummobjs = NUMID24MOBJS;
+
+    id24fuelcantype = mobjbase + 57;
+    id24fueltanktype = mobjbase + 58;
+    id24calamitybladetype = mobjbase + 59;
+    id24incineratortype = mobjbase + 60;
+
+    id24incineratorprojectiletype = mobjbase + 9;
+    id24calamitybladeprojectiletype = mobjbase + 10;
+}
+
+int ID24_State(const int offset)
+{
+    return (id24nummobjs ? statebase + offset : S_NULL);
+}
+
+bool ID24_Active(void)
+{
+    return id24active;
+}
+
+void ID24_Activate(void)
+{
+    weaponinfo_t    *weapon;
+
+    if (id24active || !id24nummobjs || legacyofrust)
+        return;
+
+    id24active = true;
+
+    maxammo[am_fuel] = 150;
+
+    if (viewplayer)
+        viewplayer->maxammo[am_fuel] = (viewplayer->backpack ? 300 : 150);
+
+    weapon = &weaponinfo[wp_id24incinerator];
+
+    weapon->weaponsprite = ID24_Remap(I24SPR_FLMG);
+    weapon->ammosprite = ID24_Remap(I24SPR_FCPU);
+    weapon->upstate = ID24_State(304);
+    weapon->downstate = ID24_State(303);
+    weapon->readystate = ID24_State(302);
+    weapon->atkstate = ID24_State(305);
+    weapon->flashstate = ID24_State(314);
+    weapon->altered = true;
+
+    weapon = &weaponinfo[wp_id24calamityblade];
+
+    weapon->weaponsprite = ID24_Remap(I24SPR_HETG);
+    weapon->ammosprite = ID24_Remap(I24SPR_FCPU);
+    weapon->upstate = ID24_State(353);
+    weapon->downstate = ID24_State(352);
+    weapon->readystate = ID24_State(351);
+    weapon->atkstate = ID24_State(354);
+    weapon->flashstate = S_NULL;
+    weapon->altered = true;
+
+    HU_UpdateWeaponIcon(wp_id24incinerator);
+    HU_UpdateWeaponIcon(wp_id24calamityblade);
+    ST_InitCarousel();
+    ST_ID24Activated();
 }

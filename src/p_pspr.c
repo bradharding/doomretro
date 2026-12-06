@@ -38,6 +38,7 @@
 #include "hu_stuff.h"
 #include "i_controller.h"
 #include "i_timer.h"
+#include "id24info.h"
 #include "m_config.h"
 #include "m_random.h"
 #include "p_local.h"
@@ -150,7 +151,10 @@ bool P_CheckAmmo(const weapontype_t weapon)
         return true;
 
     // Out of ammo, pick a weapon to change to.
-    if (viewplayer->weaponowned[wp_plasma]
+    if (viewplayer->weaponowned[wp_id24incinerator]
+        && viewplayer->ammo[weaponinfo[wp_id24incinerator].ammotype] >= weaponinfo[wp_id24incinerator].ammopershot)
+        viewplayer->pendingweapon = wp_id24incinerator;
+    else if (viewplayer->weaponowned[wp_plasma]
         && viewplayer->ammo[weaponinfo[wp_plasma].ammotype] >= weaponinfo[wp_plasma].ammopershot)
         viewplayer->pendingweapon = wp_plasma;
     else if (viewplayer->weaponowned[wp_supershotgun]
@@ -1270,6 +1274,16 @@ void A_ConsumeAmmo(mobj_t *actor, player_t *player, pspdef_t *psp)
             player->shotsfired_calamityblade += MIN(player->ammo[type], ammo);
             stat_shotsfired_calamityblade = SafeAdd(stat_shotsfired_calamityblade, 1);
         }
+    }
+    else if (readyweapon == wp_id24incinerator)
+    {
+        player->shotsfired_incinerator += MIN(player->ammo[type], ammo);
+        stat_shotsfired_incinerator = SafeAdd(stat_shotsfired_incinerator, 1);
+    }
+    else if (readyweapon == wp_id24calamityblade)
+    {
+        player->shotsfired_calamityblade += MIN(player->ammo[type], ammo);
+        stat_shotsfired_calamityblade = SafeAdd(stat_shotsfired_calamityblade, 1);
     }
 
     // subtract ammo, but don't let it get below zero

@@ -53,6 +53,7 @@
 #include "i_colors.h"
 #include "i_controller.h"
 #include "i_system.h"
+#include "id24info.h"
 #include "i_timer.h"
 #include "m_config.h"
 #include "m_menu.h"
@@ -129,6 +130,30 @@ static const int *keyboardweaponsB[NUMWEAPONKEYS] =
     &keyboardweapon5B,
     &keyboardweapon6B,
     &keyboardweapon7B
+};
+
+static const int *keyboardweaponsID24A[2] =
+{
+    &keyboardweapon8A,
+    &keyboardweapon9A
+};
+
+static const int *keyboardweaponsID24B[2] =
+{
+    &keyboardweapon8B,
+    &keyboardweapon9B
+};
+
+static const int *mouseweaponsID24[2] =
+{
+    &mouseweapon8,
+    &mouseweapon9
+};
+
+static const int *controllerweaponsID24[2] =
+{
+    &controllerweapon8,
+    &controllerweapon9
 };
 
 static const int *keyboardweaponsC[NUMWEAPONKEYS + 2] =
@@ -299,7 +324,7 @@ void G_PrevWeapon(void)
         i = weaponinfo[i].prevweapon;
 
         if (i == wp_fist && viewplayer->weaponowned[wp_chainsaw] && !viewplayer->powers[pw_strength])
-            i = wp_bfg;
+            i = wp_id24calamityblade;
     } while (!viewplayer->weaponowned[i]
         || (weaponinfo[i].ammotype != am_noammo && !infiniteammo
             && viewplayer->ammo[weaponinfo[i].ammotype] < weaponinfo[i].ammopershot));
@@ -789,6 +814,44 @@ void G_BuildTiccmd(ticcmd_t *cmd)
                 }
             }
         }
+
+        if (!(cmd->buttons & BT_CHANGE) && ID24_Active())
+            for (int i = 0; i < 2; i++)
+            {
+                const weapontype_t  weapon = wp_id24incinerator + i;
+                const int           key = *keyboardweaponsID24A[i];
+                const int           key2 = *keyboardweaponsID24B[i];
+
+                if (gamekeydown[key] && !keydown)
+                {
+                    keydown = key;
+                    cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
+                    break;
+                }
+                else if (gamekeydown[key2] && !keydown)
+                {
+                    keydown = key2;
+                    cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
+                    break;
+                }
+                else if (mousebuttons[*mouseweaponsID24[i]])
+                {
+                    if (viewplayer->readyweapon != weapon)
+                    {
+                        cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
+                        mousebuttons[*mouseweaponsID24[i]] = false;
+                        break;
+                    }
+                }
+                else if (controllerbuttons & *controllerweaponsID24[i])
+                {
+                    if (viewplayer->readyweapon != weapon)
+                    {
+                        cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
+                        break;
+                    }
+                }
+            }
 
         if (!(cmd->buttons & BT_CHANGE))
             for (int i = 0; i < NUMWEAPONKEYS + 2; i++)

@@ -418,6 +418,8 @@ static void weapon4actionfunc(void);
 static void weapon5actionfunc(void);
 static void weapon6actionfunc(void);
 static void weapon7actionfunc(void);
+static void weapon8actionfunc(void);
+static void weapon9actionfunc(void);
 static void zoominactionfunc(void);
 static void zoomoutactionfunc(void);
 
@@ -475,6 +477,9 @@ action_t actions[] =
     { "+weapon5",        "+weapon5",        true,  false, weapon5actionfunc,        &keyboardweapon5A,       &keyboardweapon5B,        &mouseweapon5,        &controllerweapon5,        NULL            },
     { "+weapon6",        "+weapon6",        true,  false, weapon6actionfunc,        &keyboardweapon6A,       &keyboardweapon6B,        &mouseweapon6,        &controllerweapon6,        NULL            },
     { "+weapon7",        "+weapon7",        true,  false, weapon7actionfunc,        &keyboardweapon7A,       &keyboardweapon7B,        &mouseweapon7,        &controllerweapon7,        NULL            },
+    { "+weapon8",        "+weapon8",        true,  false, weapon8actionfunc,        &keyboardweapon8A,       &keyboardweapon8B,        &mouseweapon8,        &controllerweapon8,        NULL            },
+    { "+weapon9",        "+weapon9",        true,  false, weapon9actionfunc,        &keyboardweapon9A,       &keyboardweapon9B,        &mouseweapon9,        &controllerweapon9,        NULL            },
+
     { "+zoomin",         "+zoomin",         true,  true,  zoominactionfunc,         &keyboardzoomin,         &keyboardzoomin2,         &mousezoomin,         &controllerzoomin,         NULL            },
     { "+zoomout",        "+zoomout",        true,  true,  zoomoutactionfunc,        &keyboardzoomout,        &keyboardzoomout2,        &mousezoomout,        &controllerzoomout,        NULL            },
     { "",                "",                false, false, NULL,                     NULL,                    NULL,                     NULL,                 NULL,                      NULL            }
@@ -1712,6 +1717,18 @@ static void weapon7actionfunc(void)
 {
     if (gamestate == GS_LEVEL)
         P_ChangeWeapon(wp_bfg, false);
+}
+
+static void weapon8actionfunc(void)
+{
+    if (gamestate == GS_LEVEL && ID24_Active())
+        P_ChangeWeapon(wp_id24incinerator, false);
+}
+
+static void weapon9actionfunc(void)
+{
+    if (gamestate == GS_LEVEL && ID24_Active())
+        P_ChangeWeapon(wp_id24calamityblade, false);
 }
 
 static void zoominactionfunc(void)
@@ -7591,6 +7608,17 @@ static weapontype_t favoriteweapon(bool total)
             if (shotsfiredstat < stat_shotsfired_calamityblade)
                 favorite = wp_calamityblade;
         }
+        else if (ID24_Active())
+        {
+            if (shotsfiredstat < stat_shotsfired_incinerator)
+            {
+                shotsfiredstat = stat_shotsfired_incinerator;
+                favorite = wp_id24incinerator;
+            }
+
+            if (shotsfiredstat < stat_shotsfired_calamityblade)
+                favorite = wp_id24calamityblade;
+        }
     }
     else
     {
@@ -7611,6 +7639,17 @@ static weapontype_t favoriteweapon(bool total)
 
             if (shotsfiredstat < viewplayer->shotsfired_calamityblade)
                 favorite = wp_calamityblade;
+        }
+        else if (ID24_Active())
+        {
+            if (shotsfiredstat < viewplayer->shotsfired_incinerator)
+            {
+                shotsfiredstat = viewplayer->shotsfired_incinerator;
+                favorite = wp_id24incinerator;
+            }
+
+            if (shotsfiredstat < viewplayer->shotsfired_calamityblade)
+                favorite = wp_id24calamityblade;
         }
     }
 
@@ -7911,11 +7950,13 @@ static void C_PlayerStats_Game(void)
     temp1 = commify((int64_t)viewplayer->itemspickedup_ammo_bullets
         + viewplayer->itemspickedup_ammo_shells
         + viewplayer->itemspickedup_ammo_rockets
-        + (legacyofrust ? viewplayer->itemspickedup_ammo_fuel : viewplayer->itemspickedup_ammo_cells));
+        + (legacyofrust ? viewplayer->itemspickedup_ammo_fuel : viewplayer->itemspickedup_ammo_cells)
+        + (ID24_Active() ? viewplayer->itemspickedup_ammo_fuel : 0));
     temp2 = commify(stat_itemspickedup_ammo[am_clip]
         + stat_itemspickedup_ammo[am_shell]
         + stat_itemspickedup_ammo[am_misl]
-        + (legacyofrust ? stat_itemspickedup_ammo_fuel : stat_itemspickedup_ammo[am_cell]));
+        + (legacyofrust ? stat_itemspickedup_ammo_fuel : stat_itemspickedup_ammo[am_cell])
+        + (ID24_Active() ? stat_itemspickedup_ammo_fuel : 0));
     C_TabbedOutput(tabs, INDENT "Ammo\t%s\t%s", temp1, temp2);
     free(temp1);
     free(temp2);
@@ -7959,6 +8000,17 @@ static void C_PlayerStats_Game(void)
         temp1 = sentencecase(weaponinfo[wp_plasma].ammoplural);
         temp2 = commify(viewplayer->itemspickedup_ammo_cells);
         temp3 = commifystat(stat_itemspickedup_ammo[am_cell]);
+        C_TabbedOutput(tabs, INDENT INDENT "%s\t%s\t%s", temp1, temp2, temp3);
+        free(temp1);
+        free(temp2);
+        free(temp3);
+    }
+
+    if (ID24_Active())
+    {
+        temp1 = sentencecase(weaponinfo[wp_id24incinerator].ammoplural);
+        temp2 = commify(viewplayer->itemspickedup_ammo_fuel);
+        temp3 = commifystat(stat_itemspickedup_ammo_fuel);
         C_TabbedOutput(tabs, INDENT INDENT "%s\t%s\t%s", temp1, temp2, temp3);
         free(temp1);
         free(temp2);
@@ -8087,7 +8139,8 @@ static void C_PlayerStats_Game(void)
         + viewplayer->shotssuccessful[wp_chaingun]
         + viewplayer->shotssuccessful[wp_missile]
         + (legacyofrust ? viewplayer->shotssuccessful_incinerator : viewplayer->shotssuccessful[wp_plasma])
-        + (legacyofrust ? viewplayer->shotssuccessful_calamityblade : viewplayer->shotssuccessful[wp_bfg]);
+        + (legacyofrust ? viewplayer->shotssuccessful_calamityblade : viewplayer->shotssuccessful[wp_bfg])
+        + (ID24_Active() ? viewplayer->shotssuccessful_incinerator + viewplayer->shotssuccessful_calamityblade : 0);
     temp1 = commify(shotssuccessful1);
 
     shotsfired1 = viewplayer->shotsfired[wp_fist]
@@ -8098,7 +8151,8 @@ static void C_PlayerStats_Game(void)
         + viewplayer->shotsfired[wp_chaingun]
         + viewplayer->shotsfired[wp_missile]
         + (legacyofrust ? viewplayer->shotsfired_incinerator : viewplayer->shotsfired[wp_plasma])
-        + (legacyofrust ? viewplayer->shotsfired_calamityblade : viewplayer->shotsfired[wp_bfg]);
+        + (legacyofrust ? viewplayer->shotsfired_calamityblade : viewplayer->shotsfired[wp_bfg])
+        + (ID24_Active() ? viewplayer->shotsfired_incinerator + viewplayer->shotsfired_calamityblade : 0);
     temp2 = commify(shotsfired1);
 
     shotssuccessful2 = stat_shotssuccessful[wp_fist]
@@ -8109,7 +8163,8 @@ static void C_PlayerStats_Game(void)
         + stat_shotssuccessful[wp_chaingun]
         + stat_shotssuccessful[wp_missile]
         + (legacyofrust ? stat_shotssuccessful_incinerator : stat_shotssuccessful[wp_plasma])
-        + (legacyofrust ? stat_shotssuccessful_calamityblade : stat_shotssuccessful[wp_bfg]);
+        + (legacyofrust ? stat_shotssuccessful_calamityblade : stat_shotssuccessful[wp_bfg])
+        + (ID24_Active() ? stat_shotssuccessful_incinerator + stat_shotssuccessful_calamityblade : 0);
     temp3 = commify(shotssuccessful2);
 
     shotsfired2 = stat_shotsfired[wp_fist]
@@ -8120,7 +8175,8 @@ static void C_PlayerStats_Game(void)
         + stat_shotsfired[wp_chaingun]
         + stat_shotsfired[wp_missile]
         + (legacyofrust ? stat_shotsfired_incinerator : stat_shotsfired[wp_plasma])
-        + (legacyofrust ? stat_shotsfired_calamityblade : stat_shotsfired[wp_bfg]);
+        + (legacyofrust ? stat_shotsfired_calamityblade : stat_shotsfired[wp_bfg])
+        + (ID24_Active() ? stat_shotsfired_incinerator + stat_shotsfired_calamityblade : 0);
     temp4 = commify(shotsfired2);
 
     C_TabbedOutput(tabs, "Shots successful/fired\t%s of %s (%i%%)\t%s of %s (%i%%)",
@@ -8279,24 +8335,6 @@ static void C_PlayerStats_Game(void)
         free(temp3);
         free(temp4);
         free(temp5);
-
-        temp1 = sentencecase(weaponinfo[wp_calamityblade].name);
-        temp2 = commify(viewplayer->shotssuccessful_calamityblade);
-        temp3 = commify(viewplayer->shotsfired_calamityblade);
-        temp4 = commifystat(stat_shotssuccessful_calamityblade);
-        temp5 = commifystat(stat_shotsfired_calamityblade);
-        C_TabbedOutput(tabs, INDENT "%s\t%s of %s (%i%%)\t%s of %s (%i%%)",
-            temp1, temp2, temp3,
-            (viewplayer->shotsfired_calamityblade ?
-                viewplayer->shotssuccessful_calamityblade * 100 / viewplayer->shotsfired_calamityblade : 0),
-            temp4, temp5,
-            (stat_shotsfired_calamityblade ?
-                (int)(stat_shotssuccessful_calamityblade * 100 / stat_shotsfired_calamityblade) : 0));
-        free(temp1);
-        free(temp2);
-        free(temp3);
-        free(temp4);
-        free(temp5);
     }
     else if (gamemode != shareware)
     {
@@ -8317,7 +8355,30 @@ static void C_PlayerStats_Game(void)
         free(temp3);
         free(temp4);
         free(temp5);
+    }
 
+    if (legacyofrust)
+    {
+        temp1 = sentencecase(weaponinfo[wp_calamityblade].name);
+        temp2 = commify(viewplayer->shotssuccessful_calamityblade);
+        temp3 = commify(viewplayer->shotsfired_calamityblade);
+        temp4 = commifystat(stat_shotssuccessful_calamityblade);
+        temp5 = commifystat(stat_shotsfired_calamityblade);
+        C_TabbedOutput(tabs, INDENT "%s\t%s of %s (%i%%)\t%s of %s (%i%%)",
+            temp1, temp2, temp3,
+            (viewplayer->shotsfired_calamityblade ?
+                viewplayer->shotssuccessful_calamityblade * 100 / viewplayer->shotsfired_calamityblade : 0),
+            temp4, temp5,
+            (stat_shotsfired_calamityblade ?
+                (int)(stat_shotssuccessful_calamityblade * 100 / stat_shotsfired_calamityblade) : 0));
+        free(temp1);
+        free(temp2);
+        free(temp3);
+        free(temp4);
+        free(temp5);
+    }
+    else if (gamemode != shareware)
+    {
         temp1 = sentencecase(weaponinfo[wp_bfg].name);
         temp2 = commify(viewplayer->shotssuccessful[wp_bfg]);
         temp3 = commify(viewplayer->shotsfired[wp_bfg]);
@@ -8330,6 +8391,45 @@ static void C_PlayerStats_Game(void)
             temp4, temp5,
             (stat_shotsfired[wp_bfg] ?
                 (int)(stat_shotssuccessful[wp_bfg] * 100 / stat_shotsfired[wp_bfg]) : 0));
+        free(temp1);
+        free(temp2);
+        free(temp3);
+        free(temp4);
+        free(temp5);
+    }
+
+    if (ID24_Active())
+    {
+        temp1 = sentencecase(weaponinfo[wp_id24incinerator].name);
+        temp2 = commify(viewplayer->shotssuccessful_incinerator);
+        temp3 = commify(viewplayer->shotsfired_incinerator);
+        temp4 = commifystat(stat_shotssuccessful_incinerator);
+        temp5 = commifystat(stat_shotsfired_incinerator);
+        C_TabbedOutput(tabs, INDENT "%s\t%s of %s (%i%%)\t%s of %s (%i%%)",
+            temp1, temp2, temp3,
+            (viewplayer->shotsfired_incinerator ?
+                viewplayer->shotssuccessful_incinerator * 100 / viewplayer->shotsfired_incinerator : 0),
+            temp4, temp5,
+            (stat_shotsfired_incinerator ?
+                (int)(stat_shotssuccessful_incinerator * 100 / stat_shotsfired_incinerator) : 0));
+        free(temp1);
+        free(temp2);
+        free(temp3);
+        free(temp4);
+        free(temp5);
+
+        temp1 = sentencecase(weaponinfo[wp_id24calamityblade].name);
+        temp2 = commify(viewplayer->shotssuccessful_calamityblade);
+        temp3 = commify(viewplayer->shotsfired_calamityblade);
+        temp4 = commifystat(stat_shotssuccessful_calamityblade);
+        temp5 = commifystat(stat_shotsfired_calamityblade);
+        C_TabbedOutput(tabs, INDENT "%s\t%s of %s (%i%%)\t%s of %s (%i%%)",
+            temp1, temp2, temp3,
+            (viewplayer->shotsfired_calamityblade ?
+                viewplayer->shotssuccessful_calamityblade * 100 / viewplayer->shotsfired_calamityblade : 0),
+            temp4, temp5,
+            (stat_shotsfired_calamityblade ?
+                (int)(stat_shotssuccessful_calamityblade * 100 / stat_shotsfired_calamityblade) : 0));
         free(temp1);
         free(temp2);
         free(temp3);
@@ -8516,7 +8616,8 @@ static void C_PlayerStats_NoGame(void)
     temp1 = commify(stat_itemspickedup_ammo[am_clip]
         + stat_itemspickedup_ammo[am_shell]
         + stat_itemspickedup_ammo[am_misl]
-        + (legacyofrust ? stat_itemspickedup_ammo_fuel : stat_itemspickedup_ammo[am_cell]));
+        + (legacyofrust ? stat_itemspickedup_ammo_fuel : stat_itemspickedup_ammo[am_cell])
+        + (ID24_Active() ? stat_itemspickedup_ammo_fuel : 0));
     C_TabbedOutput(tabs, INDENT "Ammo\t\x96\t%s", temp1);
     free(temp1);
 
@@ -8550,6 +8651,15 @@ static void C_PlayerStats_NoGame(void)
     {
         temp1 = sentencecase(weaponinfo[wp_plasma].ammoplural);
         temp2 = commifystat(stat_itemspickedup_ammo[am_cell]);
+        C_TabbedOutput(tabs, INDENT INDENT "%s\t\x96\t%s", temp1, temp2);
+        free(temp1);
+        free(temp2);
+    }
+
+    if (ID24_Active())
+    {
+        temp1 = sentencecase(weaponinfo[wp_id24incinerator].ammoplural);
+        temp2 = commifystat(stat_itemspickedup_ammo_fuel);
         C_TabbedOutput(tabs, INDENT INDENT "%s\t\x96\t%s", temp1, temp2);
         free(temp1);
         free(temp2);
@@ -8622,7 +8732,8 @@ static void C_PlayerStats_NoGame(void)
         + stat_shotssuccessful[wp_chaingun]
         + stat_shotssuccessful[wp_missile]
         + (legacyofrust ? stat_shotssuccessful_incinerator : stat_shotssuccessful[wp_plasma])
-        + (legacyofrust ? stat_shotssuccessful_calamityblade : stat_shotssuccessful[wp_bfg]);
+        + (legacyofrust ? stat_shotssuccessful_calamityblade : stat_shotssuccessful[wp_bfg])
+        + (ID24_Active() ? stat_shotssuccessful_incinerator + stat_shotssuccessful_calamityblade : 0);
     temp1 = commify(shotssuccessful);
     shotsfired = stat_shotsfired[wp_fist]
         + stat_shotsfired[wp_chainsaw]
@@ -8632,7 +8743,8 @@ static void C_PlayerStats_NoGame(void)
         + stat_shotsfired[wp_chaingun]
         + stat_shotsfired[wp_missile]
         + (legacyofrust ? stat_shotsfired_incinerator : stat_shotsfired[wp_plasma])
-        + (legacyofrust ? stat_shotsfired_calamityblade : stat_shotsfired[wp_bfg]);
+        + (legacyofrust ? stat_shotsfired_calamityblade : stat_shotsfired[wp_bfg])
+        + (ID24_Active() ? stat_shotsfired_incinerator + stat_shotsfired_calamityblade : 0);
     temp2 = commify(shotsfired);
     C_TabbedOutput(tabs, "Shots successful/fired\t\x96\t%s of %s (%i%%)",
         temp1, temp2, (shotsfired ? (int)(shotssuccessful * 100 / shotsfired) : 0));
@@ -8718,16 +8830,6 @@ static void C_PlayerStats_NoGame(void)
         free(temp1);
         free(temp2);
         free(temp3);
-
-        temp1 = sentencecase(weaponinfo[wp_calamityblade].name);
-        temp2 = commifystat(stat_shotssuccessful[wp_calamityblade]);
-        temp3 = commifystat(stat_shotsfired[wp_calamityblade]);
-        C_TabbedOutput(tabs, INDENT "%s\t\x96\t%s of %s (%i%%)",
-            temp1, temp2, temp3,
-            (stat_shotsfired[wp_calamityblade] ? (int)(stat_shotssuccessful[wp_calamityblade] * 100 / stat_shotsfired[wp_calamityblade]) : 0));
-        free(temp1);
-        free(temp2);
-        free(temp3);
     }
     else if (gamemode != shareware)
     {
@@ -8740,13 +8842,51 @@ static void C_PlayerStats_NoGame(void)
         free(temp1);
         free(temp2);
         free(temp3);
+    }
 
+    if (legacyofrust)
+    {
+        temp1 = sentencecase(weaponinfo[wp_calamityblade].name);
+        temp2 = commifystat(stat_shotssuccessful_calamityblade);
+        temp3 = commifystat(stat_shotsfired_calamityblade);
+        C_TabbedOutput(tabs, INDENT "%s\t\x96\t%s of %s (%i%%)",
+            temp1, temp2, temp3,
+            (stat_shotsfired_calamityblade ? (int)(stat_shotssuccessful_calamityblade * 100 / stat_shotsfired_calamityblade) : 0));
+        free(temp1);
+        free(temp2);
+        free(temp3);
+    }
+    else if (gamemode != shareware)
+    {
         temp1 = sentencecase(weaponinfo[wp_bfg].name);
         temp2 = commifystat(stat_shotssuccessful[wp_bfg]);
         temp3 = commifystat(stat_shotsfired[wp_bfg]);
         C_TabbedOutput(tabs, INDENT "%s\t\x96\t%s of %s (%i%%)",
             temp1, temp2, temp3,
             (stat_shotsfired[wp_bfg] ? (int)(stat_shotssuccessful[wp_bfg] * 100 / stat_shotsfired[wp_bfg]) : 0));
+        free(temp1);
+        free(temp2);
+        free(temp3);
+    }
+
+    if (ID24_Active())
+    {
+        temp1 = sentencecase(weaponinfo[wp_id24incinerator].name);
+        temp2 = commifystat(stat_shotssuccessful_incinerator);
+        temp3 = commifystat(stat_shotsfired_incinerator);
+        C_TabbedOutput(tabs, INDENT "%s\t\x96\t%s of %s (%i%%)",
+            temp1, temp2, temp3,
+            (stat_shotsfired_incinerator ? (int)(stat_shotssuccessful_incinerator * 100 / stat_shotsfired_incinerator) : 0));
+        free(temp1);
+        free(temp2);
+        free(temp3);
+
+        temp1 = sentencecase(weaponinfo[wp_id24calamityblade].name);
+        temp2 = commifystat(stat_shotssuccessful_calamityblade);
+        temp3 = commifystat(stat_shotsfired_calamityblade);
+        C_TabbedOutput(tabs, INDENT "%s\t\x96\t%s of %s (%i%%)",
+            temp1, temp2, temp3,
+            (stat_shotsfired_calamityblade ? (int)(stat_shotssuccessful_calamityblade * 100 / stat_shotsfired_calamityblade) : 0));
         free(temp1);
         free(temp2);
         free(temp3);
@@ -9460,6 +9600,10 @@ static void C_VerifyResetAll(const int key)
         keyboardweapon6B = KEYWEAPON6B_DEFAULT;
         keyboardweapon7A = KEYWEAPON7A_DEFAULT;
         keyboardweapon7B = KEYWEAPON7B_DEFAULT;
+        keyboardweapon8A = KEYWEAPON8A_DEFAULT;
+        keyboardweapon8B = KEYWEAPON8B_DEFAULT;
+        keyboardweapon9A = KEYWEAPON9A_DEFAULT;
+        keyboardweapon9B = KEYWEAPON9B_DEFAULT;
         keyboardzoomin = KEYZOOMIN_DEFAULT;
         keyboardzoomin2 = KEYZOOMIN2_DEFAULT;
         keyboardzoomout = KEYZOOMOUT_DEFAULT;
@@ -9513,6 +9657,8 @@ static void C_VerifyResetAll(const int key)
         mouseweapon5 = MOUSEWEAPON5_DEFAULT;
         mouseweapon6 = MOUSEWEAPON6_DEFAULT;
         mouseweapon7 = MOUSEWEAPON7_DEFAULT;
+        mouseweapon8 = MOUSEWEAPON8_DEFAULT;
+        mouseweapon9 = MOUSEWEAPON9_DEFAULT;
         mousezoomin = MOUSEZOOMIN_DEFAULT;
         mousezoomout = MOUSEZOOMOUT_DEFAULT;
 
@@ -9565,6 +9711,8 @@ static void C_VerifyResetAll(const int key)
         controllerweapon5 = CONTROLLERWEAPON5_DEFAULT;
         controllerweapon6 = CONTROLLERWEAPON6_DEFAULT;
         controllerweapon7 = CONTROLLERWEAPON7_DEFAULT;
+        controllerweapon8 = CONTROLLERWEAPON8_DEFAULT;
+        controllerweapon9 = CONTROLLERWEAPON9_DEFAULT;
         controllerzoomin = CONTROLLERZOOMIN_DEFAULT;
         controllerzoomout = CONTROLLERZOOMOUT_DEFAULT;
 
@@ -13959,6 +14107,14 @@ static bool weaponfunc1(char *cmd, char *parms)
         if (value == INT_MIN)
             value = C_LookupValueFromAlias(parms, WEAPONVALUEALIAS);
 
+        if (legacyofrust)
+        {
+            if (value == wp_id24incinerator)
+                value = wp_incinerator;
+            else if (value == wp_id24calamityblade)
+                value = wp_calamityblade;
+        }
+
         return (value != INT_MIN
             && value != viewplayer->readyweapon
             && viewplayer->weaponowned[value]
@@ -14001,6 +14157,14 @@ static void weaponfunc2(char *cmd, char *parms)
 
         if (value == INT_MIN)
             value = C_LookupValueFromAlias(parms, WEAPONVALUEALIAS);
+
+        if (legacyofrust)
+        {
+            if (value == wp_id24incinerator)
+                value = wp_incinerator;
+            else if (value == wp_id24calamityblade)
+                value = wp_calamityblade;
+        }
 
         if (viewplayer->readyweapon == value)
         {
