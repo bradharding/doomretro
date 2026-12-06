@@ -1718,6 +1718,18 @@ bool P_TouchSpecialThing(mobj_t *special, const mobj_t *toucher, const bool mess
 //
 bool P_TakeSpecialThing(const mobjtype_t type)
 {
+    if (id24res && !legacyofrust)
+    {
+        if (type == id24fuelcantype)
+            return P_TakeAmmo(am_fuel, 1);
+        else if (type == id24fueltanktype)
+            return P_TakeAmmo(am_fuel, 5);
+        else if (type == id24incineratortype)
+            return P_TakeWeapon(wp_id24incinerator);
+        else if (type == id24calamitybladetype)
+            return P_TakeWeapon(wp_id24calamityblade);
+    }
+
     switch (type)
     {
         // green armor

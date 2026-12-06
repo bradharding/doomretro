@@ -3701,7 +3701,7 @@ static bool givefunc1(char *cmd, char *parms)
         result = true;
     else
     {
-        for (int i = 0, num = -1; i < NUMMOBJTYPES; i++)
+        for (int i = 0, num = -1; i < nummobjtypes; i++)
         {
             char    *temp1 = (*mobjinfo[i].name1 ? removenonalpha(mobjinfo[i].name1) : NULL);
             char    *temp2 = (*mobjinfo[i].name2 ? removenonalpha(mobjinfo[i].name2) : NULL);
@@ -4059,7 +4059,7 @@ static void givefunc2(char *cmd, char *parms)
         }
         else
         {
-            for (int i = 0, num = -1; i < NUMMOBJTYPES; i++)
+            for (int i = 0, num = -1; i < nummobjtypes; i++)
             {
                 bool    result = false;
                 char    *temp1 = (*mobjinfo[i].name1 ? removenonalpha(mobjinfo[i].name1) : NULL);
@@ -10435,7 +10435,7 @@ static bool takefunc1(char *cmd, char *parms)
         || M_StringCompare(parm, "pistol") || M_StringCompare(parm, "powerups"))
         result = true;
     else
-        for (int i = 0, num = -1; i < NUMMOBJTYPES; i++)
+        for (int i = 0, num = -1; i < nummobjtypes; i++)
         {
             char    *temp1 = (*mobjinfo[i].name1 ? removenonalpha(mobjinfo[i].name1) : NULL);
             char    *temp2 = (*mobjinfo[i].name2 ? removenonalpha(mobjinfo[i].name2) : NULL);
@@ -10731,7 +10731,7 @@ static void takefunc2(char *cmd, char *parms)
                 C_Warning(0, "%s doesn't have any power-ups!", playername);
         }
         else
-            for (int i = 0, num = -1; i < NUMMOBJTYPES; i++)
+            for (int i = 0, num = -1; i < nummobjtypes; i++)
             {
                 char    *temp1 = (*mobjinfo[i].name1 ? removenonalpha(mobjinfo[i].name1) : NULL);
                 char    *temp2 = (*mobjinfo[i].name2 ? removenonalpha(mobjinfo[i].name2) : NULL);

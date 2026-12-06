@@ -782,7 +782,7 @@ static bool MobjAvailable(const int i, const mobjfilter_t filter)
     const mobjinfo_t    *info = &mobjinfo[i];
     const int           doomednum = info->doomednum;
 
-    if (i >= (filter == MOBJS_SPAWN ? nummobjtypes : NUMMOBJTYPES))
+    if (i >= (filter == MOBJS_SPAWN || filter == MOBJS_GIVE ? nummobjtypes : NUMMOBJTYPES))
         return false;
 
     if (i >= NUMMOBJTYPES && !ID24_IsPlaceable(i))
