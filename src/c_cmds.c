@@ -3764,10 +3764,10 @@ static void givefunc2(char *cmd, char *parms)
             if (P_GiveMegaHealth(false))
                 result = true;
 
-            if (P_GiveAllWeapons())
+            if (P_GiveAllWeapons(true))
                 result = true;
 
-            if (P_GiveFullAmmo())
+            if (P_GiveFullAmmo(true))
                 result = true;
 
             if (P_GiveArmor(blue_armor_class, false))
@@ -3830,7 +3830,7 @@ static void givefunc2(char *cmd, char *parms)
         }
         else if (M_StringCompare(parm, "weapons") || M_StringCompare(parm, "allweapons"))
         {
-            if (P_GiveAllWeapons())
+            if (P_GiveAllWeapons(true))
             {
                 P_AddBonus(NULL);
                 S_StartSound(viewplayer->mo, sfx_itemup);
@@ -3858,7 +3858,7 @@ static void givefunc2(char *cmd, char *parms)
         else if (M_StringCompare(parm, "ammo") || M_StringCompare(parm, "fullammo")
                 || M_StringCompare(parm, "ammunition") || M_StringCompare(parm, "fullammunition"))
         {
-            if (P_GiveFullAmmo())
+            if (P_GiveFullAmmo(true))
             {
                 P_AddBonus(NULL);
                 S_StartSound(viewplayer->mo, sfx_itemup);
@@ -3871,7 +3871,7 @@ static void givefunc2(char *cmd, char *parms)
 
                 C_HideConsoleAndMenu();
             }
-            else if (P_GiveBackpack(false, false) && P_GiveFullAmmo())
+            else if (P_GiveBackpack(false, false) && P_GiveFullAmmo(true))
             {
                 P_AddBonus(NULL);
                 S_StartSound(viewplayer->mo, sfx_itemup);

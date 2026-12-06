@@ -318,14 +318,25 @@ bool P_GiveBackpack(const bool giveammo, const bool stat)
 }
 
 //
+// P_HasID24Items
+//
+static bool P_HasID24Items(void)
+{
+    return (id24res && !legacyofrust
+        && (viewplayer->weaponowned[wp_id24incinerator] || viewplayer->weaponowned[wp_id24calamityblade]
+            || viewplayer->ammo[am_fuel] > 0));
+}
+
+//
 // P_GiveFullAmmo
 //
-bool P_GiveFullAmmo(void)
+bool P_GiveFullAmmo(const bool id24)
 {
-    bool    result = false;
+    const bool  givefuel = (id24 || P_HasID24Items());
+    bool        result = false;
 
     for (ammotype_t i = 0; i < NUMAMMO; i++)
-        if (viewplayer->ammo[i] < viewplayer->maxammo[i])
+        if ((givefuel || i != am_fuel) && viewplayer->ammo[i] < viewplayer->maxammo[i])
         {
             P_AnimateAmmo(viewplayer->ammo[i] - viewplayer->maxammo[i], i);
             viewplayer->ammo[i] = viewplayer->maxammo[i];
@@ -375,11 +386,11 @@ static bool P_GiveWeapon(const weapontype_t weapon, const bool dropped, const bo
 //
 // P_GiveAllWeapons
 //
-bool P_GiveAllWeapons(void)
+bool P_GiveAllWeapons(const bool id24)
 {
     bool    result = false;
 
-    if (id24res && !legacyofrust)
+    if ((id24 || P_HasID24Items()) && id24res && !legacyofrust)
     {
         ID24_Activate();
 

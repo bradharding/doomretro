@@ -160,7 +160,7 @@
 #define ST_MAXAMMO3X        ST_MAXAMMO0X
 #define ST_MAXAMMO3Y        191
 
-#define ST_ID24AMMOBGX      249
+#define ST_ID24AMMOBGX      248
 #define ST_ID24AMMOY(n)     (169 + (n) * 6)
 #define ST_ID24ARMSX        (ST_ARMSX + 6)
 #define ST_ID24ARMSY        (ST_ARMSY + 2 * ST_ARMSYSPACE)
@@ -352,7 +352,7 @@ static void ST_InitCheats(void)
 //
 static bool ST_ID24BarActive(void)
 {
-    return (ID24_Active() && armsbg24 && ammobg24 && !legacyofrust && viewplayer
+    return (ID24_Active() && armsbg24 && ammobg24 && !legacyofrust && STBARs < 3 && viewplayer
         && (viewplayer->weaponowned[wp_id24incinerator] || viewplayer->weaponowned[wp_id24calamityblade]
         || viewplayer->ammo[am_fuel] > 0));
 }
@@ -447,14 +447,7 @@ static void ST_RefreshBackground(void)
             R_FillBezel();
 
         V_DrawWidePatch((SCREENWIDTH / 2 - sbarwidth) / 2, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, sbar);
-
-        if (ST_ID24BarActive())
-        {
-            V_DrawPatch(ST_ARMSBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, armsbg24);
-            V_DrawPatch(ST_ID24AMMOBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, ammobg24);
-        }
-        else
-            V_DrawPatch((hacx ? ST_ARMSBGX + 4 : ST_ARMSBGX), VANILLAHEIGHT - VANILLASBARHEIGHT, 0, armsbg);
+        V_DrawPatch((hacx ? ST_ARMSBGX + 4 : ST_ARMSBGX), VANILLAHEIGHT - VANILLASBARHEIGHT, 0, armsbg);
     }
 }
 
@@ -557,7 +550,7 @@ bool ST_Responder(const event_t *ev)
                 bool    ammogiven;
                 bool    armorgiven = false;
                 bool    berserkgiven = P_GivePower(pw_strength, false);
-                bool    weaponsgiven = P_GiveAllWeapons();
+                bool    weaponsgiven = P_GiveAllWeapons(false);
 
                 // [BH] note if player doesn't have full armor before giving it
                 if (viewplayer->armor < idfa_armor || viewplayer->armortype < idfa_armor_class)
@@ -572,7 +565,7 @@ bool ST_Responder(const event_t *ev)
                 P_GiveBackpack(false, false);
 
                 // [BH] give player full ammo (which is double now player has backpack)
-                ammogiven = P_GiveFullAmmo();
+                ammogiven = P_GiveFullAmmo(false);
 
                 // [BH] only acknowledge cheat if player was given something
                 if (ammogiven || armorgiven || berserkgiven || weaponsgiven)
@@ -599,7 +592,7 @@ bool ST_Responder(const event_t *ev)
                 bool    ammogiven;
                 bool    armorgiven = false;
                 bool    berserkgiven = P_GivePower(pw_strength, false);
-                bool    weaponsgiven = P_GiveAllWeapons();
+                bool    weaponsgiven = P_GiveAllWeapons(false);
                 bool    keysgiven = P_GiveAllCardsInMap();
 
                 // [BH] note if player doesn't have full armor before giving it
@@ -615,7 +608,7 @@ bool ST_Responder(const event_t *ev)
                 P_GiveBackpack(false, false);
 
                 // [BH] give player full ammo (which is double now player has backpack)
-                ammogiven = P_GiveFullAmmo();
+                ammogiven = P_GiveFullAmmo(false);
 
                 // [BH] only acknowledge cheat if player was given something
                 if (ammogiven || armorgiven || berserkgiven || weaponsgiven || keysgiven)
