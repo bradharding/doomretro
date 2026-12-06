@@ -190,6 +190,8 @@ static int          pansign_y;
 
 static bool         mousedragging;
 static bool         touchpaddragging;
+static fixed_t      mousepan_x;
+static fixed_t      mousepan_y;
 
 static float        controllerpan_x;
 static float        controllerpan_y;
@@ -1039,7 +1041,33 @@ static void AM_UpdatePanFromKeys(void)
 
 static inline fixed_t AM_PixelsToMap(const int pixels)
 {
-    return FixedMul((fixed_t)(pixels << FRACBITS), scale_ftom);
+    return (fixed_t)((int64_t)pixels * scale_ftom);
+}
+
+static mpoint_t AM_MouseMapOffset(const int mousex, const int mousey16)
+{
+    mpoint_t    result;
+
+    result.x = AM_PixelsToMap(mousex) - m_w / 2;
+    result.y = FixedMul((fixed_t)((MAPHEIGHT << FRACBITS)
+        - (int64_t)mousey16 * (FRACUNIT / 16)), scale_ftom) - m_h / 2;
+
+    if (am_correctaspectratio)
+        result.y = result.y * 6 / 5;
+
+    if (am_rotatemode)
+    {
+        const double    angle = (double)((ANG90 - viewangle) >> ANGLETOFINESHIFT) * (2.0 * M_PI) / FINEANGLES;
+        const double    cosine = cos(angle);
+        const double    sine = sin(angle);
+        const double    x = result.x;
+        const double    y = result.y;
+
+        result.x = (fixed_t)llround(x * cosine + y * sine);
+        result.y = (fixed_t)llround(-x * sine + y * cosine);
+    }
+
+    return result;
 }
 
 static void AM_ApplyKeyboardPan(void)
@@ -1455,19 +1483,37 @@ bool AM_Responder(const event_t *ev)
                 {
                     const bool  lmb = !!(ev->data1 & MOUSE_LEFTBUTTON);
 
-                    if (lmb && (ev->data2 || ev->data3))
+                    if (lmb)
                     {
-                        int dx = ev->data2;
-                        int dy = ev->data3;
+                        const int       mousex = ev->data4;
+                        const int       mousey16 = ev->data5;
+                        const mpoint_t  offset = AM_MouseMapOffset(mousex, mousey16);
 
-                        if (ev->data5 / 32 >= MAPHEIGHT / 2)
-                            return false;
+                        if (!mousedragging)
+                        {
+                            if (mousey16 >= MAPHEIGHT * 16)
+                                return false;
 
-                        if (am_correctaspectratio)
-                            dy = dy * 6 / 5;
+                            mousepan_x = m_x + m_w / 2 + offset.x;
+                            mousepan_y = m_y + m_h / 2 + offset.y;
+                            mousedragging = true;
+                        }
 
-                        m_paninc.x = -AM_PixelsToMap(dx);
-                        m_paninc.y = AM_PixelsToMap(dy);
+                        m_x = mousepan_x - offset.x - m_w / 2;
+                        m_y = mousepan_y - offset.y - m_h / 2;
+
+                        if (m_x + m_w / 2 < min_x)
+                            m_x = min_x - m_w / 2;
+                        else if (m_x + m_w / 2 > max_x)
+                            m_x = max_x - m_w / 2;
+
+                        if (m_y + m_h / 2 < min_y)
+                            m_y = min_y - m_h / 2;
+                        else if (m_y > max_y)
+                            m_y = max_y - m_h / 2;
+
+                        m_paninc.x = 0;
+                        m_paninc.y = 0;
 
                         panvel_x = 0;
                         panvel_y = 0;
@@ -1475,9 +1521,8 @@ bool AM_Responder(const event_t *ev)
                         pansign_y = 0;
 
                         movement = false;
-                        mousedragging = true;
                     }
-                    else if (!lmb && mousedragging)
+                    else if (mousedragging)
                     {
                         m_paninc.x = 0;
                         m_paninc.y = 0;

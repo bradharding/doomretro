@@ -830,12 +830,12 @@ static void I_ReadMouse(void)
 
                 if (vid_widescreen)
                 {
-                    ev.data4 = (x - dest_rect.x) * SCREENWIDTH / dest_rect.w / 2;
+                    ev.data4 = (x - dest_rect.x) * SCREENWIDTH / dest_rect.w;
                     ev.data5 = (y - dest_rect.y) * SCREENHEIGHT * 16 / dest_rect.h;
                 }
                 else
                 {
-                    ev.data4 = x * WIDESCREENWIDTH / displaywidth / 2;
+                    ev.data4 = x * WIDESCREENWIDTH / displaywidth;
                     ev.data5 = y * SCREENHEIGHT * 16 / displayheight;
                 }
             }
