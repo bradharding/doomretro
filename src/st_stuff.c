@@ -214,7 +214,9 @@ static patch_t          *ammobg24;
 
 static patch_t          *ammobg;
 static patch_t          *ammobg2;
+static patch_t          *ammobg3;
 static short            ammobg2width;
+static short            ammobg3width;
 
 // weapon ownership patches
 static patch_t          *arms[8][2];
@@ -432,7 +434,11 @@ static void ST_RefreshBackground(void)
         if (ST_ID24BarActive())
         {
             V_DrawPatch(ST_ARMSBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, armsbg24);
-            V_DrawPatch(ST_ID24AMMOBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, ammobg24);
+
+            if (r_detail == r_detail_high && ammobg3)
+                V_DrawBigStatusBarPatch((ST_ID24AMMOBGX + WIDESCREENDELTA) * 2, ST_Y, ammobg3width, ammobg3);
+            else
+                V_DrawPatch(ST_ID24AMMOBGX, VANILLAHEIGHT - VANILLASBARHEIGHT, 0, ammobg24);
         }
     }
     else
@@ -1969,6 +1975,12 @@ void ST_ID24Activated(void)
         ammobg24 = W_CacheLumpNum(lump);
         ammobg24->leftoffset = 0;
         ammobg24->topoffset = 0;
+    }
+
+    if (!ammobg3 && (lump = W_CheckNumForName("STAMMO3")) >= 0)
+    {
+        ammobg3 = W_CacheLumpNum(lump);
+        ammobg3width = LITTLESHORT(ammobg3->width);
     }
 
     if (viewplayer)
