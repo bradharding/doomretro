@@ -41,6 +41,7 @@
 #include "g_game.h"
 #include "hu_stuff.h"
 #include "i_system.h"
+#include "id24info.h"
 #include "m_config.h"
 #include "m_misc.h"
 #include "m_random.h"
@@ -1800,6 +1801,8 @@ mobj_t *P_SpawnMapThing(mapthing_t *mthing, const bool spawnmonsters, const bool
         return NULL;
     else if (mobjinfo[i].flags & MF_COUNTKILL)
     {
+        const int   stattype = ID24_StatType(i);
+
         // don't spawn any monsters if -nomonsters
         if (!spawnmonsters)
             return NULL;
@@ -1808,8 +1811,8 @@ mobj_t *P_SpawnMapThing(mapthing_t *mthing, const bool spawnmonsters, const bool
         if (!((mobjinfo[i].flags ^ MF_COUNTKILL) & (MF_FRIEND | MF_COUNTKILL)))
             totalkills++;
 
-        if (i > MT_NULL && i < NUMMOBJTYPES)
-            monstercount[i]++;
+        if (stattype > MT_NULL && stattype < NUMMOBJTYPES)
+            monstercount[stattype]++;
     }
 
     // spawn it

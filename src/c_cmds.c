@@ -7841,7 +7841,7 @@ static void C_PlayerStats_Game(void)
         ShowMonsterKillStat_Game(tabs, MT_VILE);
     }
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
         ShowMonsterKillStat_Game(tabs, MT_BANSHEE);
 
     ShowMonsterKillStat_Game(tabs, MT_BRUISER);
@@ -7853,7 +7853,7 @@ static void C_PlayerStats_Game(void)
     if (gamemode != shareware)
         ShowMonsterKillStat_Game(tabs, MT_CYBORG);
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
         ShowMonsterKillStat_Game(tabs, MT_GHOUL);
 
     if (gamemode == commercial)
@@ -7865,7 +7865,7 @@ static void C_PlayerStats_Game(void)
     if (gamemode == commercial)
         ShowMonsterKillStat_Game(tabs, MT_FATSO);
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
         ShowMonsterKillStat_Game(tabs, MT_MINDWEAVER);
 
     if (gamemode == commercial)
@@ -7876,7 +7876,7 @@ static void C_PlayerStats_Game(void)
     if (gamemode == commercial)
         ShowMonsterKillStat_Game(tabs, MT_UNDEAD);
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
         ShowMonsterKillStat_Game(tabs, MT_SHOCKTROOPER);
 
     ShowMonsterKillStat_Game(tabs, MT_SHOTGUY);
@@ -7885,7 +7885,7 @@ static void C_PlayerStats_Game(void)
     if (gamemode != shareware)
         ShowMonsterKillStat_Game(tabs, MT_SPIDER);
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
     {
         ShowMonsterKillStat_Game(tabs, MT_TYRANT);
         ShowMonsterKillStat_Game(tabs, MT_VASSAGO);
@@ -8528,7 +8528,7 @@ static void C_PlayerStats_NoGame(void)
         ShowMonsterKillStat_NoGame(tabs, MT_VILE);
     }
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
         ShowMonsterKillStat_NoGame(tabs, MT_BANSHEE);
 
     ShowMonsterKillStat_NoGame(tabs, MT_BRUISER);
@@ -8540,7 +8540,7 @@ static void C_PlayerStats_NoGame(void)
     if (gamemode != shareware)
         ShowMonsterKillStat_NoGame(tabs, MT_CYBORG);
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
         ShowMonsterKillStat_NoGame(tabs, MT_GHOUL);
 
     if (gamemode == commercial)
@@ -8552,7 +8552,7 @@ static void C_PlayerStats_NoGame(void)
     if (gamemode == commercial)
         ShowMonsterKillStat_NoGame(tabs, MT_FATSO);
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
         ShowMonsterKillStat_NoGame(tabs, MT_MINDWEAVER);
 
     if (gamemode == commercial)
@@ -8563,7 +8563,7 @@ static void C_PlayerStats_NoGame(void)
     if (gamemode == commercial)
         ShowMonsterKillStat_NoGame(tabs, MT_UNDEAD);
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
         ShowMonsterKillStat_NoGame(tabs, MT_SHOCKTROOPER);
 
     ShowMonsterKillStat_NoGame(tabs, MT_SHOTGUY);
@@ -8572,7 +8572,7 @@ static void C_PlayerStats_NoGame(void)
     if (gamemode != shareware)
         ShowMonsterKillStat_NoGame(tabs, MT_SPIDER);
 
-    if (legacyofrust)
+    if (legacyofrust || id24res)
     {
         ShowMonsterKillStat_NoGame(tabs, MT_TYRANT);
         ShowMonsterKillStat_NoGame(tabs, MT_VASSAGO);

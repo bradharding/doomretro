@@ -40,6 +40,7 @@
 #include "g_game.h"
 #include "i_controller.h"
 #include "i_timer.h"
+#include "id24info.h"
 #include "m_bbox.h"
 #include "m_config.h"
 #include "m_misc.h"
@@ -1489,6 +1490,7 @@ static bool P_HealCorpse(mobj_t *actor, int radius, statenum_t healstate, sfxnum
                     mobj_t              *prevtarget = actor->target;
                     mobjinfo_t          *info = corpsehit->info;
                     const mobjtype_t    type = corpsehit->type;
+                    const int           stattype = ID24_StatType(type);
 
                     P_SetTarget(&actor->target, corpsehit);
                     A_FaceTarget(actor, NULL, NULL);
@@ -1530,8 +1532,8 @@ static bool P_HealCorpse(mobj_t *actor, int radius, statenum_t healstate, sfxnum
                     viewplayer->resurrectioncount++;
                     stat_monstersresurrected = SafeAdd(stat_monstersresurrected, 1);
 
-                    if (type > MT_NULL && type < NUMMOBJTYPES)
-                        stat_monsterskilled[type] = SafeAdd(stat_monsterskilled[type], -1);
+                    if (stattype > MT_NULL && stattype < NUMMOBJTYPES)
+                        stat_monsterskilled[stattype] = SafeAdd(stat_monsterskilled[stattype], -1);
 
                     // [BH] display an obituary message in the console
                     if (obituaries)
@@ -2398,10 +2400,12 @@ void A_SpawnFly(mobj_t *actor, player_t *player, pspdef_t *psp)
 
         if (newmobj->flags & MF_COUNTKILL)
         {
+            const int   stattype = ID24_StatType(type);
+
             totalkills++;
 
-            if (type > MT_NULL && type < NUMMOBJTYPES)
-                monstercount[type]++;
+            if (stattype > MT_NULL && stattype < NUMMOBJTYPES)
+                monstercount[stattype]++;
         }
     }
 
@@ -2518,10 +2522,12 @@ void A_Spawn(mobj_t *actor, player_t *player, pspdef_t *psp)
 
             if (newmobj->flags & MF_COUNTKILL)
             {
+                const int   stattype = ID24_StatType(type);
+
                 totalkills++;
 
-                if (type > MT_NULL && type < NUMMOBJTYPES)
-                    monstercount[type]++;
+                if (stattype > MT_NULL && stattype < NUMMOBJTYPES)
+                    monstercount[stattype]++;
             }
         }
 }

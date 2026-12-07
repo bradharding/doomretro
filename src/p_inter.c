@@ -2113,12 +2113,14 @@ void P_KillMobj(mobj_t *target, mobj_t *inflicter, mobj_t *source, const bool te
 
         if ((source && source->player) || massacre)
         {
+            const int   stattype = ID24_StatType(type);
+
             stat_monsterskilled_total = SafeAdd(stat_monsterskilled_total, 1);
 
-            if (type > MT_NULL && type < NUMMOBJTYPES)
+            if (stattype > MT_NULL && stattype < NUMMOBJTYPES)
             {
-                viewplayer->monsterskilled[type]++;
-                stat_monsterskilled[type] = SafeAdd(stat_monsterskilled[type], 1);
+                viewplayer->monsterskilled[stattype]++;
+                stat_monsterskilled[stattype] = SafeAdd(stat_monsterskilled[stattype], 1);
             }
         }
         else
@@ -2547,6 +2549,7 @@ void P_ResurrectMobj(mobj_t *target)
 {
     const mobjinfo_t    *info = target->info;
     const mobjtype_t    type = target->type;
+    const int           stattype = ID24_StatType(type);
 
     S_StartSound(target, sfx_slop);
     P_SetMobjState(target, info->raisestate);
@@ -2567,8 +2570,8 @@ void P_ResurrectMobj(mobj_t *target)
     viewplayer->resurrectioncount++;
     stat_monstersresurrected = SafeAdd(stat_monstersresurrected, 1);
 
-    if (type > MT_NULL && type < NUMMOBJTYPES)
-        stat_monsterskilled[type] = SafeAdd(stat_monsterskilled[type], -1);
+    if (stattype > MT_NULL && stattype < NUMMOBJTYPES)
+        stat_monsterskilled[stattype] = SafeAdd(stat_monsterskilled[stattype], -1);
 
     P_UpdateThinker(&target->thinker);
 }

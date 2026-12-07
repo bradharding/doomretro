@@ -4474,6 +4474,19 @@ static int ID24_Remap(const int value)
     return value;
 }
 
+int ID24_StatType(const int type)
+{
+    static const int stattypes[] =
+    {
+        MT_GHOUL, MT_BANSHEE, MT_MINDWEAVER, MT_SHOCKTROOPER, MT_VASSAGO, MT_TYRANT, MT_TYRANT, MT_TYRANT
+    };
+
+    if (id24nummobjs && type >= id24firstmobj && type < id24firstmobj + (int)arrlen(stattypes))
+        return stattypes[type - id24firstmobj];
+
+    return type;
+}
+
 bool ID24_IsPlaceable(const int type)
 {
     return (id24nummobjs && type >= id24firstmobj && type < id24firstmobj + id24nummobjs

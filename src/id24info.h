@@ -52,6 +52,7 @@ extern int  id24calamitybladeprojectiletype;
 
 void ID24_Init(void);
 bool ID24_IsPlaceable(const int type);
+int  ID24_StatType(const int type);
 int  ID24_State(const int offset);
 
 bool ID24_Active(void);
