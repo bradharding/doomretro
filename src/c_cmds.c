@@ -4502,7 +4502,7 @@ static bool killfunc1(char *cmd, char *parms)
         result = true;
     else
     {
-        for (int i = 0, num = -1; i < NUMMOBJTYPES; i++)
+        for (int i = 0, num = -1; i < nummobjtypes; i++)
             if (*mobjinfo[i].name1)
             {
                 char    *temp1 = removenonalpha(mobjinfo[i].name1);
@@ -7019,7 +7019,7 @@ static bool namefunc1(char *cmd, char *parms)
         else
             namecmdanymonster = false;
 
-        for (int i = 0; i < NUMMOBJTYPES; i++)
+        for (int i = 0; i < nummobjtypes; i++)
             if ((mobjinfo[i].flags & MF_SHOOTABLE) && i != MT_PLAYER && i != MT_BARREL)
             {
                 bool    result = false;
@@ -9852,7 +9852,7 @@ static bool resurrectfunc1(char *cmd, char *parms)
         result = true;
     else
     {
-        for (int i = 0, num = -1; i < NUMMOBJTYPES; i++)
+        for (int i = 0, num = -1; i < nummobjtypes; i++)
             if (*mobjinfo[i].name1)
             {
                 char    *temp1 = removenonalpha(mobjinfo[i].name1);
