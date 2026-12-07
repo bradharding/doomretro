@@ -181,7 +181,9 @@ void ST_InitCarousel(void)
                 if (W_CheckNumForName(lump) >= 0)
                 {
                     carouselpatches[i][selected] = W_CacheLumpName(lump);
-                    usingcarouselicons = true;
+
+                    if (i < NUMBASEWEAPONS)
+                        usingcarouselicons = true;
                 }
                 else
                 {
@@ -198,10 +200,15 @@ void ST_InitCarousel(void)
     if (usingcarouselicons)
         return;
 
+    for (int i = 0; i < NUMWEAPONS; i++)
+    {
+        carouselpatches[i][0] = NULL;
+        carouselpatches[i][1] = NULL;
+    }
+
     tallestcompressedheight = 0;
 
     for (int i = 0; i < NUMWEAPONS; i++)
-    {
         if (W_CheckNumForName(weaponinfo[i].carouselpickupicon) >= 0)
         {
             int   width, height;
@@ -215,7 +222,6 @@ void ST_InitCarousel(void)
             pickupcompressedheight[i] = height - (height - 1) / 4;
             tallestcompressedheight = MAX(tallestcompressedheight, pickupcompressedheight[i]);
         }
-    }
 
     for (int i = 0; i < NUMWEAPONS; i++)
         if (pickuppatches[i])
