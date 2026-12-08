@@ -4474,17 +4474,27 @@ static int ID24_Remap(const int value)
     return value;
 }
 
+static const int    id24stattypes[] =
+{
+    MT_GHOUL, MT_BANSHEE, MT_MINDWEAVER, MT_SHOCKTROOPER, MT_VASSAGO, MT_TYRANT, MT_TYRANT, MT_TYRANT
+};
+
 int ID24_StatType(const int type)
 {
-    static const int stattypes[] =
-    {
-        MT_GHOUL, MT_BANSHEE, MT_MINDWEAVER, MT_SHOCKTROOPER, MT_VASSAGO, MT_TYRANT, MT_TYRANT, MT_TYRANT
-    };
-
-    if (id24nummobjs && type >= id24firstmobj && type < id24firstmobj + (int)arrlen(stattypes))
-        return stattypes[type - id24firstmobj];
+    if (id24nummobjs && type >= id24firstmobj && type < id24firstmobj + (int)arrlen(id24stattypes))
+        return id24stattypes[type - id24firstmobj];
 
     return type;
+}
+
+const char *ID24_StatPlural(const int type)
+{
+    if (id24res && !legacyofrust)
+        for (int i = 0; i < (int)arrlen(id24stattypes); i++)
+            if (id24stattypes[i] == type)
+                return id24_mobjs[i].plural1;
+
+    return NULL;
 }
 
 bool ID24_IsPlaceable(const int type)
