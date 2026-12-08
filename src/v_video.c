@@ -1324,6 +1324,7 @@ void V_DrawConsoleBrandingPatch(int x, int y, patch_t *patch, const int color1, 
         byte            *dest = desttop;
         int             count = column->length;
         int             height = y + 1;
+        bool            top = true;
 
         if (x > SCREENWIDTH)
             return;
@@ -1332,6 +1333,10 @@ void V_DrawConsoleBrandingPatch(int x, int y, patch_t *patch, const int color1, 
         {
             if (*source && height > 0)
             {
+                const bool  highlight = top;
+
+                top = false;
+
                 if (*source == WHITE)
                     *dest = (color3 == nearestblack ? tinttab20[color1 + nearestblack] : color3);
                 else if (*source == LIGHTGRAY2)
@@ -1346,6 +1351,9 @@ void V_DrawConsoleBrandingPatch(int x, int y, patch_t *patch, const int color1, 
                 else if (height == 2)
                     *dest = tinttab30[*dest];
 
+                if (highlight)
+                    *dest = tinttab20[(nearestwhite << 8) + *dest];
+
                 if (col == width - 1)
                     for (int xx = 1; xx < SCREENWIDTH - x; xx++)
                     {
@@ -1357,6 +1365,9 @@ void V_DrawConsoleBrandingPatch(int x, int y, patch_t *patch, const int color1, 
                             *dot = tinttab60[*dot];
                         else if (height == 2)
                             *dot = tinttab30[*dot];
+
+                        if (highlight)
+                            *dot = tinttab20[(nearestwhite << 8) + *dot];
                     }
             }
 
@@ -2859,7 +2870,7 @@ byte V_GetMenuHighlightColor(byte color, bool highlight)
         {  0, tinttab4  }
     };
 
-    const byte  *tinttab;
+    const byte  *tinttab = tinttab4;
 
     if (menuitemflash)
         return (menuhighlight && highlight ? (menusliderflash ? white10[color] : gold11[color]) : gold4[color]);

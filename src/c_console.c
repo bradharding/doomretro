@@ -1951,6 +1951,10 @@ void C_DrawConsoleEdge(int y)
             dest[x] = tinttab60[color + dest[x]];
     }
 
+    if (y >= 0 && y < SCREENHEIGHT)
+        for (int i = y * SCREENWIDTH; i < (y + 1) * SCREENWIDTH; i++)
+            screens[0][i] = tinttab20[(nearestwhite << 8) + screens[0][i]];
+
     for (int yy = MAX(0, y); yy < MIN(y + 3, SCREENHEIGHT); yy++)
     {
         const int   i = yy * SCREENWIDTH;
@@ -2455,6 +2459,9 @@ static void C_RenderBackground(const int backgroundheight)
         for (int i = height - 3 * SCREENWIDTH; i < height; i++)
             screens[0][i] = tinttab60[color1 + screens[0][i]];
     }
+
+    for (int i = height - 3 * SCREENWIDTH; i < height - 3 * SCREENWIDTH + MIN(brandx, SCREENWIDTH); i++)
+        screens[0][i] = tinttab20[white + screens[0][i]];
 
     // bevel left and right edges
     if (automapactive && am_backcolor == am_backcolor_default)
