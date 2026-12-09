@@ -376,6 +376,8 @@ static void alwaysrunactionfunc(void);
 static void automapactionfunc(void);
 static void backactionfunc(void);
 static void bfg9000actionfunc(void);
+static void calamitybladeactionfunc(void);
+static void incineratoractionfunc(void);
 static void chaingunactionfunc(void);
 static void chainsawactionfunc(void);
 static void clearmarkactionfunc(void);
@@ -431,6 +433,7 @@ action_t actions[] =
     { "+automap",        "+automap",        false, false, automapactionfunc,        &keyboardautomap,        &keyboardautomap2,        &mouseautomap,        &controllerautomap,        NULL            },
     { "+back",           "+back",           true,  false, backactionfunc,           &keyboardback,           &keyboardback2,           &mouseback,           &controllerback,           NULL            },
     { "+bfg9000",        "+bfg9000",        true,  false, bfg9000actionfunc,        &keyboardbfg9000,        &keyboardbfg90002,        &mousebfg9000,        &controllerbfg9000,        NULL            },
+    { "+calamityblade",  "+calamityblade",  true,  false, calamitybladeactionfunc,  &keyboardcalamityblade,  &keyboardcalamityblade2,  &mousecalamityblade,  &controllercalamityblade,  NULL            },
     { "+chaingun",       "+chaingun",       true,  false, chaingunactionfunc,       &keyboardchaingun,       &keyboardchaingun2,       &mousechaingun,       &controllerchaingun,       NULL            },
     { "+chainsaw",       "+chainsaw",       true,  false, chainsawactionfunc,       &keyboardchainsaw,       &keyboardchainsaw2,       &mousechainsaw,       &controllerchainsaw,       NULL            },
     { "+clearmark",      "+clearmark",      true,  true,  clearmarkactionfunc,      &keyboardclearmark,      &keyboardclearmark2,      &mouseclearmark,      &controllerclearmark,      NULL            },
@@ -446,6 +449,7 @@ action_t actions[] =
     { "+lookup",         "+lookup",         true,  false, lookupactionfunc,         &keyboardlookup,         &keyboardlookup2,         &mouselookup,         &controllerlookup,         NULL            },
     { "+fullzoom",       "+maxzoom",        true,  true,  fullzoomactionfunc,       &keyboardfullzoom,       &keyboardfullzoom2,       &mousefullzoom,       &controllerfullzoom,       NULL            },
     { "+grid",           "+grid",           true,  true,  gridactionfunc,           &keyboardgrid,           &keyboardgrid2,           &mousegrid,           &controllergrid,           NULL            },
+    { "+incinerator",    "+incinerator",    true,  false, incineratoractionfunc,    &keyboardincinerator,    &keyboardincinerator2,    &mouseincinerator,    &controllerincinerator,    NULL            },
     { "+jump",           "+jump",           true,  false, jumpactionfunc,           &keyboardjump,           &keyboardjump2,           &mousejump,           &controllerjump,           NULL            },
     { "+left",           "+left",           true,  false, leftactionfunc,           &keyboardleft,           &keyboardleft2,           &mouseleft,           &controllerleft,           NULL            },
     { "+mark",           "+mark",           true,  true,  markactionfunc,           &keyboardmark,           &keyboardmark2,           &mousemark,           &controllermark,           NULL            },
@@ -1403,6 +1407,18 @@ static void bfg9000actionfunc(void)
 {
     if (gamestate == GS_LEVEL)
         P_ChangeWeapon(wp_bfg, false);
+}
+
+static void calamitybladeactionfunc(void)
+{
+    if (gamestate == GS_LEVEL && (legacyofrust || ID24_Active()))
+        P_ChangeWeapon(legacyofrust ? wp_calamityblade : wp_id24calamityblade, false);
+}
+
+static void incineratoractionfunc(void)
+{
+    if (gamestate == GS_LEVEL && (legacyofrust || ID24_Active()))
+        P_ChangeWeapon(legacyofrust ? wp_incinerator : wp_id24incinerator, false);
 }
 
 static void chaingunactionfunc(void)
@@ -9525,6 +9541,10 @@ static void C_VerifyResetAll(const int key)
         keyboardback2 = KEYDOWN2_DEFAULT;
         keyboardbfg9000 = KEYBFG9000_DEFAULT;
         keyboardbfg90002 = KEYBFG90002_DEFAULT;
+        keyboardcalamityblade = KEYCALAMITYBLADE_DEFAULT;
+        keyboardcalamityblade2 = KEYCALAMITYBLADE2_DEFAULT;
+        keyboardincinerator = KEYINCINERATOR_DEFAULT;
+        keyboardincinerator2 = KEYINCINERATOR2_DEFAULT;
         keyboardchaingun = KEYCHAINGUN_DEFAULT;
         keyboardchaingun2 = KEYCHAINGUN2_DEFAULT;
         keyboardchainsaw = KEYCHAINSAW_DEFAULT;
@@ -9626,6 +9646,8 @@ static void C_VerifyResetAll(const int key)
         mouseautomap = MOUSEAUTOMAP_DEFAULT;
         mouseback = MOUSEBACK_DEFAULT;
         mousebfg9000 = MOUSEBFG9000_DEFAULT;
+        mousecalamityblade = MOUSECALAMITYBLADE_DEFAULT;
+        mouseincinerator = MOUSEINCINERATOR_DEFAULT;
         mousechaingun = MOUSECHAINGUN_DEFAULT;
         mousechainsaw = MOUSECHAINSAW_DEFAULT;
         mouseclearmark = MOUSECLEARMARK_DEFAULT;
@@ -9679,6 +9701,8 @@ static void C_VerifyResetAll(const int key)
         controllerautomap = CONTROLLERAUTOMAP_DEFAULT;
         controllerback = CONTROLLERBACK_DEFAULT;
         controllerbfg9000 = CONTROLLERBFG9000_DEFAULT;
+        controllercalamityblade = CONTROLLERCALAMITYBLADE_DEFAULT;
+        controllerincinerator = CONTROLLERINCINERATOR_DEFAULT;
         controllerchaingun = CONTROLLERCHAINGUN_DEFAULT;
         controllerchainsaw = CONTROLLERCHAINSAW_DEFAULT;
         controllerclearmark = CONTROLLERCLEARMARK_DEFAULT;

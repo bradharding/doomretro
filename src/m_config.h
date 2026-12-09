@@ -1139,6 +1139,10 @@ enum
 #define KEYAUTOMAP2_DEFAULT                     0
 #define KEYBFG9000_DEFAULT                      0
 #define KEYBFG90002_DEFAULT                     0
+#define KEYCALAMITYBLADE_DEFAULT                0
+#define KEYCALAMITYBLADE2_DEFAULT               0
+#define KEYINCINERATOR_DEFAULT                  0
+#define KEYINCINERATOR2_DEFAULT                 0
 #define KEYCHAINGUN_DEFAULT                     0
 #define KEYCHAINGUN2_DEFAULT                    0
 #define KEYCHAINSAW_DEFAULT                     0
@@ -1250,6 +1254,8 @@ enum
 #define MOUSEAUTOMAP_DEFAULT                    -1
 #define MOUSEBACK_DEFAULT                       -1
 #define MOUSEBFG9000_DEFAULT                    -1
+#define MOUSECALAMITYBLADE_DEFAULT              -1
+#define MOUSEINCINERATOR_DEFAULT                -1
 #define MOUSECHAINGUN_DEFAULT                   -1
 #define MOUSECHAINSAW_DEFAULT                   -1
 #define MOUSECLEARMARK_DEFAULT                  -1
@@ -1305,6 +1311,8 @@ enum
 #define CONTROLLERAUTOMAP_DEFAULT               CONTROLLER_BACK
 #define CONTROLLERBACK_DEFAULT                  0
 #define CONTROLLERBFG9000_DEFAULT               0
+#define CONTROLLERCALAMITYBLADE_DEFAULT         0
+#define CONTROLLERINCINERATOR_DEFAULT           0
 #define CONTROLLERCHAINGUN_DEFAULT              0
 #define CONTROLLERCHAINSAW_DEFAULT              0
 #define CONTROLLERCLEARMARK_DEFAULT             0

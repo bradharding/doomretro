@@ -156,7 +156,7 @@ static const int *controllerweaponsID24[2] =
     &controllerweapon9
 };
 
-static const int *keyboardweaponsC[NUMWEAPONKEYS + 2] =
+static const int *keyboardweaponsC[NUMWEAPONS] =
 {
     &keyboardfists,
     &keyboardpistol,
@@ -166,10 +166,12 @@ static const int *keyboardweaponsC[NUMWEAPONKEYS + 2] =
     &keyboardplasmarifle,
     &keyboardbfg9000,
     &keyboardchainsaw,
-    &keyboardsupershotgun
+    &keyboardsupershotgun,
+    &keyboardincinerator,
+    &keyboardcalamityblade
 };
 
-static const int *keyboardweaponsD[NUMWEAPONKEYS + 2] =
+static const int *keyboardweaponsD[NUMWEAPONS] =
 {
     &keyboardfists2,
     &keyboardpistol2,
@@ -179,7 +181,9 @@ static const int *keyboardweaponsD[NUMWEAPONKEYS + 2] =
     &keyboardplasmarifle2,
     &keyboardbfg90002,
     &keyboardchainsaw2,
-    &keyboardsupershotgun2
+    &keyboardsupershotgun2,
+    &keyboardincinerator2,
+    &keyboardcalamityblade2
 };
 
 static const int *mouseweapons[NUMWEAPONKEYS] =
@@ -193,7 +197,7 @@ static const int *mouseweapons[NUMWEAPONKEYS] =
     &mouseweapon7
 };
 
-static const int *mouseweapons2[NUMWEAPONKEYS + 2] =
+static const int *mouseweapons2[NUMWEAPONS] =
 {
     &mousefists,
     &mousepistol,
@@ -203,7 +207,9 @@ static const int *mouseweapons2[NUMWEAPONKEYS + 2] =
     &mouseplasmarifle,
     &mousebfg9000,
     &mousechainsaw,
-    &mousesupershotgun
+    &mousesupershotgun,
+    &mouseincinerator,
+    &mousecalamityblade
 };
 
 static const int *controllerweapons[NUMWEAPONKEYS] =
@@ -217,7 +223,7 @@ static const int *controllerweapons[NUMWEAPONKEYS] =
     &controllerweapon7
 };
 
-static const int *controllerweapons2[NUMWEAPONKEYS + 2] =
+static const int *controllerweapons2[NUMWEAPONS] =
 {
     &controllerfists,
     &controllerpistol,
@@ -227,7 +233,9 @@ static const int *controllerweapons2[NUMWEAPONKEYS + 2] =
     &controllerplasmarifle,
     &controllerbfg9000,
     &controllerchainsaw,
-    &controllersupershotgun
+    &controllersupershotgun,
+    &controllerincinerator,
+    &controllercalamityblade
 };
 
 bool            gamekeydown[NUMKEYS] = { 0 };
@@ -854,32 +862,41 @@ void G_BuildTiccmd(ticcmd_t *cmd)
             }
 
         if (!(cmd->buttons & BT_CHANGE))
-            for (int i = 0; i < NUMWEAPONKEYS + 2; i++)
+            for (int i = 0; i < NUMWEAPONS; i++)
             {
                 const int   key = *keyboardweaponsC[i];
                 const int   key2 = *keyboardweaponsD[i];
+                int         weapon = i;
+
+                if (i >= NUMBASEWEAPONS)
+                {
+                    if (legacyofrust)
+                        weapon = (i == wp_id24incinerator ? wp_incinerator : wp_calamityblade);
+                    else if (!ID24_Active())
+                        continue;
+                }
 
                 if (gamekeydown[key] && !keydown)
                 {
                     keydown = key;
-                    cmd->buttons |= (BT_CHANGE | (i << BT_WEAPONSHIFT));
+                    cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
                     cmd->buttons |= BT_NOBEST;
                     break;
                 }
                 else if (gamekeydown[key2] && !keydown)
                 {
                     keydown = key2;
-                    cmd->buttons |= (BT_CHANGE | (i << BT_WEAPONSHIFT));
+                    cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
                     cmd->buttons |= BT_NOBEST;
                     break;
                 }
                 else if (mousebuttons[*mouseweapons2[i]])
                 {
-                    if (viewplayer->readyweapon != i
-                        || (i == wp_fist && viewplayer->weaponowned[wp_chainsaw])
-                        || (i == wp_shotgun && viewplayer->weaponowned[wp_supershotgun]))
+                    if (viewplayer->readyweapon != weapon
+                        || (weapon == wp_fist && viewplayer->weaponowned[wp_chainsaw])
+                        || (weapon == wp_shotgun && viewplayer->weaponowned[wp_supershotgun]))
                     {
-                        cmd->buttons |= (BT_CHANGE | (i << BT_WEAPONSHIFT));
+                        cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
                         cmd->buttons |= BT_NOBEST;
                         mousebuttons[*mouseweapons2[i]] = false;
                         break;
@@ -887,11 +904,11 @@ void G_BuildTiccmd(ticcmd_t *cmd)
                 }
                 else if (controllerbuttons & *controllerweapons2[i])
                 {
-                    if (viewplayer->readyweapon != i
-                        || (i == wp_fist && viewplayer->weaponowned[wp_chainsaw])
-                        || (i == wp_shotgun && viewplayer->weaponowned[wp_supershotgun]))
+                    if (viewplayer->readyweapon != weapon
+                        || (weapon == wp_fist && viewplayer->weaponowned[wp_chainsaw])
+                        || (weapon == wp_shotgun && viewplayer->weaponowned[wp_supershotgun]))
                     {
-                        cmd->buttons |= (BT_CHANGE | (i << BT_WEAPONSHIFT));
+                        cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
                         cmd->buttons |= BT_NOBEST;
                         break;
                     }
