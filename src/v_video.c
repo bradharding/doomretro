@@ -1352,7 +1352,7 @@ void V_DrawConsoleBrandingPatch(int x, int y, patch_t *patch, const int color1, 
                     *dest = tinttab30[*dest];
 
                 if (highlight)
-                    *dest = tinttab20[(nearestwhite << 8) + *dest];
+                    *dest = tinttab15[(nearestwhite << 8) + *dest];
 
                 if (col == width - 1)
                     for (int xx = 1; xx < SCREENWIDTH - x; xx++)
@@ -1367,7 +1367,7 @@ void V_DrawConsoleBrandingPatch(int x, int y, patch_t *patch, const int color1, 
                             *dot = tinttab30[*dot];
 
                         if (highlight)
-                            *dot = tinttab20[(nearestwhite << 8) + *dot];
+                            *dot = tinttab15[(nearestwhite << 8) + *dot];
                     }
             }
 

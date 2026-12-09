@@ -232,6 +232,7 @@ uint64_t                fpsgraphlastupdate;
 static byte             fpscleanframe[MAXSCREENAREA];
 static byte             fpsdrawnframe[MAXSCREENAREA];
 static int              fpsframearea;
+static int              fpsconsolearea;
 static bool             fpsoverlaypresented;
 
 static int C_GetCurrentTopRow(void);
@@ -1953,7 +1954,7 @@ void C_DrawConsoleEdge(int y)
 
     if (y >= 0 && y < SCREENHEIGHT)
         for (int i = y * SCREENWIDTH; i < (y + 1) * SCREENWIDTH; i++)
-            screens[0][i] = tinttab20[(nearestwhite << 8) + screens[0][i]];
+            screens[0][i] = tinttab15[(nearestwhite << 8) + screens[0][i]];
 
     for (int yy = MAX(0, y); yy < MIN(y + 3, SCREENHEIGHT); yy++)
     {
@@ -2535,6 +2536,8 @@ static void C_DrawBackground(const int backgroundheight)
     backgroundkey_t         key;
     const int               span = MIN((backgroundheight + 5 + 7) * SCREENWIDTH, SCREENAREA);
 
+    fpsconsolearea = span;
+
     memset(&key, 0, sizeof(key));
     key.consoleheight = backgroundheight;
     key.screenwidth = SCREENWIDTH;
@@ -2998,7 +3001,7 @@ static void C_GetOverlayTextColors(void)
 void C_RestoreFPSOverlay(void)
 {
     if ((fpsoverlaypresented = (fpsframearea == SCREENAREA)))
-        for (int i = 0; i < fpsframearea; i++)
+        for (int i = fpsconsolearea; i < fpsframearea; i++)
             if (fpscleanframe[i] != fpsdrawnframe[i] && screens[0][i] == fpsdrawnframe[i])
                 screens[0][i] = fpscleanframe[i];
 
@@ -3010,7 +3013,7 @@ void C_ReapplyFPSOverlay(void)
     if (!fpsoverlaypresented || fpsframearea)
         return;
 
-    for (int i = 0; i < SCREENAREA; i++)
+    for (int i = fpsconsolearea; i < SCREENAREA; i++)
         if (fpscleanframe[i] != fpsdrawnframe[i] && screens[0][i] == fpscleanframe[i])
             screens[0][i] = fpsdrawnframe[i];
 
@@ -3039,6 +3042,8 @@ void C_UpdateFPSOverlay(void)
     int                 prevpy = -1;
     int                 visiblecount;
     int                 firstpoint;
+
+    fpsconsolearea = 0;
 
     if (!fpsframearea)
         memcpy(fpscleanframe, screens[0], SCREENAREA);
