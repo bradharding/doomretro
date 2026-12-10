@@ -3553,13 +3553,26 @@ void AM_DrawMinimap(void)
     putbigdot = saved.dot;
     putbigdot2 = saved.dot2;
 
-    for (int row = 0; row < height; row++)
+    if (r_hud_translucency)
     {
-        byte        *dest = screens[0] + (y + row) * SCREENWIDTH + x;
-        const byte  *source = minimapscreen + row * width;
+        for (int row = 0; row < height; row++)
+        {
+            byte        *dest = screens[0] + (y + row) * SCREENWIDTH + x;
+            const byte  *source = minimapscreen + row * width;
 
-        for (int col = 0; col < width; col++)
-            dest[col] = tinttab80[(source[col] << 8) + dest[col]];
+            for (int col = 0; col < width; col++)
+                dest[col] = tinttab70[(source[col] << 8) + dest[col]];
+        }
+    }
+    else
+    {
+        for (int row = 0; row < height; row++)
+        {
+            byte        *dest = screens[0] + (y + row) * SCREENWIDTH + x;
+            const byte  *source = minimapscreen + row * width;
+
+            memcpy(dest, source, (size_t)width);
+        }
     }
 
     C_DrawOverlayBorder(x - 1, y - 1, width + 2, height + 2);
