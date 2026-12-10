@@ -2998,6 +2998,32 @@ static void C_GetOverlayTextColors(void)
     gotoverlaytextcolors = true;
 }
 
+void C_DrawOverlayBorder(const int x, const int y, const int width, const int height)
+{
+    C_GetOverlayTextColors();
+
+    for (int col = 0; col < width; col++)
+    {
+        const bool  side = (!col || col == width - 1);
+        const int   bottom = height - 1 - side;
+        const int   step = (side ? 1 : height - 1);
+
+        for (int row = side; row <= bottom; row += step)
+        {
+            byte    *dot = &screens[0][(y + row) * SCREENWIDTH + x + col];
+
+            *dot = (overlaytexttinttab ? overlaytexttinttab[(overlaytextcolor << 8) + *dot] : overlaytextcolor);
+
+            if ((!side || row == bottom)
+                && overlaytextcolor != overlaytextshadowcolor && overlaytextshadowcolor != -1)
+            {
+                dot += SCREENWIDTH;
+                *dot = (overlaytexttinttab ? black10[*dot] : overlaytextshadowcolor);
+            }
+        }
+    }
+}
+
 void C_RestoreFPSOverlay(void)
 {
     if ((fpsoverlaypresented = (fpsframearea == SCREENAREA)))
@@ -3248,7 +3274,7 @@ void C_UpdateClockOverlay(void)
     const time_t    now = time(NULL);
     const struct tm *local = localtime(&now);
     int             x = SCREENWIDTH - OVERLAYTEXTX + 1;
-    int             y = OVERLAYTEXTY;
+    int             y = OVERLAYTEXTY + AM_MinimapOverlayOffset();
 
     C_GetOverlayTextColors();
 
@@ -3281,7 +3307,7 @@ void C_UpdateTimerOverlay(void)
 {
     static char buffer[16];
     static int  prevtime = -1;
-    int         y = OVERLAYTEXTY;
+    int         y = OVERLAYTEXTY + AM_MinimapOverlayOffset();
 
     C_GetOverlayTextColors();
 
@@ -3314,7 +3340,7 @@ void C_UpdateTimerOverlay(void)
 void C_UpdatePlayerPositionOverlay(void)
 {
     const int   x = SCREENWIDTH - OVERLAYTEXTX + 1;
-    int         y = OVERLAYTEXTY;
+    int         y = OVERLAYTEXTY + AM_MinimapOverlayOffset();
     static char angle[32];
     static char coordinates[32];
 

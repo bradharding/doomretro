@@ -559,6 +559,7 @@ void D_Display(void)
                     ST_Drawer((viewheight == SCREENHEIGHT), true);
 
                 ST_DrawCarousel(ST_CAROUSEL_X, ST_CAROUSEL_Y);
+                AM_DrawMinimap();
             }
         }
     }

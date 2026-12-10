@@ -64,6 +64,9 @@ void AM_Ticker(void);
 // Called by main loop, called instead of view drawer if automap active.
 void AM_Drawer(void);
 void AM_ClearFB(void);
+bool AM_MinimapVisible(void);
+int AM_MinimapOverlayOffset(void);
+void AM_DrawMinimap(void);
 
 void AM_InitPixelSize(void);
 void AM_Start(const bool mainwindow);

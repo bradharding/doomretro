@@ -77,6 +77,7 @@ int         am_gridcolor = am_gridcolor_default;
 char        *am_gridsize = am_gridsize_default;
 int         am_markcolor = am_markcolor_default;
 bool        am_marktext = am_marktext_default;
+bool        am_minimap = am_minimap_default;
 bool        am_mousepanning = am_mousepanning_default;
 bool        am_path = am_path_default;
 int         am_pathcolor = am_pathcolor_default;
@@ -367,6 +368,7 @@ static default_t cvars[] =
     CVAR_OTHER        (am_gridsize,                      am_gridsize,                           am_gridsize,                           0                      ),
     CVAR_INT          (am_markcolor,                     am_markcolour,                         am_markcolor,                          0                      ),
     CVAR_BOOL         (am_marktext,                      am_marktext,                           am_marktext,                           BOOLVALUEALIAS         ),
+    CVAR_BOOL         (am_minimap,                       am_minimap,                            am_minimap,                            BOOLVALUEALIAS         ),
     CVAR_BOOL         (am_mousepanning,                  am_mousepanning,                       am_mousepanning,                       BOOLVALUEALIAS         ),
     CVAR_BOOL         (am_path,                          am_path,                               am_path,                               BOOLVALUEALIAS         ),
     CVAR_INT          (am_pathcolor,                     am_pathcolour,                         am_pathcolor,                          0                      ),

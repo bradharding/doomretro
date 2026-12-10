@@ -105,6 +105,9 @@ static byte priorities[256 * 256];
 // [BH] changed to initial zoom level of E1M1: Hangar so each map zoom level is consistent
 #define INITSCALEMTOF           125114
 
+#define MINIMAPHEIGHT           90
+#define MINIMAPWIDTH            (MINIMAPHEIGHT * 6 / 5)
+
 // minimum scale needed to use big dots for solid walls
 #define USEHIGHBIGDOTS          (FRACUNIT * 3 / 2)
 #define USELOWBIGDOTS           (USEHIGHBIGDOTS * 3)
@@ -3134,9 +3137,6 @@ static void AM_DrawTextMarks(void)
     for (int i = 0; i < nummarks; i++)
         if (*mark[i].text)
             AM_DrawTextMark(&mark[i], false);
-
-    if (editingmark)
-        AM_DrawTextMark(&pendingmark, true);
 }
 
 const int lengths[] =
@@ -3392,13 +3392,8 @@ static void AM_SetFrameVariables(void)
     }
 }
 
-void AM_Drawer(void)
+static void AM_DrawMap(void)
 {
-    AM_SetFrameVariables();
-    AM_ClearFB();
-
-    skippsprinterp = 1;
-
     if (am_grid)
         AM_DrawGrid();
 
@@ -3426,6 +3421,15 @@ void AM_Drawer(void)
         if (am_path && numbreadcrumbs > 0)
             AM_DrawPath();
     }
+}
+
+void AM_Drawer(void)
+{
+    AM_SetFrameVariables();
+    AM_ClearFB();
+
+    skippsprinterp = 1;
+    AM_DrawMap();
 
     if (!editingmark || !am_followmode)
         AM_DrawPlayer();
@@ -3445,6 +3449,9 @@ void AM_Drawer(void)
 
         AM_DrawTextMarks();
 
+        if (editingmark)
+            AM_DrawTextMark(&pendingmark, true);
+
         if (r_screensize < r_screensize_max && am_backcolor == nearestblack && !vanilla)
             AM_StatusBarShadow();
     }
@@ -3454,4 +3461,106 @@ void AM_Drawer(void)
 
     if (am_antialiasing)
         AM_DarkenEdges();
+}
+
+bool AM_MinimapVisible(void)
+{
+    return (am_minimap && gamestate == GS_LEVEL && !automapactive && !menuactive
+        && !paused && !dowipe && !takingcleancreenshot);
+}
+
+int AM_MinimapOverlayOffset(void)
+{
+    return (AM_MinimapVisible() ? MINIMAPHEIGHT + OVERLAYSPACING : 0);
+}
+
+void AM_DrawMinimap(void)
+{
+    static byte minimapscreen[MAXSCREENAREA / 16];
+    const int   width = MINIMAPWIDTH;
+    const int   height = MINIMAPHEIGHT;
+    const int   x = SCREENWIDTH - OVERLAYTEXTX - width;
+    const int   y = OVERLAYTEXTY + (vid_showfps && framespersecond ?
+                    OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + OVERLAYSPACING : 0);
+    const struct
+    {
+        int         width, height;
+        int         area;
+        int         bottom;
+        byte        *screen;
+        fixed_t     x, y;
+        fixed_t     w, h;
+        fixed_t     mtof;
+        fixed_t     ftom;
+        am_frame_t  frame;
+        void        (*walldot)(int, int, const byte *);
+        void        (*dot)(int, int, const byte *);
+        void        (*dot2)(int, int, const byte *);
+    } saved = {
+        MAPWIDTH, MAPHEIGHT,
+        MAPAREA, MAPBOTTOM,
+        mapscreen,
+        m_x, m_y,
+        m_w, m_h,
+        scale_mtof,
+        scale_ftom,
+        am_frame,
+        putbigwalldot,
+        putbigdot,
+        putbigdot2
+    };
+
+    if (!AM_MinimapVisible())
+        return;
+
+    MAPWIDTH = width;
+    MAPHEIGHT = height;
+    MAPAREA = width * height;
+    MAPBOTTOM = MAPAREA - width;
+    mapscreen = minimapscreen;
+    scale_mtof = FixedDiv(INITSCALEMTOF, FRACUNIT * 7 / 10);
+    scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
+    m_w = FTOM(width);
+    m_h = FTOM(height);
+    m_x = (viewx >> FRACTOMAPBITS) - m_w / 2;
+    m_y = (viewy >> FRACTOMAPBITS) - m_h / 2;
+
+    AM_InitPixelSize();
+    AM_SetFrameVariables();
+    AM_ClearFB();
+    AM_DrawMap();
+    AM_DrawPlayer();
+
+    if (nummarks)
+    {
+        AM_DrawMarks(r_detail == r_detail_low ? bigmarknums : marknums);
+        AM_DrawTextMarks();
+    }
+
+    MAPWIDTH = saved.width;
+    MAPHEIGHT = saved.height;
+    MAPAREA = saved.area;
+    MAPBOTTOM = saved.bottom;
+    mapscreen = saved.screen;
+    m_x = saved.x;
+    m_y = saved.y;
+    m_w = saved.w;
+    m_h = saved.h;
+    scale_mtof = saved.mtof;
+    scale_ftom = saved.ftom;
+    am_frame = saved.frame;
+    putbigwalldot = saved.walldot;
+    putbigdot = saved.dot;
+    putbigdot2 = saved.dot2;
+
+    for (int row = 0; row < height; row++)
+    {
+        byte        *dest = screens[0] + (y + row) * SCREENWIDTH + x;
+        const byte  *source = minimapscreen + row * width;
+
+        for (int col = 0; col < width; col++)
+            dest[col] = tinttab80[(source[col] << 8) + dest[col]];
+    }
+
+    C_DrawOverlayBorder(x - 1, y - 1, width + 2, height + 2);
 }
