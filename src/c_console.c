@@ -3012,7 +3012,7 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
         {
             byte    *dot = &screens[0][(y + row) * SCREENWIDTH + x + col];
 
-            *dot = (overlaytexttinttab ? overlaytexttinttab[(overlaytextcolor << 8) + *dot] : overlaytextcolor);
+            *dot = (overlaytexttinttab ? tinttab15[(overlaytextcolor << 8) + *dot] : overlaytextcolor);
 
             if ((!side || row == bottom)
                 && overlaytextcolor != overlaytextshadowcolor && overlaytextshadowcolor != -1)
