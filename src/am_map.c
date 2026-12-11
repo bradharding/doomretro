@@ -3616,9 +3616,55 @@ int AM_MinimapOverlayOffset(void)
     return (AM_MinimapVisible() ? MINIMAPHEIGHT + OVERLAYSPACING : 0);
 }
 
+static void AM_DrawMinimapMarkIndicators(const int originx, const int originy)
+{
+    const int   halfwidth = MAPWIDTH / 2 + 3;
+    const int   halfheight = MAPHEIGHT / 2 + 3;
+
+    for (int i = 0; i < nummarks; i++)
+    {
+        int         x, y;
+        fixed_t     fracx, fracy;
+
+        AM_MarkPosition(&mark[i], &x, &y, &fracx, &fracy);
+
+        if (x >= 0 && x < MAPWIDTH && y >= 0 && y < MAPHEIGHT)
+            continue;
+
+        const int   dx = x - MAPWIDTH / 2;
+        const int   dy = y - MAPHEIGHT / 2;
+
+        if ((int64_t)abs(dx) * halfheight >= (int64_t)abs(dy) * halfwidth)
+        {
+            x = (dx < 0 ? -4 : MAPWIDTH + 2);
+            y = MAPHEIGHT / 2 - 1 + (int)((int64_t)dy * halfwidth / abs(dx));
+        }
+        else
+        {
+            x = MAPWIDTH / 2 - 1 + (int)((int64_t)dx * halfheight / abs(dy));
+            y = (dy < 0 ? -4 : MAPHEIGHT + 2);
+        }
+
+        for (int row = 0; row < 2; row++)
+            for (int col = 0; col < 2; col++)
+            {
+                const int   sx = originx + x + col;
+                const int   sy = originy + y + row;
+
+                if ((unsigned int)sx < (unsigned int)SCREENWIDTH
+                    && (unsigned int)sy < (unsigned int)SCREENHEIGHT)
+                {
+                    byte    *dot = &screens[0][sy * SCREENWIDTH + sx];
+
+                    *dot = (r_hud_translucency ? tinttab70[(markcolor << 8) + *dot] : markcolor);
+                }
+            }
+    }
+}
+
 void AM_DrawMinimap(void)
 {
-    static byte minimapscreen[MAXSCREENAREA / 16];
+    static byte minimapscreen[MINIMAPWIDTH * MINIMAPHEIGHT];
     const int   width = MINIMAPWIDTH;
     const int   height = MINIMAPHEIGHT;
     const int   x = SCREENWIDTH - OVERLAYTEXTX - width;
@@ -3679,22 +3725,6 @@ void AM_DrawMinimap(void)
         AM_DrawTextMarks();
     }
 
-    MAPWIDTH = saved.width;
-    MAPHEIGHT = saved.height;
-    MAPAREA = saved.area;
-    MAPBOTTOM = saved.bottom;
-    mapscreen = saved.screen;
-    m_x = saved.x;
-    m_y = saved.y;
-    m_w = saved.w;
-    m_h = saved.h;
-    scale_mtof = saved.mtof;
-    scale_ftom = saved.ftom;
-    am_frame = saved.frame;
-    putbigwalldot = saved.walldot;
-    putbigdot = saved.dot;
-    putbigdot2 = saved.dot2;
-
     if (r_hud_translucency)
     {
         for (int row = 0; row < height; row++)
@@ -3718,4 +3748,21 @@ void AM_DrawMinimap(void)
     }
 
     C_DrawOverlayBorder(x - 1, y - 1, width + 2, height + 2);
+    AM_DrawMinimapMarkIndicators(x, y);
+
+    MAPWIDTH = saved.width;
+    MAPHEIGHT = saved.height;
+    MAPAREA = saved.area;
+    MAPBOTTOM = saved.bottom;
+    mapscreen = saved.screen;
+    m_x = saved.x;
+    m_y = saved.y;
+    m_w = saved.w;
+    m_h = saved.h;
+    scale_mtof = saved.mtof;
+    scale_ftom = saved.ftom;
+    am_frame = saved.frame;
+    putbigwalldot = saved.walldot;
+    putbigdot = saved.dot;
+    putbigdot2 = saved.dot2;
 }
