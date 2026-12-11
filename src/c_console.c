@@ -3002,6 +3002,10 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
 {
     C_GetOverlayTextColors();
 
+    const bool  inverted = (overlaytextcolor == nearestblack);
+    const int   color = (inverted ? nearestblack : nearestlightgray);
+    const byte  *tinttab = (overlaytexttinttab && !inverted ? tinttab25 : overlaytexttinttab);
+
     for (int col = 0; col < width; col++)
     {
         const bool  side = (!col || col == width - 1);
@@ -3012,13 +3016,12 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
         {
             byte    *dot = &screens[0][(y + row) * SCREENWIDTH + x + col];
 
-            *dot = (overlaytexttinttab ? tinttab15[(overlaytextcolor << 8) + *dot] : overlaytextcolor);
+            *dot = (tinttab ? tinttab[(color << 8) + *dot] : color);
 
-            if ((!side || row == bottom)
-                && overlaytextcolor != overlaytextshadowcolor && overlaytextshadowcolor != -1)
+            if ((!side || row == bottom) && color != overlaytextshadowcolor && overlaytextshadowcolor != -1)
             {
                 dot += SCREENWIDTH;
-                *dot = (overlaytexttinttab ? black10[*dot] : overlaytextshadowcolor);
+                *dot = (tinttab ? black10[*dot] : overlaytextshadowcolor);
             }
         }
     }

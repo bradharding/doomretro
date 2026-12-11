@@ -491,6 +491,8 @@ void D_Display(void)
         }
     }
 
+    gotoverlaytextcolors = false;
+
     if (gamestate != GS_LEVEL)
     {
         if (gamestate != GS_TITLESCREEN)
@@ -603,8 +605,6 @@ void D_Display(void)
 
             if (gamestate == GS_LEVEL)
             {
-                gotoverlaytextcolors = false;
-
                 if (timer)
                     C_UpdateTimerOverlay();
 
