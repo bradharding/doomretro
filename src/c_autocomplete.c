@@ -359,8 +359,8 @@ static void AddCandidate(const char *text, const int group, const bool keepcase,
     candidate->more = more;
 
     // Don't offer what has already been typed, or a CVAR's current value, as the first suggestion.
-    candidate->skipfirst = (*partialtext ? M_StringCompare(match, partialtext) :
-        (valuecvar && MatchesValue(valuecvar, text)));
+    candidate->skipfirst = ((*partialtext && M_StringCompare(match, partialtext))
+        || (valuecvar && MatchesValue(valuecvar, text)));
 }
 
 // Adds a word that is part of the console's own vocabulary, in the player's chosen spelling.
