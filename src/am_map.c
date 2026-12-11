@@ -231,6 +231,11 @@ static pathblock_t  *pathblocks;
 static int          numpathblocks;
 static int          maxpathblocks;
 static int          pathblocksbreadcrumbs = -1;
+static byte         *pathcoverage;
+static int          *pathpixels;
+static int          maxpathpixels;
+static int          numpathpixels;
+static bool         collectingpath;
 
 static int          gridwidth;
 static int          gridheight;
@@ -2152,6 +2157,15 @@ static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *co
             {
                 const int   index = py * MAPWIDTH + px;
 
+                if (collectingpath)
+                {
+                    if (!pathcoverage[index])
+                        pathpixels[numpathpixels++] = index;
+
+                    pathcoverage[index] = MAX(pathcoverage[index], coverage);
+                    continue;
+                }
+
                 if (!priority || priorities[(am_mapcolor[index] << 8) + *color] == *color)
                 {
                     byte    *dot = mapscreen + index;
@@ -2200,7 +2214,6 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
     {
         bool    steep;
         bool    swapped;
-        bool    skipstart, skipend;
         bool    fullstart, fullend;
         fixed_t gradient;
         fixed_t dx, dy;
@@ -2240,10 +2253,8 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
             SWAP(y0, y1);
         }
 
-        skipstart = (joinstart && !swapped);
-        skipend = (joinstart && swapped);
-        fullstart = (joinend && swapped);
-        fullend = (joinend && !swapped);
+        fullstart = (swapped ? joinend : joinstart);
+        fullend = (swapped ? joinstart : joinend);
 
         dx = x1 - x0;
         dy = y1 - y0;
@@ -2260,16 +2271,11 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
         yend2 = y1 + FixedMul(gradient, xend - x1);
         xpxl2 = (xend >> FRACBITS);
 
-        if (xpxl1 == xpxl2 && (skipstart || skipend))
-            return;
+        AM_DrawWuEndpoint(xpxl1, yend1, (fullstart ? FRACUNIT :
+            FRACUNIT - ((x0 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, priority);
 
-        if (!skipstart && !(xpxl1 == xpxl2 && fullend))
-            AM_DrawWuEndpoint(xpxl1, yend1, (fullstart ? FRACUNIT :
-                FRACUNIT - ((x0 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, priority);
-
-        if (!skipend && !(xpxl1 == xpxl2 && fullstart))
-            AM_DrawWuEndpoint(xpxl2, yend2, (fullend ? FRACUNIT :
-                ((x1 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, priority);
+        AM_DrawWuEndpoint(xpxl2, yend2, (fullend ? FRACUNIT :
+            ((x1 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, priority);
 
         if (steep)
         {
@@ -3264,6 +3270,19 @@ static void AM_DrawPath(void)
 
     AM_EnsurePathBlocks();
 
+    if (am_antialiasing)
+    {
+        if (MAPAREA > maxpathpixels)
+        {
+            pathcoverage = I_Realloc(pathcoverage, (size_t)MAPAREA * sizeof(*pathcoverage));
+            pathpixels = I_Realloc(pathpixels, (size_t)MAPAREA * sizeof(*pathpixels));
+            memset(pathcoverage, 0, (size_t)MAPAREA * sizeof(*pathcoverage));
+            maxpathpixels = MAPAREA;
+        }
+
+        collectingpath = true;
+    }
+
     for (int blockindex = firstblock; blockindex < numblocks; blockindex++)
     {
         const pathblock_t   *block = &pathblocks[blockindex];
@@ -3327,6 +3346,20 @@ static void AM_DrawPath(void)
         if (ABS(end.x - player.x) <= 4 * FRACUNIT && ABS(end.y - player.y) <= 4 * FRACUNIT)
             AM_DrawPathLine(end, player, joined, false);
     }
+
+    collectingpath = false;
+
+    for (int i = 0; i < numpathpixels; i++)
+    {
+        const int   index = pathpixels[i];
+        byte        *dot = mapscreen + index;
+        byte        *table = AM_AntialiasingTable(pathcoverage[index]);
+
+        *dot = (table ? table[(*dot << 8) + pathcolor] : pathcolor);
+        pathcoverage[index] = 0;
+    }
+
+    numpathpixels = 0;
 }
 
 #define CENTERX (WIDESCREENDELTA + VANILLAWIDTH / 2)
