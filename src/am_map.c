@@ -3608,7 +3608,7 @@ void AM_Drawer(void)
 bool AM_MinimapVisible(void)
 {
     return (am_minimap && gamestate == GS_LEVEL && !automapactive && !menuactive
-        && !paused && !dowipe && !takingcleancreenshot);
+        && !paused && !takingcleancreenshot);
 }
 
 int AM_MinimapOverlayOffset(void)
