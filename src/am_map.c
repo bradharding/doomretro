@@ -556,6 +556,7 @@ void AM_Stop(void)
 {
     AM_CancelTextMark();
     automapactive = false;
+    viewactive = true;
     HU_ClearMessages();
     D_FadeScreen(false);
 }
