@@ -34,6 +34,9 @@
 */
 
 #include <ctype.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
 
 #include "c_console.h"
 #include "d_deh.h"
@@ -57,6 +60,7 @@ enum
     MCMD_ALLOWMONSTERTELEFRAGS = 1,
     MCMD_AUTHOR,
     MCMD_BOSSACTION,
+    MCMD_BOSSACTIONEDNUM,
     MCMD_CLUSTER,
     MCMD_COMPAT_CORPSEGIBS,
     MCMD_COMPAT_FLOORMOVE,
@@ -189,6 +193,7 @@ static char *mapcmdnames[] =
     "ALLOWMONSTERTELEFRAGS",
     "AUTHOR",
     "BOSSACTION",
+    "BOSSACTIONEDNUM",
     "CLUSTER",
     "COMPAT_CORPSEGIBS",
     "COMPAT_FLOORMOVE",
@@ -244,6 +249,7 @@ static int mapcmdids[] =
     MCMD_ALLOWMONSTERTELEFRAGS,
     MCMD_AUTHOR,
     MCMD_BOSSACTION,
+    MCMD_BOSSACTIONEDNUM,
     MCMD_CLUSTER,
     MCMD_COMPAT_CORPSEGIBS,
     MCMD_COMPAT_FLOORMOVE,
@@ -751,6 +757,7 @@ bool P_ParseMapInfo(const char *scriptname)
                             break;
 
                         case MCMD_BOSSACTION:
+                        case MCMD_BOSSACTIONEDNUM:
                             SC_MustGetString();
 
                             if (SC_Compare("CLEAR"))
@@ -763,20 +770,40 @@ bool P_ParseMapInfo(const char *scriptname)
                             }
                             else
                             {
-                                int i;
+                                const bool  ednum = (mapcmdids[mcmdvalue] == MCMD_BOSSACTIONEDNUM);
+                                char        *endptr;
+                                long        number;
+                                int         i = nummobjtypes;
 
-                                for (i = 0; i < nummobjtypes; i++)
+                                errno = 0;
+                                number = strtol(sc_String, &endptr, 10);
+
+                                if (endptr != sc_String && !*endptr && errno != ERANGE
+                                    && number >= INT_MIN && number <= INT_MAX)
                                 {
-                                    char    *name1 = removenonalpha(mobjinfo[i].name1);
-                                    char    *name2 = (*mobjinfo[i].name2 ? removenonalpha(mobjinfo[i].name2) : NULL);
-                                    char    *name3 = (*mobjinfo[i].name3 ? removenonalpha(mobjinfo[i].name3) : NULL);
-                                    char    *temp = removenonalpha(sc_String);
-
-                                    if ((name1 && M_StringCompare(name1, temp))
-                                        || (name2 && M_StringCompare(name2, temp))
-                                        || (name3 && M_StringCompare(name3, temp)))
-                                        break;
+                                    if (ednum)
+                                    {
+                                        if (number != -1)
+                                            for (i = 0; i < nummobjtypes; i++)
+                                                if (mobjinfo[i].doomednum == (int)number)
+                                                    break;
+                                    }
+                                    else if (number > 0 && number <= nummobjtypes)
+                                        i = (int)number - 1;
                                 }
+                                else if (!ednum)
+                                    for (i = 0; i < nummobjtypes; i++)
+                                    {
+                                        char    *name1 = removenonalpha(mobjinfo[i].name1);
+                                        char    *name2 = (*mobjinfo[i].name2 ? removenonalpha(mobjinfo[i].name2) : NULL);
+                                        char    *name3 = (*mobjinfo[i].name3 ? removenonalpha(mobjinfo[i].name3) : NULL);
+                                        char    *temp = removenonalpha(sc_String);
+
+                                        if ((name1 && M_StringCompare(name1, temp))
+                                            || (name2 && M_StringCompare(name2, temp))
+                                            || (name3 && M_StringCompare(name3, temp)))
+                                            break;
+                                    }
 
                                 if (i < nummobjtypes)
                                 {
