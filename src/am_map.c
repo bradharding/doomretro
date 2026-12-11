@@ -3623,25 +3623,26 @@ static void AM_DrawMinimapMarkIndicators(const int originx, const int originy)
 
     for (int i = 0; i < nummarks; i++)
     {
-        int         x, y;
-        fixed_t     fracx, fracy;
+        int     x, y;
+        int     dx, dy;
+        fixed_t fracx, fracy;
 
         AM_MarkPosition(&mark[i], &x, &y, &fracx, &fracy);
 
         if (x >= 0 && x < MAPWIDTH && y >= 0 && y < MAPHEIGHT)
             continue;
 
-        const int   dx = x - MAPWIDTH / 2;
-        const int   dy = y - MAPHEIGHT / 2;
+        dx = x - MAPWIDTH / 2;
+        dy = y - MAPHEIGHT / 2;
 
-        if ((int64_t)abs(dx) * halfheight >= (int64_t)abs(dy) * halfwidth)
+        if ((int64_t)ABS(dx) * halfheight >= (int64_t)ABS(dy) * halfwidth)
         {
             x = (dx < 0 ? -4 : MAPWIDTH + 2);
-            y = MAPHEIGHT / 2 - 1 + (int)((int64_t)dy * halfwidth / abs(dx));
+            y = MAPHEIGHT / 2 - 1 + (int)((int64_t)dy * halfwidth / ABS(dx));
         }
         else
         {
-            x = MAPWIDTH / 2 - 1 + (int)((int64_t)dx * halfheight / abs(dy));
+            x = MAPWIDTH / 2 - 1 + (int)((int64_t)dx * halfheight / ABS(dy));
             y = (dy < 0 ? -4 : MAPHEIGHT + 2);
         }
 
@@ -3669,7 +3670,8 @@ void AM_DrawMinimap(void)
     const int   height = MINIMAPHEIGHT;
     const int   x = SCREENWIDTH - OVERLAYTEXTX - width;
     const int   y = OVERLAYTEXTY + (vid_showfps && framespersecond ?
-                    OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + OVERLAYSPACING : 0);
+                    OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + OVERLAYSPACING : 0)
+                    + (showclock ? OVERLAYLINEHEIGHT + OVERLAYSPACING : 0);
     const struct
     {
         int         width, height;

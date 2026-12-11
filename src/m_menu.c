@@ -789,14 +789,7 @@ void M_DrawMenuBackground(void)
     if (mapwindow)
         memset(mapscreen, nearestblack, MAPAREA);
 
-    if (!takingcleancreenshot)
-    {
-        if (showclock)
-            C_UpdateClockOverlay();
-
-        if (vid_showfps && framespersecond)
-            C_UpdateFPSOverlay();
-    }
+    C_UpdateOverlays();
 }
 
 static byte blues[] =
@@ -1807,14 +1800,7 @@ static void M_DrawHelp(void)
         }
     }
 
-    if (!takingcleancreenshot)
-    {
-        if (showclock)
-            C_UpdateClockOverlay();
-
-        if (vid_showfps && framespersecond)
-            C_UpdateFPSOverlay();
-    }
+    C_UpdateOverlays();
 }
 
 //
@@ -1860,14 +1846,7 @@ static void M_DrawPalette(void)
             }
         }
 
-    if (!takingcleancreenshot)
-    {
-        if (showclock)
-            C_UpdateClockOverlay();
-
-        if (vid_showfps && framespersecond)
-            C_UpdateFPSOverlay();
-    }
+    C_UpdateOverlays();
 }
 
 //
@@ -5672,10 +5651,10 @@ static void M_DrawMenuElementFade(void)
 
     const byte  *tinttabout = tinttabsout[menuitemfadecount];
     const byte  *tinttabin = tinttabsin[menuitemfadecount];
-    const bool  drawfps = (vid_showfps && framespersecond && !takingcleancreenshot);
+    const bool  drawoverlays = ((showclock || (vid_showfps && framespersecond)) && !takingcleancreenshot);
 
-    if (drawfps)
-        C_RestoreFPSOverlay();
+    if (drawoverlays)
+        C_RestoreOverlays();
 
     for (int i = 0; i < SCREENAREA; i++)
         if (menuelemsnapshot[i] != menubgsnapshot[i])
@@ -5683,8 +5662,8 @@ static void M_DrawMenuElementFade(void)
         else if (screens[0][i] != menublurscreen[i])
             screens[0][i] = tinttabin[(menublurscreen[i] << 8) + screens[0][i]];
 
-    if (drawfps)
-        C_UpdateFPSOverlay();
+    if (drawoverlays)
+        C_UpdateOverlays();
 }
 
 //

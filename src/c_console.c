@@ -229,11 +229,11 @@ static char             historyindexgibbed[CONSOLETEXTMAXLENGTH];
 static char             historyindexberserk[64];
 
 uint64_t                fpsgraphlastupdate;
-static byte             fpscleanframe[MAXSCREENAREA];
-static byte             fpsdrawnframe[MAXSCREENAREA];
-static int              fpsframearea;
-static int              fpsconsolearea;
-static bool             fpsoverlaypresented;
+static byte             overlaycleanframe[MAXSCREENAREA];
+static byte             overlaydrawnframe[MAXSCREENAREA];
+static int              overlayframearea;
+static int              overlayconsolearea;
+static bool             overlayspresented;
 
 static int C_GetCurrentTopRow(void);
 static int C_EnsureHistoryIndex(void);
@@ -2536,7 +2536,7 @@ static void C_DrawBackground(const int backgroundheight)
     backgroundkey_t         key;
     const int               span = MIN((backgroundheight + 5 + 7) * SCREENWIDTH, SCREENAREA);
 
-    fpsconsolearea = span;
+    overlayconsolearea = span;
 
     memset(&key, 0, sizeof(key));
     key.consoleheight = backgroundheight;
@@ -3027,29 +3027,29 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
     }
 }
 
-void C_RestoreFPSOverlay(void)
+void C_RestoreOverlays(void)
 {
-    if ((fpsoverlaypresented = (fpsframearea == SCREENAREA)))
-        for (int i = fpsconsolearea; i < fpsframearea; i++)
-            if (fpscleanframe[i] != fpsdrawnframe[i] && screens[0][i] == fpsdrawnframe[i])
-                screens[0][i] = fpscleanframe[i];
+    if ((overlayspresented = (overlayframearea == SCREENAREA)))
+        for (int i = overlayconsolearea; i < overlayframearea; i++)
+            if (overlaycleanframe[i] != overlaydrawnframe[i] && screens[0][i] == overlaydrawnframe[i])
+                screens[0][i] = overlaycleanframe[i];
 
-    fpsframearea = 0;
+    overlayframearea = 0;
 }
 
-void C_ReapplyFPSOverlay(void)
+void C_ReapplyOverlays(void)
 {
-    if (!fpsoverlaypresented || fpsframearea)
+    if (!overlayspresented || overlayframearea)
         return;
 
-    for (int i = fpsconsolearea; i < SCREENAREA; i++)
-        if (fpscleanframe[i] != fpsdrawnframe[i] && screens[0][i] == fpscleanframe[i])
-            screens[0][i] = fpsdrawnframe[i];
+    for (int i = overlayconsolearea; i < SCREENAREA; i++)
+        if (overlaycleanframe[i] != overlaydrawnframe[i] && screens[0][i] == overlaycleanframe[i])
+            screens[0][i] = overlaydrawnframe[i];
 
-    fpsframearea = SCREENAREA;
+    overlayframearea = SCREENAREA;
 }
 
-void C_UpdateFPSOverlay(void)
+static void C_UpdateFPSOverlay(void)
 {
     const int           x = SCREENWIDTH - fpswidth - OVERLAYTEXTX;
     const int           currentfps = framespersecond;
@@ -3071,11 +3071,6 @@ void C_UpdateFPSOverlay(void)
     int                 prevpy = -1;
     int                 visiblecount;
     int                 firstpoint;
-
-    fpsconsolearea = 0;
-
-    if (!fpsframearea)
-        memcpy(fpscleanframe, screens[0], SCREENAREA);
 
     C_GetOverlayTextColors();
 
@@ -3263,11 +3258,9 @@ void C_UpdateFPSOverlay(void)
     V_DrawOverlayTextPatch(screens[0], SCREENWIDTH, x, (graphy += OVERLAYFPSGRAPHHEIGHT + 2) + 3,
         fps, fpswidth, overlaytextcolor, overlaytextshadowcolor, overlaytexttinttab);
     C_DrawOverlayText(screens[0], SCREENWIDTH, x - fpstextwidth - 3, graphy, fpstext, true);
-    memcpy(fpsdrawnframe, screens[0], SCREENAREA);
-    fpsframearea = SCREENAREA;
 }
 
-void C_UpdateClockOverlay(void)
+static void C_UpdateClockOverlay(void)
 {
     static int      prevsec = -1;
     static int      prevformat = -1;
@@ -3277,7 +3270,7 @@ void C_UpdateClockOverlay(void)
     const time_t    now = time(NULL);
     const struct tm *local = localtime(&now);
     int             x = SCREENWIDTH - OVERLAYTEXTX + 1;
-    int             y = OVERLAYTEXTY + AM_MinimapOverlayOffset();
+    int             y = OVERLAYTEXTY;
 
     C_GetOverlayTextColors();
 
@@ -3304,6 +3297,26 @@ void C_UpdateClockOverlay(void)
             ampmwidth, overlaytextcolor, overlaytextshadowcolor, overlaytexttinttab);
 
     C_DrawOverlayText(screens[0], SCREENWIDTH, x - clockwidth, y, buffer, true);
+}
+
+void C_UpdateOverlays(void)
+{
+    if (takingcleancreenshot || splashscreen || (!showclock && !(vid_showfps && framespersecond)))
+        return;
+
+    overlayconsolearea = 0;
+
+    if (!overlayframearea)
+        memcpy(overlaycleanframe, screens[0], SCREENAREA);
+
+    if (showclock)
+        C_UpdateClockOverlay();
+
+    if (vid_showfps && framespersecond)
+        C_UpdateFPSOverlay();
+
+    memcpy(overlaydrawnframe, screens[0], SCREENAREA);
+    overlayframearea = SCREENAREA;
 }
 
 void C_UpdateTimerOverlay(void)

@@ -487,7 +487,7 @@ bool V_ScreenShot(void)
         D_Display();
 
     if (!takingcleancreenshot)
-        C_ReapplyFPSOverlay();
+        C_ReapplyOverlays();
 
     if ((result = V_CaptureScreenShot(job, window, lbmpath1)) && mapwindow && gamestate == GS_LEVEL)
     {
@@ -498,7 +498,7 @@ bool V_ScreenShot(void)
             lbmpath2[0] = '\0';
     }
 
-    C_RestoreFPSOverlay();
+    C_RestoreOverlays();
 
     if (job->numscreenshots)
     {

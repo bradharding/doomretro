@@ -595,13 +595,7 @@ void D_Display(void)
         if (!paused && !menuactive && !takingcleancreenshot)
         {
             if (!dowipe && !splashscreen)
-            {
-                if (showclock)
-                    C_UpdateClockOverlay();
-
-                if (vid_showfps && framespersecond)
-                    C_UpdateFPSOverlay();
-            }
+                C_UpdateOverlays();
 
             if (gamestate == GS_LEVEL)
             {
@@ -638,23 +632,23 @@ void D_Display(void)
 
         if (fadecount)
         {
-            const bool  drawfps = (vid_showfps && framespersecond && !splashscreen
+            const bool  drawoverlays = ((showclock || (vid_showfps && framespersecond)) && !splashscreen
                             && !takingcleancreenshot && !consoleheight && (menuactive || !paused));
 
-            if (drawfps)
-                C_RestoreFPSOverlay();
+            if (drawoverlays)
+                C_RestoreOverlays();
 
             D_UpdateFade();
 
-            if (drawfps)
-                C_UpdateFPSOverlay();
+            if (drawoverlays)
+                C_UpdateOverlays();
         }
 
         // normal update
         blitfunc();
         I_RenderPresent();
 
-        C_RestoreFPSOverlay();
+        C_RestoreOverlays();
         mapblitfunc();
 
         if (quitfadeactive)
@@ -693,13 +687,12 @@ void D_Display(void)
         wipestart = nowtime;
         done = Wipe_ScreenWipe();
 
-        if (vid_showfps && framespersecond && !splashscreen && !takingcleancreenshot)
-            C_UpdateFPSOverlay();
+        C_UpdateOverlays();
 
         blitfunc();
         I_RenderPresent();
 
-        C_RestoreFPSOverlay();
+        C_RestoreOverlays();
         mapblitfunc();
     } while (!done);
 
