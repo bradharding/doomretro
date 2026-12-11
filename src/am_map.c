@@ -130,6 +130,7 @@ static byte priorities[256 * 256];
 #define BLOODSPLATWIDTH         (((12 << FRACBITS) >> FRACTOMAPBITS) / 4)
 
 #define MINBREADCRUMBDISTANCE   (FRACUNIT * 4)
+#define PATHBLOCKSIZE           64
 
 // translates between frame-buffer and map distances
 #define FTOM(x)                 (fixed_t)((((int64_t)(x) << FRACBITS) * scale_ftom) >> FRACBITS)
@@ -156,6 +157,14 @@ typedef struct
     mpoint_t    a;
     mpoint_t    b;
 } mline_t;
+
+typedef struct
+{
+    fixed_t     left;
+    fixed_t     right;
+    fixed_t     bottom;
+    fixed_t     top;
+} pathblock_t;
 
 bool                automapactive;
 
@@ -217,6 +226,11 @@ static uint64_t     markcarettime;
 mpoint_t            *breadcrumb;
 int                 numbreadcrumbs;
 int                 maxbreadcrumbs;
+
+static pathblock_t  *pathblocks;
+static int          numpathblocks;
+static int          maxpathblocks;
+static int          pathblocksbreadcrumbs = -1;
 
 static int          gridwidth;
 static int          gridheight;
@@ -948,8 +962,57 @@ void AM_ClearMarks(void)
     }
 }
 
+static void AM_AddPathBlockPoint(pathblock_t *block, const fixed_t x, const fixed_t y)
+{
+    block->left = MIN(block->left, x);
+    block->right = MAX(block->right, x);
+    block->bottom = MIN(block->bottom, y);
+    block->top = MAX(block->top, y);
+}
+
+static void AM_EnsurePathBlocks(void)
+{
+    if (pathblocksbreadcrumbs == numbreadcrumbs)
+        return;
+
+    const int   required = (numbreadcrumbs + PATHBLOCKSIZE - 1) / PATHBLOCKSIZE;
+
+    if (required > maxpathblocks)
+    {
+        pathblocks = I_Realloc(pathblocks, (size_t)required * sizeof(*pathblocks));
+        maxpathblocks = required;
+    }
+
+    for (int blockindex = 0; blockindex < required; blockindex++)
+    {
+        pathblock_t *block = &pathblocks[blockindex];
+        const int   blockstart = blockindex * PATHBLOCKSIZE;
+        const int   first = MAX(1, blockstart);
+        const int   end = MIN(numbreadcrumbs, blockstart + PATHBLOCKSIZE);
+        const int   initial = (first < end ? first - 1 : MIN(blockstart, numbreadcrumbs - 1));
+
+        block->left = block->right = breadcrumb[initial].x;
+        block->bottom = block->top = breadcrumb[initial].y;
+
+        for (int i = first; i < end; i++)
+            AM_AddPathBlockPoint(block, breadcrumb[i].x, breadcrumb[i].y);
+    }
+
+    numpathblocks = required;
+    pathblocksbreadcrumbs = numbreadcrumbs;
+}
+
+void AM_ResetPathBounds(void)
+{
+    numpathblocks = 0;
+    pathblocksbreadcrumbs = -1;
+}
+
 void AM_DropBreadCrumb(void)
 {
+    int index;
+    int blockindex;
+
     if (numbreadcrumbs > 0)
     {
         const int64_t   dx = viewx - breadcrumb[numbreadcrumbs - 1].x;
@@ -974,8 +1037,31 @@ void AM_DropBreadCrumb(void)
         maxbreadcrumbs = newmax;
     }
 
-    breadcrumb[numbreadcrumbs].x = viewx;
-    breadcrumb[numbreadcrumbs++].y = viewy;
+    AM_EnsurePathBlocks();
+
+    index = numbreadcrumbs;
+    blockindex = index / PATHBLOCKSIZE;
+
+    breadcrumb[index].x = viewx;
+    breadcrumb[index].y = viewy;
+
+    if (blockindex == numpathblocks)
+    {
+        if (numpathblocks >= maxpathblocks)
+        {
+            const int   newmax = (maxpathblocks ? maxpathblocks * 2 : 16);
+
+            pathblocks = I_Realloc(pathblocks, (size_t)newmax * sizeof(*pathblocks));
+            maxpathblocks = newmax;
+        }
+
+        pathblocks[blockindex].left = pathblocks[blockindex].right = (index ? breadcrumb[index - 1].x : viewx);
+        pathblocks[blockindex].bottom = pathblocks[blockindex].top = (index ? breadcrumb[index - 1].y : viewy);
+        numpathblocks++;
+    }
+
+    AM_AddPathBlockPoint(&pathblocks[blockindex], viewx, viewy);
+    pathblocksbreadcrumbs = ++numbreadcrumbs;
 }
 
 void AM_TogglePath(const bool value)
@@ -3157,46 +3243,91 @@ const int lengths[] =
     INT_MAX
 };
 
+static void AM_DrawPathLine(const mpoint_t start, const mpoint_t end, const bool joinstart, const bool joinend)
+{
+    if (am_antialiasing)
+        AM_DrawWuLine(start.x, start.y, end.x, end.y, &pathcolor, false, false, joinstart, joinend);
+    else
+        AM_DrawFline(start.x, start.y, end.x, end.y, &pathcolor, putbigdot2);
+}
+
 static void AM_DrawPath(void)
 {
     const int   first = MAX(1, numbreadcrumbs - lengths[am_pathlength]);
+    const int   firstblock = first / PATHBLOCKSIZE;
+    const int   numblocks = (numbreadcrumbs + PATHBLOCKSIZE - 1) / PATHBLOCKSIZE;
     mpoint_t    player = { viewx >> FRACTOMAPBITS, viewy >> FRACTOMAPBITS };
-    mpoint_t    end = player;
+    mpoint_t    end = { breadcrumb[numbreadcrumbs - 1].x >> FRACTOMAPBITS,
+                        breadcrumb[numbreadcrumbs - 1].y >> FRACTOMAPBITS };
+    bool        joined = false;
 
-    for (int i = first; i < numbreadcrumbs; i++)
+    AM_EnsurePathBlocks();
+
+    for (int blockindex = firstblock; blockindex < numblocks; blockindex++)
     {
-        mpoint_t    start = { breadcrumb[i - 1].x >> FRACTOMAPBITS, breadcrumb[i - 1].y >> FRACTOMAPBITS };
+        const pathblock_t   *block = &pathblocks[blockindex];
+        const int           blockstart = blockindex * PATHBLOCKSIZE;
+        const int           blockend = MIN(numbreadcrumbs, blockstart + PATHBLOCKSIZE);
 
-        end.x = breadcrumb[i].x >> FRACTOMAPBITS;
-        end.y = breadcrumb[i].y >> FRACTOMAPBITS;
-
-        if (ABS(start.x - end.x) > 4 * FRACUNIT || ABS(start.y - end.y) > 4 * FRACUNIT)
+        if (block->right < am_frame.bbox[BOXLEFT] || block->left > am_frame.bbox[BOXRIGHT]
+            || block->top < am_frame.bbox[BOXBOTTOM] || block->bottom > am_frame.bbox[BOXTOP])
+        {
+            joined = false;
             continue;
+        }
+
+        for (int i = MAX(first, MAX(1, blockstart)); i < blockend; i++)
+        {
+            mpoint_t    start = { breadcrumb[i - 1].x >> FRACTOMAPBITS, breadcrumb[i - 1].y >> FRACTOMAPBITS };
+
+            end.x = breadcrumb[i].x >> FRACTOMAPBITS;
+            end.y = breadcrumb[i].y >> FRACTOMAPBITS;
+
+            if (ABS(start.x - end.x) > 4 * FRACUNIT || ABS(start.y - end.y) > 4 * FRACUNIT)
+            {
+                joined = false;
+                continue;
+            }
+
+            if (am_rotatemode)
+            {
+                AM_RotatePoint(&start);
+                AM_RotatePoint(&end);
+            }
+
+            if (am_correctaspectratio)
+            {
+                AM_CorrectAspectRatio(&start);
+                AM_CorrectAspectRatio(&end);
+            }
+
+            AM_DrawPathLine(start, end, joined, true);
+            joined = true;
+        }
+    }
+
+    if (numbreadcrumbs > 1)
+    {
+        end.x = breadcrumb[numbreadcrumbs - 1].x >> FRACTOMAPBITS;
+        end.y = breadcrumb[numbreadcrumbs - 1].y >> FRACTOMAPBITS;
 
         if (am_rotatemode)
         {
-            AM_RotatePoint(&start);
             AM_RotatePoint(&end);
+            AM_RotatePoint(&player);
         }
 
         if (am_correctaspectratio)
         {
-            AM_CorrectAspectRatio(&start);
             AM_CorrectAspectRatio(&end);
+            AM_CorrectAspectRatio(&player);
         }
 
-        AM_DrawFline(start.x, start.y, end.x, end.y, &pathcolor, putbigdot2);
+        if (ABS(end.x - player.x) <= 4 * FRACUNIT && ABS(end.y - player.y) <= 4 * FRACUNIT)
+            AM_DrawPathLine(end, player, joined, false);
     }
-
-    if (am_rotatemode)
-        AM_RotatePoint(&player);
-
-    if (am_correctaspectratio)
-        AM_CorrectAspectRatio(&player);
-
-    if (ABS(end.x - player.x) <= 4 * FRACUNIT && ABS(end.y - player.y) <= 4 * FRACUNIT)
-        AM_DrawFline(end.x, end.y, player.x, player.y, &pathcolor, putbigdot2);
 }
+
 #define CENTERX (WIDESCREENDELTA + VANILLAWIDTH / 2)
 #define CENTERY ((VANILLAHEIGHT - VANILLASBARHEIGHT * (r_screensize < r_screensize_max)) / 2)
 
@@ -3383,7 +3514,8 @@ static void AM_SetFrameVariables(void)
     const fixed_t   dy = m_h / 2;
     const fixed_t   x = m_x + dx;
     const fixed_t   y = m_y + dy;
-    const fixed_t   r = (fixed_t)sqrt((double)dx * dx + (double)dy * dy);
+    const double    ry = (am_correctaspectratio ? (double)dy * 6 / 5 : (double)dy);
+    const fixed_t   r = (fixed_t)sqrt((double)dx * dx + ry * ry) + FTOM(4);
 
     am_frame.center.x = x;
     am_frame.center.y = y;

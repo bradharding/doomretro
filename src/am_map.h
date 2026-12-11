@@ -67,6 +67,7 @@ void AM_ClearFB(void);
 bool AM_MinimapVisible(void);
 int AM_MinimapOverlayOffset(void);
 void AM_DrawMinimap(void);
+void AM_ResetPathBounds(void);
 
 void AM_InitPixelSize(void);
 void AM_Start(const bool mainwindow);

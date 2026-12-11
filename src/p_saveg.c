@@ -2086,7 +2086,10 @@ void P_UnarchiveMap(void)
         }
     }
 
-    if ((numbreadcrumbs = saveg_read32()))
+    numbreadcrumbs = saveg_read32();
+    AM_ResetPathBounds();
+
+    if (numbreadcrumbs)
     {
         breadcrumb = I_Realloc(breadcrumb, (size_t)(maxbreadcrumbs = numbreadcrumbs * 2) * sizeof(*breadcrumb));
 

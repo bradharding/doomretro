@@ -3296,6 +3296,7 @@ void P_SetupLevel(int ep, int map)
     mark = NULL;
 
     numbreadcrumbs = 0;
+    AM_ResetPathBounds();
     maxbreadcrumbs = NUMBREADCRUMBS;
     breadcrumb = I_Realloc(breadcrumb, maxbreadcrumbs * sizeof(*breadcrumb));
 
