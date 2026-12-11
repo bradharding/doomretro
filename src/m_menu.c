@@ -6179,7 +6179,7 @@ void M_Ticker(void)
 
     if (menucloseheld)
     {
-        if (!windowfocused || !menuactive || consoleactive || (consoleoverlaymenu && consoleheight)
+        if (!windowfocused || consoleactive || (consoleoverlaymenu && consoleheight)
             || messagetoprint || savestringenter || paused || keydown != KEY_ESCAPE)
             menucloseheld = false;
         else if (I_GetTimeMS() - menuclosekeydowntime >= MENUCLOSEHOLDTHRESHOLD)
