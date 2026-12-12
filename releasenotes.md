@@ -41,8 +41,9 @@
   * A new `+quickswitch` action that switches to the last weapon the player had equipped.
   These actions are all unbound by default, but can be bound to a control using the `bind` CCMD.
 * Individual lump files (with the extension `.lmp`) can now be loaded, by either specifying them on the command-line, putting them in the `autoload` folder, or selecting them in the WAD launcher.
-* A text caret better resembling the text is now displayed when editing a savegame description in the save game menu.
+* A text caret better resembling the text it accompanies is now displayed when editing a savegame description in the save game menu.
 * When selecting a savegame description in the save game menu with the mouse, the text caret is now positioned at the end of the description if it is updated to the name of the current map.
+* A bug is fixed whereby a savegame description wouldn’t be updated to the name of the current map when selecting it in the save game menu in some instances.
 * Autosaving a game has changed. There is now a dedicated autosave slot at the top of the save and load game menus. When the `autosave` CVAR is `on` and the player exits a map, the game automatically saves to this slot once the next map has started, regardless of any manual saves that may have also been made. When the player dies and the `autoload` CVAR is also `on`, either this autosave, or a more recent quicksave, will automatically load. This autosave slot can’t be overwritten by a manual save.
 * These changes have been made to taking screenshots by pressing the <kbd><b>PRINTSCREEN</b></kbd> key:
   * A bug is fixed whereby two screenshots would be created if taken while the console was open.
@@ -55,15 +56,20 @@
 * More blood is now spawned when the player hurts a monster with their chainsaw.
 * Blood is now always green when the `r_blood` CVAR is `green` and a custom palette is being used.
 * A bug is fixed whereby toggling widescreen using the <kbd><b>+</b></kbd> and <kbd><b>&ndash;</b></kbd> keys in the menu would corrupt the player’s view in some rare instances.
-* Antialiasing in the automap when the `am_antialiasing` CVAR is `on` has improved. This CVAR is now also `on` by default.
-* These changes have been made to marks in the automap:
-  * Marks are now also antialiased in the automap when the `am_antialiasing` CVAR is `on`.
-  * Each mark left by the player in the automap can now be text. When pressing the <kbd><b>M</b></kbd> key, a caret is now displayed next to the mark’s number. The player may then delete that number and type their own text, pressing <kbd><b>ENTER</b></kbd> to confirm. This feature may be disabled using the new `am_marktext` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
-  * The `am_markcolor` CVAR is now `4` by default.
-* These changes have been made to secrets in the automap:
-  * The default value of the `am_secretcolor` CVAR has been changed from `none` to `252`, so secrets now flash purple when the `IDDT` cheat is entered.
-  * Secrets now also appear in that color once they have been found.
-  * The number of secrets found, displayed when the `am_playerstats` CVAR is `on`, is now affected when the `IDDT` cheat is entered.
+* These changes have been made to the automap:
+  * Antialiasing in the automap when the `am_antialiasing` CVAR is `on` has improved. This CVAR is now also `on` by default.
+  * These changes have been made to marks in the automap:
+    * Marks are now also antialiased in the automap when the `am_antialiasing` CVAR is `on`.
+    * Each mark left by the player in the automap can now be text. When pressing the <kbd><b>M</b></kbd> key, a caret is now displayed next to the mark’s number. The player may then delete that number and type their own text, pressing <kbd><b>ENTER</b></kbd> to confirm. This feature may be disabled using the new `am_marktext` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
+    * The `am_markcolor` CVAR is now `4` by default.
+  * These changes have been made to secrets in the automap:
+    * The default value of the `am_secretcolor` CVAR has been changed from `none` to `252`, so secrets now flash purple when the `IDDT` cheat is entered.
+    * Secrets now also appear in that color once they have been found.
+    * The number of secrets found, displayed when the `am_playerstats` CVAR is `on`, is now affected when the `IDDT` cheat is entered.
+  * Improvements have been made to panning around the automap using the mouse when the `m_pointer` CVAR is `on`.
+  * Thick walls ican now be disabled using the new `am_thickwalls` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
+  * Thick walls are now displayed when the `r_detail` CVAR is `low`.
+* A minimap can now be displayed in the top right corner of the screen while playing a game using the new `am_minimap` CVAR, which is `off` by default and when vanilla mode is enabled.
 * The help screen can no longer be opened by pressing the <kbd><b>F1</b></kbd> key while the console is open.
 * Further improvements have been made to the support of [*Freedoom: Phase 1*](https://freedoom.github.io/), [*Freedoom: Phase 2*](https://freedoom.github.io/), [*Chex Quest*](https://doomwiki.org/wiki/Chex_Quest), [*Chex Quest 2*](https://doomwiki.org/wiki/Chex_Quest#Chex_Quest_2) and [*HacX: Twitch ’n Kill*](http://www.drnostromo.com/hacx/).
 * Partial support has been added for the [*MBF*](https://doomwiki.org/wiki/MBF)-compatible [`OPTIONS`](https://doomwiki.org/wiki/OPTIONS) lump, so far allowing a PWAD to specify the colors to be used in the automap.
@@ -72,8 +78,9 @@
 * The skies in the older PSN version of [*Master Levels*](https://www.doomwiki.org/wiki/Master_Levels_for_Doom_II) now appear correctly.
 * These changes have been made to the support of [*ID24*](https://doomwiki.org/wiki/ID24):
   * Flats may now be used as wall textures, and wall textures as flats.
-  * If found, `id24res.wad` is now loaded automatically, allowing *ID24*-compatible things to be spawned.
+  * If found, `id24res.wad` is now loaded automatically, allowing *ID24*-compatible things to be spawned. If an incinerator or calamity blade is spawned, an expanded status bar is displayed to accommodate the extra weapons and ammo.
   * Line specials 2,082 to 2,086, used for scrolling textures, are now supported.
+  * Specifying a thing number with `BOSSACTION`, or an editor thing number with `BOSSACTIONEDNUM`, in a `MAPINFO` lump is now supported.
 * A weapon carousel is now displayed when the player changes their weapon:
   * This carousel can be disabled using the new `weaponcarousel` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
   * The icons in the carousel are generated based on the pickup sprites of the player’s weapons, and may be overridden by `SM*` lumps (such as those present in [`extras.wad`](https://doomwiki.org/wiki/Extras.wad)).
@@ -171,13 +178,14 @@
   * An optional `else` clause can now follow the `then` clause, specifying commands to execute if the condition isn’t met.
   * `if` CCMDs can now be chained together using `else if`.
 * The `print` CCMD can now also print the value of one or more CVARs as a player message, either on their own or mixed with quoted text (for example, `print “Gamma: ” r_gamma`).
-* The <kbd><b>ESC</b></kbd> can now be held down slightly longer in the menu to close it completely, rather than just returning to the previous menu.
+* The <kbd><b>ESC</b></kbd> key can now be held down slightly longer in the menu to close it completely, rather than just returning to the previous menu.
 * A bug is fixed whereby the mouse would disappear during the confirmation message for the `resetall` CCMD.
 * Fake contrast has been improved when the `r_fakecontrast` CVAR is set to `smooth`, allowing better contrast between walls at different angles.
 * Minor improvements have been made to the rendering of flats.
 * A bug is fixed whereby masked midtextures weren’t being clipped correctly in some instances.
 * Improvements have been made to the dithered lighting on floors and ceiling when looking up and down while the `freelook` CVAR is `on`.
-* If the effect applied to the player’s view when they have an invulnerability power-up is changed in a PWAD such that it isn’t bright, overlay text won’t be inverted.
+* Movement through a silent teleporter is now smoother.
+* If the effect applied to the player’s view when they have an invulnerability power-up is changed in a PWAD such that it isn’t very bright, overlay text won’t be inverted.
 * The console now opens at startup with a warning, rather than *DOOM Retro* exiting with an error, if a PWAD that is attempting to load is invalid.
 * The values of the `con_warninglevel` CVAR have been changed from `0`, `1` and `2` to `low`, `medium` and `high`.
 * The current time can be displayed in the top right corner of the screen using the new `clock` CVAR. This CVAR is `off` by default and when vanilla mode is enabled.
