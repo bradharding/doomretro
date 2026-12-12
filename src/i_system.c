@@ -75,8 +75,8 @@ typedef long    (__stdcall *PRTLGETVERSION)(PRTL_OSVERSIONINFOEXW);
 typedef BOOL    (WINAPI *PGETPRODUCTINFO)(DWORD, DWORD, DWORD, DWORD, PDWORD);
 typedef BOOL    (WINAPI *PISWOW64PROCESS)(HANDLE, PBOOL);
 
-static char windowsname[128];
-static char windowsbuild[32];
+static char     windowsname[128];
+static char     windowsbuild[32];
 
 void I_PrintWindowsVersion(void)
 {
@@ -519,6 +519,8 @@ static LONG WINAPI I_ExceptionHandler(EXCEPTION_POINTERS *exceptionInfo)
     struct tm   *tm_info = localtime(&now);
     char        timestamp[64];
     FILE        *logfile;
+    DWORD       dumperror = ERROR_SUCCESS;
+    bool        logsaved = false;
 
     // Create timestamp
     strftime(timestamp, sizeof(timestamp), "%Y%m%d%H%M%S", tm_info);
@@ -534,7 +536,9 @@ static LONG WINAPI I_ExceptionHandler(EXCEPTION_POINTERS *exceptionInfo)
     hDumpFile = CreateFile(dumppath, GENERIC_WRITE, 0, NULL,
         CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 
-    if (hDumpFile != INVALID_HANDLE_VALUE)
+    if (hDumpFile == INVALID_HANDLE_VALUE)
+        dumperror = GetLastError();
+    else
     {
         MINIDUMP_EXCEPTION_INFORMATION  mdei;
 
@@ -542,9 +546,14 @@ static LONG WINAPI I_ExceptionHandler(EXCEPTION_POINTERS *exceptionInfo)
         mdei.ExceptionPointers = exceptionInfo;
         mdei.ClientPointers = FALSE;
 
-        MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hDumpFile,
-            MiniDumpWithFullMemory, &mdei, NULL, NULL);
+        if (!MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hDumpFile,
+            MiniDumpNormal, &mdei, NULL, NULL))
+            dumperror = GetLastError();
+
         CloseHandle(hDumpFile);
+
+        if (dumperror != ERROR_SUCCESS)
+            DeleteFile(dumppath);
     }
 
     // Write crash log with system info
@@ -620,17 +629,37 @@ static LONG WINAPI I_ExceptionHandler(EXCEPTION_POINTERS *exceptionInfo)
         else
             fprintf(logfile, "Call Stack:        Unavailable (symbol initialization failed).\n");
 
-        fclose(logfile);
+        logsaved = !ferror(logfile);
+
+        if (fclose(logfile) == EOF)
+            logsaved = false;
     }
 
     // Show user dialog
-    M_snprintf(message, sizeof(message),
-        "%s has crashed unexpectedly.\n\n"
-        "Important information about this crash has been saved as:\n"
-        "%s\n"
-        "%s\n\n"
-        "Please send these files to %s.\n",
-        DOOMRETRO_NAME, dumppath, logpath, DOOMRETRO_CREATORANDEMAIL);
+    if (dumperror == ERROR_SUCCESS && logsaved)
+        M_snprintf(message, sizeof(message),
+            "%s has crashed unexpectedly.\n\n"
+            "Important information about this crash has been saved as:\n"
+            "%s\n"
+            "%s\n\n"
+            "Please send these files to %s.\n",
+            DOOMRETRO_NAME, dumppath, logpath, DOOMRETRO_CREATORANDEMAIL);
+    else if (dumperror != ERROR_SUCCESS)
+        M_snprintf(message, sizeof(message),
+            "%s has crashed unexpectedly.\n\n"
+            "Important information about this crash has been saved as:\n"
+            "%s\n\n"
+            "Please send this file to %s.\n",
+            DOOMRETRO_NAME, dumppath, DOOMRETRO_CREATORANDEMAIL);
+    else if (logsaved)
+        M_snprintf(message, sizeof(message),
+            "%s has crashed unexpectedly.\n\n"
+            "Important information about this crash has been saved as:\n"
+            "%s\n\n"
+            "Please send this file to %s.\n",
+            DOOMRETRO_NAME, logpath, DOOMRETRO_CREATORANDEMAIL);
+    else
+        M_snprintf(message, sizeof(message), "%s has crashed unexpectedly.\n", DOOMRETRO_NAME);
 
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, DOOMRETRO_NAME " crashed!", message, NULL);
 
