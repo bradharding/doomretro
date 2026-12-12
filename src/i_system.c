@@ -682,6 +682,7 @@ void I_Quit(bool shutdown)
 
         I_ShutdownKeyboard();
         I_ShutdownController();
+        SDL_PumpEvents();
         SDL_Quit();
 
 #if defined(_WIN32)

@@ -324,6 +324,7 @@ void D_FadeScreenToBlack(void)
 
     while (I_AnySoundStillPlaying() && I_GetTimeMS() < quitwait)
     {
+        SDL_PumpEvents();
         brightness = startbrightness;
         menublurtic = -1;
         D_UpdateQuitMenuSpin();
@@ -345,6 +346,7 @@ void D_FadeScreenToBlack(void)
 
     for (int i = 19; i >= 0; i--)
     {
+        SDL_PumpEvents();
         brightness = startbrightness * (float)i / 20.0f;
         menublurtic = -1;
         D_UpdateQuitMenuSpin();
