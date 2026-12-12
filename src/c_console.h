@@ -304,7 +304,7 @@ bool C_ExecuteInput(char *input);
 bool C_ValidateInput(const char *input);
 bool C_Responder(event_t *ev);
 void C_PrintSDLVersions(void);
-void C_DrawOverlayBorder(const int x, const int y, const int width, const int height);
+void C_DrawOverlayBorder(const int x, const int y, const int width, const int height, const int thickness);
 void C_ResumeFPSGraph(void);
 void C_UpdateOverlays(void);
 void C_RestoreOverlays(void);

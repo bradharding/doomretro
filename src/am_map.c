@@ -119,6 +119,7 @@ static int              walltails[SECRETPRIORITY + 1];
 
 #define MINIMAPHEIGHT           90
 #define MINIMAPWIDTH            (MINIMAPHEIGHT * 6 / 5)
+#define MINIMAPBORDER           2
 
 // minimum scale needed to use big dots for solid walls
 #define USEHIGHBIGDOTS          (FRACUNIT * 3 / 2)
@@ -3640,8 +3641,8 @@ int AM_MinimapOverlayOffset(void)
 
 static void AM_DrawMinimapMarkIndicators(const int originx, const int originy)
 {
-    const int   halfwidth = MAPWIDTH / 2 + 3;
-    const int   halfheight = MAPHEIGHT / 2 + 3;
+    const int   halfwidth = MAPWIDTH / 2 + MINIMAPBORDER + 2;
+    const int   halfheight = MAPHEIGHT / 2 + MINIMAPBORDER + 2;
 
     for (int i = 0; i < nummarks; i++)
     {
@@ -3659,13 +3660,13 @@ static void AM_DrawMinimapMarkIndicators(const int originx, const int originy)
 
         if ((int64_t)ABS(dx) * halfheight >= (int64_t)ABS(dy) * halfwidth)
         {
-            x = (dx < 0 ? -4 : MAPWIDTH + 2);
+            x = (dx < 0 ? -MINIMAPBORDER - 3 : MAPWIDTH + MINIMAPBORDER + 1);
             y = MAPHEIGHT / 2 - 1 + (int)((int64_t)dy * halfwidth / ABS(dx));
         }
         else
         {
             x = MAPWIDTH / 2 - 1 + (int)((int64_t)dx * halfheight / ABS(dy));
-            y = (dy < 0 ? -4 : MAPHEIGHT + 2);
+            y = (dy < 0 ? -MINIMAPBORDER - 3 : MAPHEIGHT + MINIMAPBORDER + 1);
         }
 
         for (int row = 0; row < 2; row++)
@@ -3769,7 +3770,8 @@ void AM_DrawMinimap(void)
         }
     }
 
-    C_DrawOverlayBorder(x - 1, y - 1, width + 2, height + 2);
+    C_DrawOverlayBorder(x - MINIMAPBORDER, y - MINIMAPBORDER,
+        width + MINIMAPBORDER * 2, height + MINIMAPBORDER * 2, MINIMAPBORDER);
     AM_DrawMinimapMarkIndicators(x, y);
 
     MAPWIDTH = saved.width;

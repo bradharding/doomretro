@@ -2998,31 +2998,44 @@ static void C_GetOverlayTextColors(void)
     gotoverlaytextcolors = true;
 }
 
-void C_DrawOverlayBorder(const int x, const int y, const int width, const int height)
+void C_DrawOverlayBorder(const int x, const int y, const int width, const int height, const int thickness)
 {
     C_GetOverlayTextColors();
 
     const bool  inverted = (overlaytextcolor == nearestblack);
     const int   color = (inverted ? nearestblack : nearestlightgray);
     const byte  *tinttab = (overlaytexttinttab && !inverted ? tinttab25 : overlaytexttinttab);
+    const bool  shadow = (color != overlaytextshadowcolor && overlaytextshadowcolor != -1);
 
     for (int col = 0; col < width; col++)
     {
-        const bool  side = (!col || col == width - 1);
-        const int   bottom = height - 1 - side;
-        const int   step = (side ? 1 : height - 1);
+        const bool  outer = (!col || col == width - 1);
+        const bool  side = (col < thickness || col >= width - thickness);
+        const int   bottom = height - 1 - outer;
 
-        for (int row = side; row <= bottom; row += step)
+        for (int row = outer; row <= bottom; row++)
         {
             byte    *dot = &screens[0][(y + row) * SCREENWIDTH + x + col];
 
             *dot = (tinttab ? tinttab[(color << 8) + *dot] : color);
 
-            if ((!side || row == bottom) && color != overlaytextshadowcolor && overlaytextshadowcolor != -1)
+            if (!side && row == thickness - 1)
             {
-                dot += SCREENWIDTH;
-                *dot = (tinttab ? black10[*dot] : overlaytextshadowcolor);
+                if (shadow)
+                {
+                    dot += SCREENWIDTH;
+                    *dot = (tinttab ? black10[*dot] : overlaytextshadowcolor);
+                }
+
+                row = height - thickness - 1;
             }
+        }
+
+        if (shadow && !outer)
+        {
+            byte    *dot = &screens[0][(y + height) * SCREENWIDTH + x + col];
+
+            *dot = (tinttab ? black10[*dot] : overlaytextshadowcolor);
         }
     }
 }
