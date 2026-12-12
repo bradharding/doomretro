@@ -3005,7 +3005,7 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
     const bool  inverted = (overlaytextcolor == nearestblack);
     const int   color = (inverted ? nearestblack : nearestlightgray);
     const byte  *tinttab = (overlaytexttinttab && !inverted ? tinttab25 : overlaytexttinttab);
-    const bool  shadow = (color != overlaytextshadowcolor && overlaytextshadowcolor != -1);
+    const bool  shadow = (r_hud_translucency && color != overlaytextshadowcolor);
 
     for (int col = 0; col < width; col++)
     {
@@ -3020,22 +3020,34 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
             *dot = (tinttab ? tinttab[(color << 8) + *dot] : color);
 
             if (!side && row == thickness - 1)
-            {
-                if (shadow)
-                {
-                    dot += SCREENWIDTH;
-                    *dot = (tinttab ? black10[*dot] : overlaytextshadowcolor);
-                }
-
                 row = height - thickness - 1;
-            }
         }
 
-        if (shadow && !outer)
+        if (shadow)
         {
-            byte    *dot = &screens[0][(y + height) * SCREENWIDTH + x + col];
+            byte    *dot = &screens[0][(y + bottom + 1) * SCREENWIDTH + x + col];
 
-            *dot = (tinttab ? black10[*dot] : overlaytextshadowcolor);
+            *dot = black10[*dot];
+        }
+    }
+
+    if (shadow)
+    {
+        const int   left = x + thickness;
+        const int   right = x + width - thickness - 1;
+        const int   top = y + thickness;
+        const int   bottom = y + height - thickness - 1;
+
+        for (int col = left; col <= right; col++)
+        {
+            screens[0][top * SCREENWIDTH + col] = black10[screens[0][top * SCREENWIDTH + col]];
+            screens[0][bottom * SCREENWIDTH + col] = black10[screens[0][bottom * SCREENWIDTH + col]];
+        }
+
+        for (int row = top + 1; row < bottom; row++)
+        {
+            screens[0][row * SCREENWIDTH + left] = black10[screens[0][row * SCREENWIDTH + left]];
+            screens[0][row * SCREENWIDTH + right] = black10[screens[0][row * SCREENWIDTH + right]];
         }
     }
 }
