@@ -61,7 +61,7 @@
 #include "v_screenshots.h"
 #include "v_video.h"
 
-// Automap color priorities
+// Automap wall priorities
 #define SECRETPRIORITY         10
 #define WALLPRIORITY            9
 #define DOORPRIORITY            8
@@ -85,21 +85,33 @@ static byte backcolor;
 static byte pathcolor;
 static byte gridcolor;
 
-static byte *wallcolor;
-static byte *bluedoorcolor;
-static byte *reddoorcolor;
-static byte *yellowdoorcolor;
-static byte *secretcolor;
-static byte *allmapwallcolor;
-static byte *teleportercolor;
-static byte *fdwallcolor;
-static byte *allmapfdwallcolor;
-static byte *cdwallcolor;
-static byte *allmapcdwallcolor;
-static byte *tswallcolor;
+static byte wallcolor;
+static byte bluedoorcolor;
+static byte reddoorcolor;
+static byte yellowdoorcolor;
+static byte secretcolor;
+static byte allmapwallcolor;
+static byte teleportercolor;
+static byte fdwallcolor;
+static byte allmapfdwallcolor;
+static byte cdwallcolor;
+static byte allmapcdwallcolor;
+static byte tswallcolor;
 static byte *am_crosshaircolor2;
-static byte am_mapcolor[MAXSCREENAREA];
-static byte priorities[256 * 256];
+
+typedef struct
+{
+    mpoint_t    a, b;
+    byte        color;
+    void        (*putdot)(int, int, const byte *);
+    int         next;
+} am_wallline_t;
+
+static am_wallline_t    *walllines;
+static int              maxwalllines;
+static int              numwalllines;
+static int              wallheads[SECRETPRIORITY + 1];
+static int              walltails[SECRETPRIORITY + 1];
 
 // scale on entry
 // [BH] changed to initial zoom level of E1M1: Hangar so each map zoom level is consistent
@@ -256,11 +268,8 @@ static void AM_ChangeWindowScale(void);
 static void AM_DoFollowPlayer(void);
 static void (*putbigwalldot)(int, int, const byte *);
 static void (*putbigdot)(int, int, const byte *);
-static void (*putbigdot2)(int, int, const byte *);
 static inline void PUTDOT(int x, int y, const byte *color);
 static inline void PUTLOWDOT(int x, int y, const byte *color);
-static inline void PUTDOT2(int x, int y, const byte *color);
-static inline void PUTLOWDOT2(int x, int y, const byte *color);
 static inline void PUTBIGDOT(int x, int y, const byte *color);
 static inline void PUTLOWBIGDOT(int x, int y, const byte *color);
 
@@ -370,24 +379,23 @@ static void AM_ChangeWindowLoc(void)
 
 void AM_SetColors(void)
 {
-    byte        priority[256] = { 0 };
     const byte  *colors = (am_forcepalette ? nearestcolors : samecolors);
 
-    priority[AM_COLOR(am_wallcolor)] = WALLPRIORITY;
-    priority[AM_COLOR(am_bluedoorcolor)] = DOORPRIORITY;
-    priority[AM_COLOR(am_reddoorcolor)] = DOORPRIORITY;
-    priority[AM_COLOR(am_yellowdoorcolor)] = DOORPRIORITY;
+    wallcolor = AM_COLOR(am_wallcolor);
+    bluedoorcolor = AM_COLOR(am_bluedoorcolor);
+    reddoorcolor = AM_COLOR(am_reddoorcolor);
+    yellowdoorcolor = AM_COLOR(am_yellowdoorcolor);
 
     if (AM_OPTION_COLOR(am_secretcolor) != am_secretcolor_none)
-        priority[AM_COLOR(am_secretcolor)] = SECRETPRIORITY;
+        secretcolor = AM_COLOR(am_secretcolor);
 
-    priority[AM_COLOR(am_cdwallcolor)] = CDWALLPRIORITY;
-    priority[AM_COLOR(am_fdwallcolor)] = FDWALLPRIORITY;
-    priority[AM_COLOR(am_teleportercolor)] = TELEPORTERPRIORITY;
-    priority[AM_COLOR(am_tswallcolor)] = TSWALLPRIORITY;
-    priority[AM_COLOR(am_allmapwallcolor)] = ALLMAPWALLPRIORITY;
-    priority[AM_COLOR(am_allmapcdwallcolor)] = ALLMAPCDWALLPRIORITY;
-    priority[AM_COLOR(am_allmapfdwallcolor)] = ALLMAPFDWALLPRIORITY;
+    allmapwallcolor = AM_COLOR(am_allmapwallcolor);
+    cdwallcolor = AM_COLOR(am_cdwallcolor);
+    allmapcdwallcolor = AM_COLOR(am_allmapcdwallcolor);
+    fdwallcolor = AM_COLOR(am_fdwallcolor);
+    allmapfdwallcolor = AM_COLOR(am_allmapfdwallcolor);
+    teleportercolor = AM_COLOR(am_teleportercolor);
+    tswallcolor = AM_COLOR(am_tswallcolor);
     playercolor = colors[am_playercolor];
     thingcolor = AM_COLOR(am_thingcolor);
     bloodsplatcolor = colors[am_bloodsplatcolor];
@@ -411,26 +419,6 @@ void AM_SetColors(void)
     mobjinfo[MT_MISC9].automapcolor = bluekeycolor;
 
     am_crosshaircolor2 = &tinttab60[AM_COLOR(am_crosshaircolor) << 8];
-
-    for (int x = 0; x < 256; x++)
-        for (int y = 0; y < 256; y++)
-            priorities[(x << 8) + y] = (byte)(priority[x] > priority[y] ? x : y);
-
-    wallcolor = &priorities[AM_COLOR(am_wallcolor) << 8];
-    bluedoorcolor = &priorities[AM_COLOR(am_bluedoorcolor) << 8];
-    reddoorcolor = &priorities[AM_COLOR(am_reddoorcolor) << 8];
-    yellowdoorcolor = &priorities[AM_COLOR(am_yellowdoorcolor) << 8];
-
-    if (AM_OPTION_COLOR(am_secretcolor) != am_secretcolor_none)
-        secretcolor = &priorities[AM_COLOR(am_secretcolor) << 8];
-
-    allmapwallcolor = &priorities[AM_COLOR(am_allmapwallcolor) << 8];
-    cdwallcolor = &priorities[AM_COLOR(am_cdwallcolor) << 8];
-    allmapcdwallcolor = &priorities[AM_COLOR(am_allmapcdwallcolor) << 8];
-    fdwallcolor = &priorities[AM_COLOR(am_fdwallcolor) << 8];
-    allmapfdwallcolor = &priorities[AM_COLOR(am_allmapfdwallcolor) << 8];
-    teleportercolor = &priorities[AM_COLOR(am_teleportercolor) << 8];
-    tswallcolor = &priorities[AM_COLOR(am_tswallcolor) << 8];
 }
 
 void AM_GetGridSize(void)
@@ -545,9 +533,6 @@ static void AM_LevelInit(void)
     if (scale_mtof > max_scale_mtof)
         scale_mtof = min_scale_mtof;
 
-    putbigwalldot = (r_detail == r_detail_low ?
-        (am_thickwalls && scale_mtof >= USELOWBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT) :
-        (am_thickwalls && scale_mtof >= USEHIGHBIGDOTS ? &PUTBIGDOT : &PUTDOT));
     scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
 
     // for saving and restoring
@@ -571,13 +556,11 @@ void AM_InitPixelSize(void)
     if (r_detail == r_detail_high)
     {
         putbigdot = &PUTDOT;
-        putbigdot2 = &PUTDOT2;
         putbigwalldot = (am_thickwalls && scale_mtof >= USEHIGHBIGDOTS ? &PUTBIGDOT : &PUTDOT);
     }
     else
     {
         putbigdot = &PUTLOWDOT;
-        putbigdot2 = &PUTLOWDOT2;
         putbigwalldot = (am_thickwalls && scale_mtof >= USELOWBIGDOTS ? &PUTLOWBIGDOT : &PUTLOWDOT);
     }
 }
@@ -1432,7 +1415,6 @@ bool AM_Responder(const event_t *ev)
                     && keydown != keyboardautomap && (!keyboardautomap2 || keydown != keyboardautomap2) && !mapwindow)
                 {
                     keydown = key;
-                    viewactive = true;
                     AM_Stop();
                 }
 
@@ -1707,7 +1689,6 @@ bool AM_Responder(const event_t *ev)
                 if ((controllerbuttons & controllerautomap) && !backbuttondown)
                 {
                     controllerwait = I_GetTime() + 8;
-                    viewactive = true;
                     backbuttondown = true;
                     AM_Stop();
                 }
@@ -1932,7 +1913,6 @@ void AM_Ticker(void)
 void AM_ClearFB(void)
 {
     memset(mapscreen, backcolor, MAPAREA);
-    memset(am_mapcolor, 0, MAPAREA);
 }
 
 //
@@ -2037,19 +2017,7 @@ static bool AM_ClipMlineFrac(fixed_t *x0, fixed_t *y0, fixed_t *x1, fixed_t *y1)
 static inline void PUTDOT(int x, int y, const byte *color)
 {
     if (x >= 0 && x < MAPWIDTH && y >= 0 && y < MAPAREA)
-    {
-        byte    *dot = mapscreen + y + x;
-        byte    *mapcolor = am_mapcolor + y + x;
-
-        *mapcolor = *(*mapcolor + color);
-        *dot = *(*dot + color);
-    }
-}
-
-static inline void PUTDOT2(int x, int y, const byte *color)
-{
-    if (x >= 0 && x < MAPWIDTH && y >= 0 && y < MAPAREA)
-        *(mapscreen + y + x) = *color;
+        mapscreen[y + x] = *color;
 }
 
 static inline int LOWDOTY(const int y)
@@ -2060,17 +2028,6 @@ static inline int LOWDOTY(const int y)
 static inline void PUTLOWDOT(int x, int y, const byte *color)
 {
     PUTBIGDOT(x & ~1, LOWDOTY(y), color);
-}
-
-static inline void PUTLOWDOT2(int x, int y, const byte *color)
-{
-    const int   lowx = x & ~1;
-    const int   lowy = LOWDOTY(y);
-
-    PUTDOT2(lowx, lowy, color);
-    PUTDOT2(lowx + 1, lowy, color);
-    PUTDOT2(lowx, lowy + MAPWIDTH, color);
-    PUTDOT2(lowx + 1, lowy + MAPWIDTH, color);
 }
 
 static inline void PUTBIGDOT(int x, int y, const byte *color)
@@ -2137,7 +2094,7 @@ static inline byte *AM_AntialiasingTable(const int coverage)
 }
 
 static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *color,
-    const int coverage, const bool thick, const bool priority)
+    const int coverage, const bool thick)
 {
     const int   pixelsize = (r_detail == r_detail_low ? 2 : 1);
     const int   dotsize = pixelsize * (thick ? 2 : 1);
@@ -2156,6 +2113,8 @@ static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *co
             if (px >= 0 && px < MAPWIDTH && py >= 0 && py < MAPHEIGHT)
             {
                 const int   index = py * MAPWIDTH + px;
+                byte        *dot = mapscreen + index;
+                byte        *table;
 
                 if (collectingpath)
                 {
@@ -2166,19 +2125,10 @@ static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *co
                     continue;
                 }
 
-                if (!priority || priorities[(am_mapcolor[index] << 8) + *color] == *color)
-                {
-                    byte    *dot = mapscreen + index;
-                    byte    *table;
-
-                    if (priority)
-                        am_mapcolor[index] = *color;
-
-                    if ((table = AM_AntialiasingTable(coverage)))
-                        *dot = table[(*dot << 8) + *color];
-                    else
-                        *dot = *color;
-                }
+                if ((table = AM_AntialiasingTable(coverage)))
+                    *dot = table[(*dot << 8) + *color];
+                else
+                    *dot = *color;
             }
         }
 }
@@ -2189,7 +2139,7 @@ static inline int AM_WuCoverage(const fixed_t intensity)
 }
 
 static void AM_DrawWuEndpoint(const int x, const fixed_t y, const fixed_t xgap, const bool steep,
-    const byte *color, const bool thick, const bool priority)
+    const byte *color, const bool thick)
 {
     const int       ypxl = (y >> FRACBITS);
     const fixed_t   fpart = (y & FRACMASK);
@@ -2197,18 +2147,18 @@ static void AM_DrawWuEndpoint(const int x, const fixed_t y, const fixed_t xgap, 
 
     if (steep)
     {
-        AM_PutAntialiasedDot(ypxl, x, color, AM_WuCoverage(FixedMul(rfpart, xgap)), thick, priority);
-        AM_PutAntialiasedDot(ypxl + 1, x, color, AM_WuCoverage(FixedMul(fpart, xgap)), thick, priority);
+        AM_PutAntialiasedDot(ypxl, x, color, AM_WuCoverage(FixedMul(rfpart, xgap)), thick);
+        AM_PutAntialiasedDot(ypxl + 1, x, color, AM_WuCoverage(FixedMul(fpart, xgap)), thick);
     }
     else
     {
-        AM_PutAntialiasedDot(x, ypxl, color, AM_WuCoverage(FixedMul(rfpart, xgap)), thick, priority);
-        AM_PutAntialiasedDot(x, ypxl + 1, color, AM_WuCoverage(FixedMul(fpart, xgap)), thick, priority);
+        AM_PutAntialiasedDot(x, ypxl, color, AM_WuCoverage(FixedMul(rfpart, xgap)), thick);
+        AM_PutAntialiasedDot(x, ypxl + 1, color, AM_WuCoverage(FixedMul(fpart, xgap)), thick);
     }
 }
 
 static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const byte *color,
-    const bool thick, const bool priority, const bool joinstart, const bool joinend)
+    const bool thick, const bool joinstart, const bool joinend)
 {
     if (AM_ClipMlineFrac(&x0, &y0, &x1, &y1))
     {
@@ -2236,7 +2186,7 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
         if (x0 == x1 && y0 == y1)
         {
             if (!joinstart)
-                AM_PutAntialiasedDot(x0 >> FRACBITS, y0 >> FRACBITS, color, 100, thick, priority);
+                AM_PutAntialiasedDot(x0 >> FRACBITS, y0 >> FRACBITS, color, 100, thick);
 
             return;
         }
@@ -2272,10 +2222,10 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
         xpxl2 = (xend >> FRACBITS);
 
         AM_DrawWuEndpoint(xpxl1, yend1, (fullstart ? FRACUNIT :
-            FRACUNIT - ((x0 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, priority);
+            FRACUNIT - ((x0 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick);
 
         AM_DrawWuEndpoint(xpxl2, yend2, (fullend ? FRACUNIT :
-            ((x1 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, priority);
+            ((x1 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick);
 
         if (steep)
         {
@@ -2286,8 +2236,8 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
                 fpart = (intery & FRACMASK);
                 rfpart = FRACUNIT - fpart;
 
-                AM_PutAntialiasedDot(y, x, color, AM_WuCoverage(rfpart), thick, priority);
-                AM_PutAntialiasedDot(y + 1, x, color, AM_WuCoverage(fpart), thick, priority);
+                AM_PutAntialiasedDot(y, x, color, AM_WuCoverage(rfpart), thick);
+                AM_PutAntialiasedDot(y + 1, x, color, AM_WuCoverage(fpart), thick);
                 intery += gradient;
             }
         }
@@ -2300,8 +2250,8 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
                 fpart = (intery & FRACMASK);
                 rfpart = FRACUNIT - fpart;
 
-                AM_PutAntialiasedDot(x, y, color, AM_WuCoverage(rfpart), thick, priority);
-                AM_PutAntialiasedDot(x, y + 1, color, AM_WuCoverage(fpart), thick, priority);
+                AM_PutAntialiasedDot(x, y, color, AM_WuCoverage(rfpart), thick);
+                AM_PutAntialiasedDot(x, y + 1, color, AM_WuCoverage(fpart), thick);
                 intery += gradient;
             }
         }
@@ -2342,10 +2292,9 @@ static void AM_DrawFline(int x0, int y0, int x1, int y1, const byte *color,
 {
     if (am_antialiasing)
     {
-        AM_DrawWuLine(x0, y0, x1, y1, color,
-            (putdot == PUTBIGDOT || putdot == PUTLOWBIGDOT),
-            (putdot == PUTDOT || putdot == PUTBIGDOT || putdot == PUTLOWDOT || putdot == PUTLOWBIGDOT),
-            false, false);
+        const bool  thick = (putdot == PUTBIGDOT || putdot == PUTLOWBIGDOT);
+
+        AM_DrawWuLine(x0, y0, x1, y1, color, thick, false, false);
         return;
     }
 
@@ -2463,7 +2412,7 @@ static void AM_DrawGrid(void)
             AM_CorrectAspectRatio(&b);
         }
 
-        AM_DrawFline(a.x, a.y, b.x, b.y, &gridcolor, putbigdot2);
+        AM_DrawFline(a.x, a.y, b.x, b.y, &gridcolor, putbigdot);
     }
 
     // Draw horizontal gridlines
@@ -2484,22 +2433,24 @@ static void AM_DrawGrid(void)
             AM_CorrectAspectRatio(&b);
         }
 
-        AM_DrawFline(a.x, a.y, b.x, b.y, &gridcolor, putbigdot2);
+        AM_DrawFline(a.x, a.y, b.x, b.y, &gridcolor, putbigdot);
     }
 }
 
-static byte *AM_DoorColor(unsigned short special)
+static bool AM_DoorColor(unsigned short special, byte *color)
 {
     if (special >= GenLockedBase && special < GenDoorBase)
     {
         if (!(special = ((special - GenLockedBase) & LockedKey) >> LockedKeyShift) || special == AllKeys)
-            return cdwallcolor;
+            return false;
         else if (!(special = (special - 1) % 3))
-            return reddoorcolor;
+            *color = reddoorcolor;
         else if (special == 1)
-            return bluedoorcolor;
+            *color = bluedoorcolor;
         else
-            return yellowdoorcolor;
+            *color = yellowdoorcolor;
+
+        return true;
     }
 
     switch (special)
@@ -2508,23 +2459,45 @@ static byte *AM_DoorColor(unsigned short special)
         case D1_Door_Red_OpenStay:
         case SR_Door_Red_OpenStay_Fast:
         case S1_Door_Red_OpenStay_Fast:
-            return reddoorcolor;
+            *color = reddoorcolor;
+            return true;
 
         case DR_Door_Blue_OpenWaitClose:
         case D1_Door_Blue_OpenStay:
         case SR_Door_Blue_OpenStay_Fast:
         case S1_Door_Blue_OpenStay_Fast:
-            return bluedoorcolor;
+            *color = bluedoorcolor;
+            return true;
 
         case DR_Door_Yellow_OpenWaitClose:
         case D1_Door_Yellow_OpenStay:
         case SR_Door_Yellow_OpenStay_Fast:
         case S1_Door_Yellow_OpenStay_Fast:
-            return yellowdoorcolor;
+            *color = yellowdoorcolor;
+            return true;
 
         default:
-            return cdwallcolor;
+            return false;
     }
+}
+
+static void AM_QueueWallLine(const mpoint_t a, const mpoint_t b, const byte color,
+    void (*putdot)(int, int, const byte *), const int priority)
+{
+    am_wallline_t   *wall = &walllines[numwalllines];
+
+    wall->a = a;
+    wall->b = b;
+    wall->color = color;
+    wall->putdot = putdot;
+    wall->next = -1;
+
+    if (wallheads[priority] < 0)
+        wallheads[priority] = numwalllines;
+    else
+        walllines[walltails[priority]].next = numwalllines;
+
+    walltails[priority] = numwalllines++;
 }
 
 static void AM_DrawWalls(void)
@@ -2547,7 +2520,7 @@ static void AM_DrawWalls(void)
                 mpoint_t                a = { line->v1->x >> FRACTOMAPBITS, line->v1->y >> FRACTOMAPBITS };
                 mpoint_t                b = { line->v2->x >> FRACTOMAPBITS, line->v2->y >> FRACTOMAPBITS };
                 const unsigned short    special = line->special;
-                byte                    *doorcolor;
+                byte                    doorcolor;
                 const sector_t          *front = line->frontsector;
                 const sector_t          *back = line->backsector;
 
@@ -2565,18 +2538,18 @@ static void AM_DrawWalls(void)
 
                 if (AM_OPTION_COLOR(am_secretcolor) != am_secretcolor_none
                     && (front->secretdiscovered || (back && back->secretdiscovered)))
-                    AM_DrawFline(a.x, a.y, b.x, b.y, secretcolor, (!back ? putbigwalldot : putbigdot));
-                else if (special && (doorcolor = AM_DoorColor(special)) != cdwallcolor)
-                    AM_DrawFline(a.x, a.y, b.x, b.y, doorcolor, putbigdot);
+                    AM_QueueWallLine(a, b, secretcolor, (!back ? putbigwalldot : putbigdot), SECRETPRIORITY);
+                else if (special && AM_DoorColor(special, &doorcolor))
+                    AM_QueueWallLine(a, b, doorcolor, putbigdot, DOORPRIORITY);
                 else if (!back || (flags & ML_SECRET))
-                    AM_DrawFline(a.x, a.y, b.x, b.y, wallcolor, putbigwalldot);
+                    AM_QueueWallLine(a, b, wallcolor, putbigwalldot, WALLPRIORITY);
                 else if (isteleportline[special] && back->ceilingheight != back->floorheight
                     && ((flags & ML_TELEPORTTRIGGERED) || isteleport[back->floorpic]) && !(flags & ML_SECRET))
-                    AM_DrawFline(a.x, a.y, b.x, b.y, teleportercolor, putbigdot);
+                    AM_QueueWallLine(a, b, teleportercolor, putbigdot, TELEPORTERPRIORITY);
                 else if (back->floorheight != front->floorheight)
-                    AM_DrawFline(a.x, a.y, b.x, b.y, fdwallcolor, putbigdot);
+                    AM_QueueWallLine(a, b, fdwallcolor, putbigdot, FDWALLPRIORITY);
                 else if (back->ceilingheight != front->ceilingheight)
-                    AM_DrawFline(a.x, a.y, b.x, b.y, cdwallcolor, putbigdot);
+                    AM_QueueWallLine(a, b, cdwallcolor, putbigdot, CDWALLPRIORITY);
             }
         }
     }
@@ -2602,7 +2575,7 @@ static void AM_DrawWalls_AllMap(void)
                 mpoint_t                a = { line->v1->x >> FRACTOMAPBITS, line->v1->y >> FRACTOMAPBITS };
                 mpoint_t                b = { line->v2->x >> FRACTOMAPBITS, line->v2->y >> FRACTOMAPBITS };
                 const unsigned short    special = line->special;
-                byte                    *doorcolor;
+                byte                    doorcolor;
 
                 if (am_rotatemode)
                 {
@@ -2616,31 +2589,29 @@ static void AM_DrawWalls_AllMap(void)
                     AM_CorrectAspectRatio(&b);
                 }
 
-                if (special && (doorcolor = AM_DoorColor(special)) != cdwallcolor)
-                {
-                    AM_DrawFline(a.x, a.y, b.x, b.y, doorcolor, putbigdot);
-                }
+                if (special && AM_DoorColor(special, &doorcolor))
+                    AM_QueueWallLine(a, b, doorcolor, putbigdot, DOORPRIORITY);
                 else
                 {
                     const sector_t  *back = line->backsector;
 
                     if (!back || (flags & ML_SECRET))
-                        AM_DrawFline(a.x, a.y, b.x, b.y,
-                            ((flags & ML_MAPPED) ? wallcolor : allmapwallcolor), putbigwalldot);
+                        AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? wallcolor : allmapwallcolor),
+                            putbigwalldot, ((flags & ML_MAPPED) ? WALLPRIORITY : ALLMAPWALLPRIORITY));
                     else if (isteleportline[special]
                         && ((flags & ML_TELEPORTTRIGGERED) || isteleport[back->floorpic]))
-                        AM_DrawFline(a.x, a.y, b.x, b.y,
-                            ((flags & ML_MAPPED) ? teleportercolor : allmapfdwallcolor), putbigdot);
+                        AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? teleportercolor : allmapfdwallcolor),
+                            putbigdot, ((flags & ML_MAPPED) ? TELEPORTERPRIORITY : ALLMAPFDWALLPRIORITY));
                     else
                     {
                         const sector_t  *front = line->frontsector;
 
                         if (back->floorheight != front->floorheight)
-                            AM_DrawFline(a.x, a.y, b.x, b.y,
-                                ((flags & ML_MAPPED) ? fdwallcolor : allmapfdwallcolor), putbigdot);
+                            AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? fdwallcolor : allmapfdwallcolor),
+                                putbigdot, ((flags & ML_MAPPED) ? FDWALLPRIORITY : ALLMAPFDWALLPRIORITY));
                         else if (back->ceilingheight != front->ceilingheight)
-                            AM_DrawFline(a.x, a.y, b.x, b.y,
-                                ((flags & ML_MAPPED) ? cdwallcolor : allmapcdwallcolor), putbigdot);
+                            AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? cdwallcolor : allmapcdwallcolor),
+                                putbigdot, ((flags & ML_MAPPED) ? CDWALLPRIORITY : ALLMAPCDWALLPRIORITY));
                     }
                 }
             }
@@ -2650,8 +2621,8 @@ static void AM_DrawWalls_AllMap(void)
 
 static void AM_DrawWalls_Cheating(void)
 {
-    byte    *secretcolor2 = (AM_OPTION_COLOR(am_secretcolor) != am_secretcolor_none
-                && iddttics % 20 < 9 ? secretcolor : NULL);
+    const bool  secretcolor2 = (AM_OPTION_COLOR(am_secretcolor) != am_secretcolor_none
+                    && iddttics % 20 < 9);
 
     for (int i = 0; i < numlines; i++)
     {
@@ -2667,7 +2638,7 @@ static void AM_DrawWalls_Cheating(void)
             mpoint_t                a = { line->v1->x >> FRACTOMAPBITS, line->v1->y >> FRACTOMAPBITS };
             mpoint_t                b = { line->v2->x >> FRACTOMAPBITS, line->v2->y >> FRACTOMAPBITS };
             const unsigned short    special = line->special;
-            byte                    *doorcolor;
+            byte                    doorcolor;
             const sector_t          *front = line->frontsector;
             const sector_t          *back = line->backsector;
             const unsigned short    flags = line->flags;
@@ -2686,27 +2657,57 @@ static void AM_DrawWalls_Cheating(void)
 
             if ((front->secretdiscovered || (back && back->secretdiscovered))
                 && AM_OPTION_COLOR(am_secretcolor) != am_secretcolor_none)
-                AM_DrawFline(a.x, a.y, b.x, b.y, secretcolor, (!back ? putbigwalldot : putbigdot));
+                AM_QueueWallLine(a, b, secretcolor, (!back ? putbigwalldot : putbigdot), SECRETPRIORITY);
             else if (!front->secretdiscovered && (!back || !back->secretdiscovered)
                 && (front->special == Secret || (front->special & SECRET_MASK)
                 || (back && (back->special == Secret || (back->special & SECRET_MASK)))) && secretcolor2)
-                AM_DrawFline(a.x, a.y, b.x, b.y, secretcolor2,
+                AM_QueueWallLine(a, b, secretcolor,
                     (!back || (flags & ML_SECRET) || front->floorheight == front->ceilingheight ?
-                    putbigwalldot : putbigdot));
-            else if (special && (doorcolor = AM_DoorColor(special)) != cdwallcolor)
-                AM_DrawFline(a.x, a.y, b.x, b.y, doorcolor, putbigdot);
+                    putbigwalldot : putbigdot), SECRETPRIORITY);
+            else if (special && AM_DoorColor(special, &doorcolor))
+                AM_QueueWallLine(a, b, doorcolor, putbigdot, DOORPRIORITY);
             else if (!back || (flags & ML_SECRET))
-                AM_DrawFline(a.x, a.y, b.x, b.y, wallcolor, putbigwalldot);
+                AM_QueueWallLine(a, b, wallcolor, putbigwalldot, WALLPRIORITY);
             else if (isteleportline[special] || isteleport[back->floorpic])
-                AM_DrawFline(a.x, a.y, b.x, b.y, teleportercolor, putbigdot);
+                AM_QueueWallLine(a, b, teleportercolor, putbigdot, TELEPORTERPRIORITY);
             else if (back->floorheight != front->floorheight)
-                AM_DrawFline(a.x, a.y, b.x, b.y, fdwallcolor, putbigdot);
+                AM_QueueWallLine(a, b, fdwallcolor, putbigdot, FDWALLPRIORITY);
             else if (back->ceilingheight != front->ceilingheight)
-                AM_DrawFline(a.x, a.y, b.x, b.y, cdwallcolor, putbigdot);
+                AM_QueueWallLine(a, b, cdwallcolor, putbigdot, CDWALLPRIORITY);
             else
-                AM_DrawFline(a.x, a.y, b.x, b.y, tswallcolor, putbigdot);
+                AM_QueueWallLine(a, b, tswallcolor, putbigdot, TSWALLPRIORITY);
         }
     }
+}
+
+static void AM_DrawWallLayers(void)
+{
+    if (numlines > maxwalllines)
+    {
+        walllines = I_Realloc(walllines, (size_t)numlines * sizeof(*walllines));
+        maxwalllines = numlines;
+    }
+
+    for (int layer = 0; layer <= SECRETPRIORITY; layer++)
+        wallheads[layer] = -1;
+
+    numwalllines = 0;
+
+    if (viewplayer->cheats & (CF_ALLMAP | CF_ALLMAP_THINGS))
+        AM_DrawWalls_Cheating();
+    else if (viewplayer->powers[pw_allmap])
+        AM_DrawWalls_AllMap();
+    else
+        AM_DrawWalls();
+
+    for (int layer = 0; layer <= SECRETPRIORITY; layer++)
+        for (int i = wallheads[layer]; i >= 0; i = walllines[i].next)
+        {
+            const am_wallline_t  *wall = &walllines[i];
+
+            AM_DrawFline(wall->a.x, wall->a.y, wall->b.x, wall->b.y,
+                &wall->color, wall->putdot);
+        }
 }
 
 static void AM_DrawPlayerArrow(const mline_t *lineguy, const int lineguylines, const angle_t angle,
@@ -2824,12 +2825,12 @@ static void AM_DrawPlayer(void)
                 &PUTTRANSLUCENTDOT);
         else
             AM_DrawPlayerArrow(cheatplayerarrow, CHEATPLAYERARROWLINES, angle, point.x, point.y,
-                putbigdot2);
+                putbigdot);
     }
     else if (invisibility && (invisibility > STARTFLASHING || (invisibility & FLASHONTIC)))
         AM_DrawPlayerArrow(playerarrow, PLAYERARROWLINES, angle, point.x, point.y, &PUTTRANSLUCENTDOT);
     else
-        AM_DrawPlayerArrow(playerarrow, PLAYERARROWLINES, angle, point.x, point.y, putbigdot2);
+        AM_DrawPlayerArrow(playerarrow, PLAYERARROWLINES, angle, point.x, point.y, putbigdot);
 }
 
 #define THINGTRIANGLELINES  3
@@ -2890,7 +2891,7 @@ static void AM_DrawThings(void)
                     AM_DrawThingTriangle(thingtriangle, THINGTRIANGLELINES, width,
                         (angle - angleoffset) >> ANGLETOFINESHIFT, point.x, point.y,
                         ((flags & MF_CORPSE) ? corpsecolor : mobjinfo[thing->type].automapcolor),
-                        ((flags & MF_FUZZ) ? PUTTRANSLUCENTDOT : putbigdot2));
+                        ((flags & MF_FUZZ) ? PUTTRANSLUCENTDOT : putbigdot));
             }
 }
 
@@ -2914,7 +2915,7 @@ static void AM_DrawBloodSplats(void)
                 && (fy = CYMTOF(point.y)) >= -BLOODSPLATWIDTH && fy <= MAPHEIGHT + BLOODSPLATWIDTH)
                 AM_DrawThingTriangle(thingtriangle, THINGTRIANGLELINES, BLOODSPLATWIDTH,
                     (splat->angle - angleoffset) >> ANGLETOFINESHIFT, point.x, point.y,
-                    bloodsplatcolor, putbigdot2);
+                    bloodsplatcolor, putbigdot);
         }
 }
 
@@ -3253,9 +3254,9 @@ const int lengths[] =
 static void AM_DrawPathLine(const mpoint_t start, const mpoint_t end, const bool joinstart, const bool joinend)
 {
     if (am_antialiasing)
-        AM_DrawWuLine(start.x, start.y, end.x, end.y, &pathcolor, false, false, joinstart, joinend);
+        AM_DrawWuLine(start.x, start.y, end.x, end.y, &pathcolor, false, joinstart, joinend);
     else
-        AM_DrawFline(start.x, start.y, end.x, end.y, &pathcolor, putbigdot2);
+        AM_DrawFline(start.x, start.y, end.x, end.y, &pathcolor, putbigdot);
 }
 
 static void AM_DrawPath(void)
@@ -3573,30 +3574,17 @@ static void AM_DrawMap(void)
     if (am_grid)
         AM_DrawGrid();
 
+    if ((viewplayer->cheats & CF_ALLMAP_THINGS)
+        && am_bloodsplatcolor != am_backcolor && r_blood != r_blood_none && r_bloodsplats_max)
+        AM_DrawBloodSplats();
+
+    AM_DrawWallLayers();
+
+    if (am_path && numbreadcrumbs > 0)
+        AM_DrawPath();
+
     if (viewplayer->cheats & CF_ALLMAP_THINGS)
-    {
-        if (am_bloodsplatcolor != am_backcolor && r_blood != r_blood_none && r_bloodsplats_max)
-            AM_DrawBloodSplats();
-
-        AM_DrawWalls_Cheating();
-
-        if (am_path && numbreadcrumbs > 0)
-            AM_DrawPath();
-
         AM_DrawThings();
-    }
-    else
-    {
-        if (viewplayer->cheats & CF_ALLMAP)
-            AM_DrawWalls_Cheating();
-        else if (viewplayer->powers[pw_allmap])
-            AM_DrawWalls_AllMap();
-        else
-            AM_DrawWalls();
-
-        if (am_path && numbreadcrumbs > 0)
-            AM_DrawPath();
-    }
 }
 
 void AM_Drawer(void)
@@ -3719,7 +3707,6 @@ void AM_DrawMinimap(void)
         am_frame_t  frame;
         void        (*walldot)(int, int, const byte *);
         void        (*dot)(int, int, const byte *);
-        void        (*dot2)(int, int, const byte *);
     } saved = {
         MAPWIDTH, MAPHEIGHT,
         MAPAREA, MAPBOTTOM,
@@ -3730,8 +3717,7 @@ void AM_DrawMinimap(void)
         scale_ftom,
         am_frame,
         putbigwalldot,
-        putbigdot,
-        putbigdot2
+        putbigdot
     };
 
     if (!AM_MinimapVisible())
@@ -3800,5 +3786,4 @@ void AM_DrawMinimap(void)
     am_frame = saved.frame;
     putbigwalldot = saved.walldot;
     putbigdot = saved.dot;
-    putbigdot2 = saved.dot2;
 }
