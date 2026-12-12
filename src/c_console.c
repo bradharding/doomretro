@@ -3040,14 +3040,20 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
 
         for (int col = left; col <= right; col++)
         {
-            screens[0][top * SCREENWIDTH + col] = black10[screens[0][top * SCREENWIDTH + col]];
-            screens[0][bottom * SCREENWIDTH + col] = black10[screens[0][bottom * SCREENWIDTH + col]];
+            byte    *dot = &screens[0][top * SCREENWIDTH + col];
+
+            *dot = black25[*dot];
+            dot = &screens[0][bottom * SCREENWIDTH + col];
+            *dot = black25[*dot];
         }
 
         for (int row = top + 1; row < bottom; row++)
         {
-            screens[0][row * SCREENWIDTH + left] = black10[screens[0][row * SCREENWIDTH + left]];
-            screens[0][row * SCREENWIDTH + right] = black10[screens[0][row * SCREENWIDTH + right]];
+            byte    *dot = &screens[0][row * SCREENWIDTH + left];
+
+            *dot = black25[*dot];
+            dot = &screens[0][row * SCREENWIDTH + right];
+            *dot = black25[*dot];
         }
     }
 }
