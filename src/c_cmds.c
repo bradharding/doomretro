@@ -4630,9 +4630,11 @@ static void killfunc2(char *cmd, char *parms)
     }
     else
     {
-        char    buffer[1024];
-        char    *killed = (M_StringCompare(cmd, "explode") ? "exploded" :
-                    (M_StringCompare(cmd, "remove") ? "removed" : "killed"));
+        const bool  checkkillmilestone = (gamestate == GS_LEVEL && M_StringCompare(cmd, "kill")
+                            && viewplayer->killcount < totalkills);
+        char        buffer[1024];
+        char        *killed = (M_StringCompare(cmd, "explode") ? "exploded" :
+                        (M_StringCompare(cmd, "remove") ? "removed" : "killed"));
 
         if (M_StringCompare(parm, "player")
             || M_StringCompare(parm, "me")
@@ -5151,6 +5153,9 @@ static void killfunc2(char *cmd, char *parms)
                 }
             }
         }
+
+        if (checkkillmilestone && totalkills && viewplayer->killcount >= totalkills)
+            allmonsterskilled = true;
 
         free(parm);
     }

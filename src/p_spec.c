@@ -125,6 +125,10 @@ bool            *isteleport;
 
 bool            zerotag_manual;
 
+bool            allmonsterskilled;
+static bool     allitemsfound;
+static bool     allsecretsfound;
+
 // killough 03/07/98: Initialize generalized scrolling
 static void P_SpawnScrollers(void);
 static void P_SpawnFriction(void);  // phares 03/16/98
@@ -2551,10 +2555,6 @@ static void P_SecretFound(void)
         S_StartSound(NULL, sfx_secret);
     }
 }
-
-static bool allmonsterskilled;
-static bool allitemsfound;
-static bool allsecretsfound;
 
 void P_InitMilestones(void)
 {

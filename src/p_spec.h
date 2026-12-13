@@ -60,6 +60,8 @@ extern bool             *isteleport;
 
 extern bool             zerotag_manual;
 
+extern bool             allmonsterskilled;
+
 // at game start
 void P_InitPicAnims(void);
 
