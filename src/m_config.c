@@ -82,6 +82,7 @@ bool        am_mousepanning = am_mousepanning_default;
 bool        am_path = am_path_default;
 int         am_pathcolor = am_pathcolor_default;
 int         am_pathlength = am_pathlength_default;
+int         am_playerarrow = am_playerarrow_default;
 int         am_playercolor = am_playercolor_default;
 bool        am_playerstats = am_playerstats_default;
 int         am_playerstatscolor = am_playerstatscolor_default;
@@ -373,6 +374,7 @@ static default_t cvars[] =
     CVAR_BOOL         (am_path,                          am_path,                               am_path,                               BOOLVALUEALIAS         ),
     CVAR_INT          (am_pathcolor,                     am_pathcolour,                         am_pathcolor,                          0                      ),
     CVAR_INT          (am_pathlength,                    am_pathlength,                         am_pathlength,                         PATHLENGTHVALUEALIAS   ),
+    CVAR_INT          (am_playerarrow,                   am_playerarrow,                        am_playerarrow,                        PLAYERARROWVALUEALIAS  ),
     CVAR_INT          (am_playercolor,                   am_playercolour,                       am_playercolor,                        0                      ),
     CVAR_BOOL         (am_playerstats,                   am_playerstats,                        am_playerstats,                        BOOLVALUEALIAS         ),
     CVAR_INT          (am_playerstatscolor,              am_playerstatscolour,                  am_playerstatscolor,                   0                      ),
@@ -713,6 +715,8 @@ valuealias_t valuealiases[] =
     { "medium",            am_pathlength_medium,                      PATHLENGTHVALUEALIAS    },
     { "long",              am_pathlength_long,                        PATHLENGTHVALUEALIAS    },
     { "endless",           am_pathlength_endless,                     PATHLENGTHVALUEALIAS    },
+    { "vanilla",           am_playerarrow_vanilla,                    PLAYERARROWVALUEALIAS   },
+    { "modern",            am_playerarrow_modern,                     PLAYERARROWVALUEALIAS   },
     { "auto",              vid_aspectratio_auto,                      RATIOVALUEALIAS         },
     { "16:9",              vid_aspectratio_16_9,                      RATIOVALUEALIAS         },
     { "16:10",             vid_aspectratio_16_10,                     RATIOVALUEALIAS         },

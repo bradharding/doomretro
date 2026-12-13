@@ -138,7 +138,12 @@ static int              walltails[SECRETPRIORITY + 1];
 #define M_ZOOMOUT               (fixed_t)((uint64_t)FRACUNIT / (1.0 + F_PANINC / 100.0))
 
 #define PLAYERRADIUS            (16 * (1 << MAPBITS))
-#define ARROWPATHANCHOR         -57275
+#define MODERNARROWPATHANCHOR   -29491
+#define VANILLAARROWPATHANCHOR  -57275
+
+#define MODERNPLAYERARROWLINES  4
+#define VANILLAPLAYERARROWLINES 8
+#define CHEATPLAYERARROWLINES   19
 
 #define BLOODSPLATWIDTH         (((12 << FRACBITS) >> FRACTOMAPBITS) / 4)
 
@@ -2712,21 +2717,17 @@ static void AM_DrawWallLayers(void)
 }
 
 static void AM_DrawPlayerArrow(const mline_t *lineguy, const int lineguylines, const angle_t angle,
-    const fixed_t x, const fixed_t y, void (*putdot)(int, int, const byte *))
+    const fixed_t x, const fixed_t y, const int pathanchor, void (*putdot)(int, int, const byte *))
 {
+    const int   offset = (am_path ? pathanchor : 0);
+
     for (int i = 0; i < lineguylines; i++)
     {
         const mline_t   line = lineguy[i];
-        int             x1 = line.a.x;
+        int             x1 = line.a.x - offset;
         int             y1 = line.a.y;
-        int             x2 = line.b.x;
+        int             x2 = line.b.x - offset;
         int             y2 = line.b.y;
-
-        if (am_path)
-        {
-            x1 -= ARROWPATHANCHOR;
-            x2 -= ARROWPATHANCHOR;
-        }
 
         AM_Rotate(&x1, &y1, angle);
         AM_Rotate(&x2, &y2, angle);
@@ -2766,50 +2767,58 @@ static void AM_DrawThingTriangle(const mline_t *lineguy, const int lineguylines,
     }
 }
 
-#define PLAYERARROWLINES        8
-#define CHEATPLAYERARROWLINES  19
-
 static void AM_DrawPlayer(void)
 {
-    const mline_t playerarrow[PLAYERARROWLINES] =
+    static const mline_t modernplayerarrow[MODERNPLAYERARROWLINES] =
     {
-        { { -57275,      0 }, { -39652,      0 } }, //  -
-        { { -39652,      0 }, {  74898,      0 } }, //  -------
-        { {  74898,      0 }, {  39652,  17623 } }, //  ------>
-        { {  74898,      0 }, {  39652, -17623 } },
-        { { -57275,      0 }, { -74898,  17623 } }, // >------>
-        { { -57275,      0 }, { -74898, -17623 } },
-        { { -39652,      0 }, { -57275,  17623 } }, // >>----->
-        { { -39652,      0 }, { -57275, -17623 } }
+        { {  84260,                      0 }, { -73728,                  62447 } },
+        { { -73728,                  62447 }, { MODERNARROWPATHANCHOR,       0 } },
+        { { MODERNARROWPATHANCHOR,       0 }, { -73728,                 -62447 } },
+        { { -73728,                 -62447 }, {  84260,                      0 } }
     };
 
-    const mline_t cheatplayerarrow[CHEATPLAYERARROWLINES] =
+    static const mline_t vanillaplayerarrow[VANILLAPLAYERARROWLINES] =
     {
-        { { -57275,      0 }, { -39652,      0 } }, //  -
-        { { -39652,      0 }, { -30840,      0 } }, //  --
-        { { -30840,      0 }, {  -7343,      0 } }, //  ---
-        { {  -7343,      0 }, {  74898,      0 } }, //  -------
-        { {  74898,      0 }, {  39652,  11748 } }, //  ------>
-        { {  74898,      0 }, {  39652, -11748 } },
-        { { -57275,      0 }, { -74898,  11748 } }, // >------>
-        { { -57275,      0 }, { -74898, -11748 } },
-        { { -39652,      0 }, { -57275,  11748 } }, // >>----->
-        { { -39652,      0 }, { -57275, -11748 } },
-        { { -30840,      0 }, { -30840, -11748 } }, // >>-d--->
-        { { -30840, -11748 }, { -19091, -11748 } },
-        { { -19091, -11748 }, { -19091,  17623 } },
-        { {  -7343,      0 }, {  -7343, -11748 } }, // >>-dd-->
-        { {  -7343, -11748 }, {   4405, -11748 } },
-        { {   4405, -11748 }, {   4405,  17623 } },
-        { {  16154,  17623 }, {  16154, -10070 } }, // >>-ddt->
-        { {  16154, -10070 }, {  18357, -12273 } },
-        { {  18357, -12273 }, {  23203, -10070 } }
+        { { VANILLAARROWPATHANCHOR,      0 }, { -39652,                      0 } }, //  -
+        { { -39652,                      0 }, {  74898,                      0 } }, //  -------
+        { {  74898,                      0 }, {  39652,                  17623 } }, //  ------>
+        { {  74898,                      0 }, {  39652,                 -17623 } },
+        { { VANILLAARROWPATHANCHOR,      0 }, { -74898,                  17623 } }, // >------>
+        { { VANILLAARROWPATHANCHOR,      0 }, { -74898,                 -17623 } },
+        { { -39652,                      0 }, { VANILLAARROWPATHANCHOR,  17623 } }, // >>----->
+        { { -39652,                      0 }, { VANILLAARROWPATHANCHOR, -17623 } }
+    };
+
+    static const mline_t cheatplayerarrow[CHEATPLAYERARROWLINES] =
+    {
+        { { VANILLAARROWPATHANCHOR,      0 }, { -39652,                      0 } }, //  -
+        { { -39652,                      0 }, { -30840,                      0 } }, //  --
+        { { -30840,                      0 }, {  -7343,                      0 } }, //  ---
+        { {  -7343,                      0 }, {  74898,                      0 } }, //  -------
+        { {  74898,                      0 }, {  39652,                  11748 } }, //  ------>
+        { {  74898,                      0 }, {  39652,                 -11748 } },
+        { { VANILLAARROWPATHANCHOR,      0 }, { -74898,                  11748 } }, // >------>
+        { { VANILLAARROWPATHANCHOR,      0 }, { -74898,                 -11748 } },
+        { { -39652,                      0 }, { VANILLAARROWPATHANCHOR,  11748 } }, // >>----->
+        { { -39652,                      0 }, { VANILLAARROWPATHANCHOR, -11748 } },
+        { { -30840,                      0 }, { -30840,                 -11748 } }, // >>-d--->
+        { { -30840,                 -11748 }, { -19091,                 -11748 } },
+        { { -19091,                 -11748 }, { -19091,                  17623 } },
+        { {  -7343,                      0 }, {  -7343,                 -11748 } }, // >>-dd-->
+        { {  -7343,                 -11748 }, {   4405,                 -11748 } },
+        { {   4405,                 -11748 }, {   4405,                  17623 } },
+        { {  16154,                  17623 }, {  16154,                 -10070 } }, // >>-ddt->
+        { {  16154,                 -10070 }, {  18357,                 -12273 } },
+        { {  18357,                 -12273 }, {  23203,                 -10070 } }
     };
 
     const mobj_t    *mo = viewplayer->mo;
     const int       invisibility = viewplayer->powers[pw_invisibility];
     mpoint_t        point = { mo->x >> FRACTOMAPBITS, mo->y >> FRACTOMAPBITS };
     angle_t         angle = ANG90 >> ANGLETOFINESHIFT;
+
+    void (*putdot)(int, int, const byte *) = (invisibility
+        && (invisibility > STARTFLASHING || (invisibility & FLASHONTIC)) ? &PUTTRANSLUCENTDOT : putbigdot);
 
     if (am_rotatemode)
         AM_RotatePoint(&point);
@@ -2819,19 +2828,18 @@ static void AM_DrawPlayer(void)
     if (am_correctaspectratio)
         AM_CorrectAspectRatio(&point);
 
-    if (viewplayer->cheats & (CF_ALLMAP | CF_ALLMAP_THINGS))
+    if (am_playerarrow == am_playerarrow_vanilla)
     {
-        if (invisibility && (invisibility > STARTFLASHING || (invisibility & FLASHONTIC)))
+        if (viewplayer->cheats & (CF_ALLMAP | CF_ALLMAP_THINGS))
             AM_DrawPlayerArrow(cheatplayerarrow, CHEATPLAYERARROWLINES, angle, point.x, point.y,
-                &PUTTRANSLUCENTDOT);
+                VANILLAARROWPATHANCHOR, putdot);
         else
-            AM_DrawPlayerArrow(cheatplayerarrow, CHEATPLAYERARROWLINES, angle, point.x, point.y,
-                putbigdot);
+            AM_DrawPlayerArrow(vanillaplayerarrow, VANILLAPLAYERARROWLINES, angle, point.x, point.y,
+                VANILLAARROWPATHANCHOR, putdot);
     }
-    else if (invisibility && (invisibility > STARTFLASHING || (invisibility & FLASHONTIC)))
-        AM_DrawPlayerArrow(playerarrow, PLAYERARROWLINES, angle, point.x, point.y, &PUTTRANSLUCENTDOT);
     else
-        AM_DrawPlayerArrow(playerarrow, PLAYERARROWLINES, angle, point.x, point.y, putbigdot);
+        AM_DrawPlayerArrow(modernplayerarrow, MODERNPLAYERARROWLINES, angle, point.x, point.y,
+            MODERNARROWPATHANCHOR, putdot);
 }
 
 #define THINGTRIANGLELINES  3

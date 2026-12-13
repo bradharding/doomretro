@@ -69,6 +69,7 @@ extern bool     am_mousepanning;
 extern bool     am_path;
 extern int      am_pathcolor;
 extern int      am_pathlength;
+extern int      am_playerarrow;
 extern int      am_playercolor;
 extern bool     am_playerstats;
 extern int      am_playerstatscolor;
@@ -324,6 +325,12 @@ enum
 
 enum
 {
+    am_playerarrow_vanilla,
+    am_playerarrow_modern
+};
+
+enum
+{
     con_warninglevel_low,
     con_warninglevel_medium,
     con_warninglevel_high
@@ -540,6 +547,10 @@ enum
 #define am_pathlength_min                       am_pathlength_short
 #define am_pathlength_default                   am_pathlength_medium
 #define am_pathlength_max                       am_pathlength_endless
+
+#define am_playerarrow_min                      am_playerarrow_vanilla
+#define am_playerarrow_default                  am_playerarrow_modern
+#define am_playerarrow_max                      am_playerarrow_modern
 
 #define am_playercolor_min                      0
 #define am_playercolor_default                  4
@@ -1397,6 +1408,7 @@ typedef enum
     HUDSTYLEVALUEALIAS,
     INVULNVALUEALIAS,
     PATHLENGTHVALUEALIAS,
+    PLAYERARROWVALUEALIAS,
     RATIOVALUEALIAS,
     SECRETCOLORVALUEALIAS,
     SKYPROJECTIONVALUEALIAS,

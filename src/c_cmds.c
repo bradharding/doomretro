@@ -781,6 +781,8 @@ consolecmd_t consolecmds[] =
     INTCVAR(am_pathlength, "", "", intfunc1, colorfunc2, 0, PATHLENGTHVALUEALIAS,
         "The length of your path in the automap (" BOLD("short") ", " BOLD("medium") ", "
         BOLD("long") " or " BOLD("endless") ")."),
+    INTCVAR(am_playerarrow, "", "", intfunc1, intfunc2, 0, PLAYERARROWVALUEALIAS,
+        "The style of your arrow in the automap (" BOLD("vanilla") " or " BOLD("modern") ")."),
     COLORCVAR(am_playercolor, am_playercolour,
         "The color of your arrow in the automap (" BOLD("0") " to " BOLD("255") ")."),
     BOOLCVAR(am_playerstats, "", "", boolfunc1, boolfunc2, 0,
