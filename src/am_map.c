@@ -2100,7 +2100,7 @@ static inline byte *AM_AntialiasingTable(const int coverage)
 }
 
 static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *color,
-    const int coverage, const bool thick)
+    const int coverage, const bool thick, const bool translucent)
 {
     const int   pixelsize = (r_detail == r_detail_low ? 2 : 1);
     const int   dotsize = pixelsize * (thick ? 2 : 1);
@@ -2131,10 +2131,12 @@ static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *co
                     continue;
                 }
 
+                const byte  foreground = (translucent ? tinttab50[(*dot << 8) + *color] : *color);
+
                 if ((table = AM_AntialiasingTable(coverage)))
-                    *dot = table[(*dot << 8) + *color];
+                    *dot = table[(*dot << 8) + foreground];
                 else
-                    *dot = *color;
+                    *dot = foreground;
             }
         }
 }
@@ -2145,7 +2147,7 @@ static inline int AM_WuCoverage(const fixed_t intensity)
 }
 
 static void AM_DrawWuEndpoint(const int x, const fixed_t y, const fixed_t xgap, const bool steep,
-    const byte *color, const bool thick)
+    const byte *color, const bool thick, const bool translucent)
 {
     const int       ypxl = (y >> FRACBITS);
     const fixed_t   fpart = (y & FRACMASK);
@@ -2153,18 +2155,18 @@ static void AM_DrawWuEndpoint(const int x, const fixed_t y, const fixed_t xgap, 
 
     if (steep)
     {
-        AM_PutAntialiasedDot(ypxl, x, color, AM_WuCoverage(FixedMul(rfpart, xgap)), thick);
-        AM_PutAntialiasedDot(ypxl + 1, x, color, AM_WuCoverage(FixedMul(fpart, xgap)), thick);
+        AM_PutAntialiasedDot(ypxl, x, color, AM_WuCoverage(FixedMul(rfpart, xgap)), thick, translucent);
+        AM_PutAntialiasedDot(ypxl + 1, x, color, AM_WuCoverage(FixedMul(fpart, xgap)), thick, translucent);
     }
     else
     {
-        AM_PutAntialiasedDot(x, ypxl, color, AM_WuCoverage(FixedMul(rfpart, xgap)), thick);
-        AM_PutAntialiasedDot(x, ypxl + 1, color, AM_WuCoverage(FixedMul(fpart, xgap)), thick);
+        AM_PutAntialiasedDot(x, ypxl, color, AM_WuCoverage(FixedMul(rfpart, xgap)), thick, translucent);
+        AM_PutAntialiasedDot(x, ypxl + 1, color, AM_WuCoverage(FixedMul(fpart, xgap)), thick, translucent);
     }
 }
 
 static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const byte *color,
-    const bool thick, const bool joinstart, const bool joinend)
+    const bool thick, const bool joinstart, const bool joinend, const bool translucent)
 {
     if (AM_ClipMlineFrac(&x0, &y0, &x1, &y1))
     {
@@ -2192,7 +2194,7 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
         if (x0 == x1 && y0 == y1)
         {
             if (!joinstart)
-                AM_PutAntialiasedDot(x0 >> FRACBITS, y0 >> FRACBITS, color, 100, thick);
+                AM_PutAntialiasedDot(x0 >> FRACBITS, y0 >> FRACBITS, color, 100, thick, translucent);
 
             return;
         }
@@ -2228,10 +2230,10 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
         xpxl2 = (xend >> FRACBITS);
 
         AM_DrawWuEndpoint(xpxl1, yend1, (fullstart ? FRACUNIT :
-            FRACUNIT - ((x0 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick);
+            FRACUNIT - ((x0 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, translucent);
 
         AM_DrawWuEndpoint(xpxl2, yend2, (fullend ? FRACUNIT :
-            ((x1 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick);
+            ((x1 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, translucent);
 
         if (steep)
         {
@@ -2242,8 +2244,8 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
                 fpart = (intery & FRACMASK);
                 rfpart = FRACUNIT - fpart;
 
-                AM_PutAntialiasedDot(y, x, color, AM_WuCoverage(rfpart), thick);
-                AM_PutAntialiasedDot(y + 1, x, color, AM_WuCoverage(fpart), thick);
+                AM_PutAntialiasedDot(y, x, color, AM_WuCoverage(rfpart), thick, translucent);
+                AM_PutAntialiasedDot(y + 1, x, color, AM_WuCoverage(fpart), thick, translucent);
                 intery += gradient;
             }
         }
@@ -2256,8 +2258,8 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
                 fpart = (intery & FRACMASK);
                 rfpart = FRACUNIT - fpart;
 
-                AM_PutAntialiasedDot(x, y, color, AM_WuCoverage(rfpart), thick);
-                AM_PutAntialiasedDot(x, y + 1, color, AM_WuCoverage(fpart), thick);
+                AM_PutAntialiasedDot(x, y, color, AM_WuCoverage(rfpart), thick, translucent);
+                AM_PutAntialiasedDot(x, y + 1, color, AM_WuCoverage(fpart), thick, translucent);
                 intery += gradient;
             }
         }
@@ -2298,9 +2300,8 @@ static void AM_DrawFline(int x0, int y0, int x1, int y1, const byte *color,
 {
     if (am_antialiasing)
     {
-        const bool  thick = (putdot == PUTBIGDOT || putdot == PUTLOWBIGDOT);
-
-        AM_DrawWuLine(x0, y0, x1, y1, color, thick, false, false);
+        AM_DrawWuLine(x0, y0, x1, y1, color, (putdot == PUTBIGDOT || putdot == PUTLOWBIGDOT),
+            false, false, (putdot == PUTTRANSLUCENTDOT));
         return;
     }
 
@@ -3263,7 +3264,7 @@ const int lengths[] =
 static void AM_DrawPathLine(const mpoint_t start, const mpoint_t end, const bool joinstart, const bool joinend)
 {
     if (am_antialiasing)
-        AM_DrawWuLine(start.x, start.y, end.x, end.y, &pathcolor, false, joinstart, joinend);
+        AM_DrawWuLine(start.x, start.y, end.x, end.y, &pathcolor, false, joinstart, joinend, false);
     else
         AM_DrawFline(start.x, start.y, end.x, end.y, &pathcolor, putbigdot);
 }
