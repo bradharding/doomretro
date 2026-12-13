@@ -401,6 +401,10 @@ extern char         *s_NHUSTR_9;
 
 extern char         *s_HUSTR_SECRETFOUND;
 
+extern char         *s_HUSTR_MONSTERSKILLED;
+extern char         *s_HUSTR_ITEMSPICKEDUP;
+extern char         *s_HUSTR_SECRETSFOUND;
+
 extern char         *s_AMSTR_FOLLOWON;
 extern char         *s_AMSTR_FOLLOWOFF;
 extern char         *s_AMSTR_GRIDON;

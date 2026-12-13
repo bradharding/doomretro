@@ -1008,6 +1008,9 @@ consolecmd_t consolecmds[] =
         "Toggles spinning your view in the menu's background."),
     BOOLCVAR(messages, "", "", boolfunc1, boolfunc2, 0,
         "Toggles displaying player messages at the top of the screen."),
+    BOOLCVAR(milestones, "", "", boolfunc1, boolfunc2, 0,
+        "Toggles displaying messages when all monsters are killed, all items are picked up or all "
+        "secrets are found in the current map."),
     PERCENTCVAR(movebob, "", "", intfunc1, intfunc2,
         "The amount your view bobs as you move (" BOLD("0%") " to " BOLD("100%") ")."),
     CCMD(name, "", "", namefunc1, namefunc2, true, NAMEFORMAT,

@@ -3063,6 +3063,7 @@ void P_SetupLevel(int ep, int map)
     viewplayer->killcount = 0;
     viewplayer->secretcount = 0;
     viewplayer->itemcount = 0;
+    P_InitMilestones();
 
     idclev = false;
     idclevtics = 0;

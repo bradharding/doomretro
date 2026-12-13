@@ -253,6 +253,7 @@ void P_Ticker(void)
     P_UpdateSpecials();
     T_MAPMusic();
     P_RespawnSpecials();
+    P_CheckMilestones();
     P_MapEnd();
 
     maptime++;

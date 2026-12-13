@@ -2193,6 +2193,7 @@ void G_DoLoadGame(void)
     P_UnarchiveMap();
 
     P_RestoreTargets();
+    P_InitMilestones();
 
     if (viewplayer->mo)
         viewplayer->mo->oldangle = viewplayer->mo->angle;

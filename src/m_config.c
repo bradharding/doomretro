@@ -152,6 +152,7 @@ bool        menuhighlight = menuhighlight_default;
 bool        menushadow = menushadow_default;
 bool        menuspin = menuspin_default;
 bool        messages = messages_default;
+bool        milestones = milestones_default;
 int         movebob = movebob_default;
 bool        negativehealth = negativehealth_default;
 bool        obituaries = obituaries_default;
@@ -445,6 +446,7 @@ static default_t cvars[] =
     CVAR_BOOL         (menushadow,                       menushadow,                            menushadow,                            BOOLVALUEALIAS         ),
     CVAR_BOOL         (menuspin,                         menuspin,                              menuspin,                              BOOLVALUEALIAS         ),
     CVAR_BOOL         (messages,                         messages,                              messages,                              BOOLVALUEALIAS         ),
+    CVAR_BOOL         (milestones,                       milestones,                            milestones,                            BOOLVALUEALIAS         ),
     CVAR_INT_PERCENT  (movebob,                          movebob,                               movebob,                               0                      ),
     CVAR_BOOL         (negativehealth,                   negativehealth,                        negativehealth,                        BOOLVALUEALIAS         ),
     CVAR_BOOL         (obituaries,                       con_obituaries,                        obituaries,                            BOOLVALUEALIAS         ),

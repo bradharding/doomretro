@@ -2534,6 +2534,12 @@ static void P_SecretFound(void)
 {
     char    buffer[133] = "";
 
+    viewplayer->secretcount++;
+    stat_secretsfound = SafeAdd(stat_secretsfound, 1);
+
+    if (milestones && totalsecrets && viewplayer->secretcount == totalsecrets)
+        return;
+
     M_snprintf(buffer, sizeof(buffer), s_HUSTR_SECRETFOUND, C_GetPlayerName());
     C_PlayerMessage(buffer);
 
@@ -2544,9 +2550,51 @@ static void P_SecretFound(void)
         message_secret = true;
         S_StartSound(NULL, sfx_secret);
     }
+}
 
-    viewplayer->secretcount++;
-    stat_secretsfound = SafeAdd(stat_secretsfound, 1);
+static bool allmonsterskilled;
+static bool allitemsfound;
+static bool allsecretsfound;
+
+void P_InitMilestones(void)
+{
+    allmonsterskilled = (totalkills && viewplayer->killcount >= totalkills);
+    allitemsfound = (totalitems && viewplayer->itemcount >= totalitems);
+    allsecretsfound = (totalsecrets && viewplayer->secretcount >= totalsecrets);
+}
+
+static void P_ShowMilestone(const char *format)
+{
+    char    buffer[133] = "";
+
+    M_snprintf(buffer, sizeof(buffer), format, C_GetPlayerName());
+    C_PlayerMessage(buffer);
+    HU_SetPlayerMessage(buffer, false, false);
+    message_dontfuckwithme = true;
+    message_secret = true;
+    S_StartSound(NULL, sfx_secret);
+}
+
+void P_CheckMilestones(void)
+{
+    if (!milestones || ((message_secret || message_warning) && messages))
+        return;
+
+    if (!allmonsterskilled && totalkills && viewplayer->killcount >= totalkills)
+    {
+        allmonsterskilled = true;
+        P_ShowMilestone(s_HUSTR_MONSTERSKILLED);
+    }
+    else if (!allitemsfound && totalitems && viewplayer->itemcount >= totalitems)
+    {
+        allitemsfound = true;
+        P_ShowMilestone(s_HUSTR_ITEMSPICKEDUP);
+    }
+    else if (!allsecretsfound && totalsecrets && viewplayer->secretcount >= totalsecrets)
+    {
+        allsecretsfound = true;
+        P_ShowMilestone(s_HUSTR_SECRETSFOUND);
+    }
 }
 
 //

@@ -140,6 +140,7 @@ extern bool     menuhighlight;
 extern bool     menushadow;
 extern bool     menuspin;
 extern bool     messages;
+extern bool     milestones;
 extern int      movebob;
 extern bool     negativehealth;
 extern bool     obituaries;
@@ -765,6 +766,8 @@ enum
 #define menuspin_default                        true
 
 #define messages_default                        true
+
+#define milestones_default                      false
 
 #define movebob_min                             0
 #define movebob_default                         75

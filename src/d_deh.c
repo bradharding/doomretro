@@ -587,6 +587,10 @@ char    *s_HUSTR_MESSAGESENT = HUSTR_MESSAGESENT;
 
 char    *s_HUSTR_SECRETFOUND = "";
 
+char    *s_HUSTR_MONSTERSKILLED = "";
+char    *s_HUSTR_ITEMSPICKEDUP = "";
+char    *s_HUSTR_SECRETSFOUND = "";
+
 char    *s_HUSTR_PLRGREEN = HUSTR_PLRGREEN;
 char    *s_HUSTR_PLRINDIGO = HUSTR_PLRINDIGO;
 char    *s_HUSTR_PLRBROWN = HUSTR_PLRBROWN;
@@ -1238,6 +1242,10 @@ deh_strs deh_strlookup[] =
     { &s_HUSTR_MESSAGESENT,       "HUSTR_MESSAGESENT"       },
 
     { &s_HUSTR_SECRETFOUND,       "HUSTR_SECRETFOUND"       },
+
+    { &s_HUSTR_MONSTERSKILLED,    "HUSTR_MONSTERSKILLED"    },
+    { &s_HUSTR_ITEMSPICKEDUP,     "HUSTR_ITEMSPICKEDUP"     },
+    { &s_HUSTR_SECRETSFOUND,      "HUSTR_SECRETSFOUND"      },
 
     { &s_HUSTR_PLRGREEN,          "HUSTR_PLRGREEN"          },
     { &s_HUSTR_PLRINDIGO,         "HUSTR_PLRINDIGO"         },

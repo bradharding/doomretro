@@ -73,6 +73,9 @@ void P_FindLifts(void);
 // every tic
 void P_UpdateSpecials(void);
 
+void P_InitMilestones(void);
+void P_CheckMilestones(void);
+
 bool P_SectorActive(const special_e t, const sector_t *sec);
 
 bool P_CheckTag(const line_t *line);
