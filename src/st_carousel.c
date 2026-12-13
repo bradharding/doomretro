@@ -75,6 +75,9 @@ static int          pickupyoffset[NUMWEAPONS];
 static int          pickupcompressedheight[NUMWEAPONS];
 static byte         pickuptint[256];
 static byte         pickupdarktint[256];
+static byte         resourcepickuptint[256];
+static byte         resourcepickupdarktint[256];
+static bool         pickupusesresourcepalette[NUMWEAPONS];
 static int          selectedindex = 0;
 static int          tallestcompressedheight;
 static bool         usingcarouselicons;
@@ -103,6 +106,14 @@ static void ST_SetCarouselTintColors(int tintcolor)
             pickuptint[i] = tinttab33[(grays[i] << 8) + tintcolor];
             pickupdarktint[i] = tinttab33[(darkgrays40[i] << 8) + darktintcolor];
         }
+
+    for (int i = 0; i < 256; i++)
+    {
+        const byte  color = nearestcolors[i];
+
+        resourcepickuptint[i] = pickuptint[color];
+        resourcepickupdarktint[i] = pickupdarktint[color];
+    }
 }
 
 static void ST_SetCarouselBorderColors(int tintcolor)
@@ -160,6 +171,7 @@ void ST_InitCarousel(void)
         carouselpatches[i][0] = NULL;
         carouselpatches[i][1] = NULL;
         pickuppatches[i] = NULL;
+        pickupusesresourcepalette[i] = false;
     }
 
     usingcarouselicons = false;
@@ -228,11 +240,10 @@ void ST_InitCarousel(void)
         {
             wadfile_t   *wadfile = lumpinfo[W_GetNumForName(weaponinfo[i].carouselpickupicon)]->wadfile;
 
+            pickupusesresourcepalette[i] = ((i == wp_fist || i == wp_pistol) && D_IsResourceWAD(wadfile->path));
             pickupyoffset[i] = (tallestcompressedheight - pickupcompressedheight[i]) / 2 - 8;
 
-            if ((i == wp_fist && D_IsResourceWAD(wadfile->path))
-                || (i == wp_pistol && D_IsResourceWAD(wadfile->path))
-                || wadfile->type == IWAD)
+            if (pickupusesresourcepalette[i] || wadfile->type == IWAD)
                 pickupyoffset[i] += weaponinfo[i].carouselyoffset;
             else
                 pickupyoffset[i] -= 4;
@@ -398,6 +409,8 @@ static void CarouselDrawIcon(int x, int y, weaponicon_t icon)
     {
         const byte  border = (selected ? carouselhighlightedbordercolor :
                         (available ? carouselbordercolor : carouselunavailablebordercolor));
+        const byte  *tint = (pickupusesresourcepalette[weapon] ? resourcepickuptint : pickuptint);
+        const byte  *darktint = (pickupusesresourcepalette[weapon] ? resourcepickupdarktint : pickupdarktint);
         int         left, top, right, bottom;
 
         x += pickupxoffset[weapon];
@@ -425,7 +438,7 @@ static void CarouselDrawIcon(int x, int y, weaponicon_t icon)
         V_DrawSmallColoredPatch(x + 1, y + 1, 3, patch, border);
 
         V_DrawSmallTintedPatch(x, y, 3, patch,
-            (available || r_hud_translucency ? pickuptint : pickupdarktint));
+            (available || r_hud_translucency ? tint : darktint));
 
         for (int yy = top; yy < bottom; yy++)
             for (int xx = left; xx < right; xx++)
