@@ -960,7 +960,7 @@ const char *commifybuf(int64_t value, char buffer[COMMIFY_BUFSIZE])
     const bool      negative = (value < 0);
     uint64_t        magnitude = (negative ? 0 - (uint64_t)value : (uint64_t)value);
     size_t          p = COMMIFY_BUFSIZE - 1;
-    unsigned int    leading = (unsigned int)magnitude;
+    unsigned int    leading;
 
     buffer[p] = '\0';
 

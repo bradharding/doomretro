@@ -2696,7 +2696,7 @@ static void D_DoomMainSetup(void)
             }
             else
             {
-                splashpal = W_CacheLastLumpName("SPLSHPAL");
+                splashpal = W_CacheLumpNameFromResourceWAD("SPLSHPAL");
                 D_StartTitle(0);
             }
         }

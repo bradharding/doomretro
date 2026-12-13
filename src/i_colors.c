@@ -98,7 +98,6 @@ byte        *tranmap;
 
 byte        *tinttabadditive;
 byte        *tinttabsubtractive;
-byte        *tinttabsplashadditive;
 byte        *tinttabred;
 byte        *tinttabredwhite1;
 byte        *tinttabredwhite2;
@@ -480,7 +479,6 @@ void I_InitTintTables(byte *palette)
 
     tinttabadditive = GenerateAdditiveTintTable(palette, ALL);
     tinttabsubtractive = GenerateSubtractiveTintTable(palette, 64);
-    tinttabsplashadditive = GenerateSplashAdditiveTintTable(W_CacheLastLumpName("SPLSHPAL"));
     tinttabred = GenerateAdditiveTintTable(palette, REDS);
     tinttabredwhite1 = GenerateAdditiveTintTable(palette, (REDS | WHITES));
     tinttabredwhite2 = GenerateAdditiveTintTable(palette, (REDS | WHITES | EXTRAS));
