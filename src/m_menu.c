@@ -6272,7 +6272,7 @@ void M_Init(void)
     quicksaveslot = -1;
     menuspindirection = ((M_BigRandom() & 1) ? 1 : -1);
     menuborder = W_CacheLastLumpName("DRBORDER");
-    useresourcetitle = W_NoExternalPWADsLoaded();
+    useresourcetitle = W_NoPWADsLoaded();
     titleheight = LITTLESHORT(((patch_t *)(useresourcetitle ? W_CacheLumpNameFromResourceWAD("M_DOOM") :
         W_CacheLumpName("M_DOOM")))->height);
 

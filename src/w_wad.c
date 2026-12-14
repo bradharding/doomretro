@@ -1529,38 +1529,18 @@ void W_ReleaseLumpNum(int lumpnum)
     Z_ChangeTag(lumpinfo[lumpnum]->cache, PU_CACHE);
 }
 
-bool W_NoExternalPWADsLoaded(void)
+bool W_NoPWADsLoaded(void)
 {
     for (int i = 0; i < numwads; i++)
         if (wadlist[i]->type == PWAD && !D_IsResourceWAD(wadlist[i]->path))
         {
             char    *file = leafname(wadlist[i]->path);
 
-            if (!D_IsSIGILWAD(file) && !D_IsSIGIL2WAD(file)
-                && !D_IsSIGILSHREDSWAD(file) && !D_IsEXTRASWAD(file))
+            if (!D_IsSIGILWAD(file) && !D_IsSIGIL2WAD(file) && !D_IsSIGILSHREDSWAD(file)
+                && !D_IsNERVEWAD(file) && !D_IsMasterLevelsWAD(file)
+                && !D_IsEXTRASWAD(file) && !D_IsID24RESWAD(file))
                 return false;
         }
-
-    return true;
-}
-
-bool W_NoPWADsLoaded(void)
-{
-    for (int i = 0; i < numwads; i++)
-    {
-        char    *file = leafname(wadlist[i]->path);
-
-        if (wadlist[i]->type == PWAD && !D_IsSIGILWAD(file) && !D_IsSIGIL2WAD(file))
-            for (int j = 0; j < numlumps; j++)
-            {
-                const char  *name = lumpinfo[j]->name;
-
-                if (lumpinfo[j]->wadfile == wadlist[i]
-                    && ((name[0] == 'E' && isdigit((int)name[1]) && name[2] == 'M' && isdigit((int)name[3]) && !name[4])
-                        || (!strncasecmp(name, "MAP", 3) && isdigit((int)name[3]) && isdigit((int)name[4]) && !name[5])))
-                    return false;
-            }
-    }
 
     return true;
 }
