@@ -62,7 +62,6 @@ static short    BIGDOOR6;
 static short    BIGDOOR7;
 static short    FIREBLU1;
 static short    SKY1;
-static short    STEP2;
 
 // Checks if the lump can be a DOOM patch
 bool R_CheckIfPatch(const int lump)
@@ -629,7 +628,7 @@ static void CreateTextureCompositePatch(const int id)
                 // [BH] use incorrect y-origin for certain textures
                 if (nopwadsloaded && !FREEDOOM)
                 {
-                    if (id == BIGDOOR7 || id == FIREBLU1 || id == SKY1 || id == STEP2)
+                    if (id == BIGDOOR7 || id == FIREBLU1 || id == SKY1)
                         oy = 0;
                     else if (id == BIGDOOR1 && gamemission == doom)
                         oy += 32;
@@ -758,7 +757,6 @@ void R_InitPatches(void)
     BIGDOOR7 = R_CheckTextureNumForName("BIGDOOR7");
     FIREBLU1 = R_CheckTextureNumForName("FIREBLU1");
     SKY1 = R_CheckTextureNumForName("SKY1");
-    STEP2 = R_CheckTextureNumForName("STEP2");
 
     for (int i = 0; i < numspritelumps; i++)
         CreatePatch(firstspritelump + i);
