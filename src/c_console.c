@@ -3009,11 +3009,11 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
 
     for (int col = 0; col < width; col++)
     {
-        const bool  outer = (!col || col == width - 1);
+        const bool  cutcorners = (r_detail != r_detail_low && (!col || col == width - 1));
         const bool  side = (col < thickness || col >= width - thickness);
-        const int   bottom = height - 1 - outer;
+        const int   bottom = height - 1 - cutcorners;
 
-        for (int row = outer; row <= bottom; row++)
+        for (int row = cutcorners; row <= bottom; row++)
         {
             byte    *dot = &screens[0][(y + row) * SCREENWIDTH + x + col];
 
@@ -3033,27 +3033,32 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
 
     if (shadow)
     {
-        const int   left = x + thickness;
-        const int   right = x + width - thickness - 1;
-        const int   top = y + thickness;
-        const int   bottom = y + height - thickness - 1;
+        const int   depth = (r_detail == r_detail_low ? 2 : 1);
 
-        for (int col = left; col <= right; col++)
+        for (int inset = thickness; inset < thickness + depth; inset++)
         {
-            byte    *dot = &screens[0][top * SCREENWIDTH + col];
+            const int   left = x + inset;
+            const int   right = x + width - inset - 1;
+            const int   top = y + inset;
+            const int   bottom = y + height - inset - 1;
 
-            *dot = black25[*dot];
-            dot = &screens[0][bottom * SCREENWIDTH + col];
-            *dot = black25[*dot];
-        }
+            for (int col = left; col <= right; col++)
+            {
+                byte    *dot = &screens[0][top * SCREENWIDTH + col];
 
-        for (int row = top + 1; row < bottom; row++)
-        {
-            byte    *dot = &screens[0][row * SCREENWIDTH + left];
+                *dot = black25[*dot];
+                dot = &screens[0][bottom * SCREENWIDTH + col];
+                *dot = black25[*dot];
+            }
 
-            *dot = black25[*dot];
-            dot = &screens[0][row * SCREENWIDTH + right];
-            *dot = black25[*dot];
+            for (int row = top + 1; row < bottom; row++)
+            {
+                byte    *dot = &screens[0][row * SCREENWIDTH + left];
+
+                *dot = black25[*dot];
+                dot = &screens[0][row * SCREENWIDTH + right];
+                *dot = black25[*dot];
+            }
         }
     }
 }
