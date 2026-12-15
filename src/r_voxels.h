@@ -40,6 +40,7 @@
 #define VX_MAXFRAMES        29
 #define VX_MINZ             (4 * FRACUNIT)
 #define VX_MAXDISTANCE      (1024 * FRACUNIT)
+#define VX_LODRADIUSFACTOR  48
 #define VX_SPINTICS         (TICRATE * 4)
 #define VX_FASTSPINTICS     TICRATE
 #define VX_HOVERZ           (4 * FRACUNIT)
@@ -58,6 +59,7 @@ typedef struct
 {
     int                 xsize, ysize, zsize;
     fixed_t             xpivot, ypivot, zpivot;
+    fixed_t             lodradius;
     int                 *offsets;
     byte                *data;
 } voxel_t;

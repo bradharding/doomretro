@@ -1457,9 +1457,7 @@ static void R_ProjectSprite(mobj_t *thing)
     tr_x = fx - viewx;
     tr_y = fy - viewy;
 
-    if (r_voxels != r_voxels_off
-        && (int64_t)tr_x * tr_x + (int64_t)tr_y * tr_y <= (int64_t)VX_MAXDISTANCE * VX_MAXDISTANCE
-        && VX_ProjectVoxel(thing, fx, fy, fz))
+    if (r_voxels != r_voxels_off && VX_ProjectVoxel(thing, fx, fy, fz))
         return;
 
     tz = FixedMul(tr_x, viewcos) + FixedMul(tr_y, viewsin);

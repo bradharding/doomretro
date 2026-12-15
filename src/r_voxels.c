@@ -268,6 +268,7 @@ static voxel_t *VX_Decode(const byte *source, int length)
     int         maxoffset = 0;
     int         numoffsets;
     byte        remap[256];
+    fixed_t     xradius, yradius, zradius;
 
     if (length < 40 + 768)
         return NULL;
@@ -292,6 +293,11 @@ static voxel_t *VX_Decode(const byte *source, int length)
     p += 4;
     v->zpivot = VX_ReadPivot(p);
     p += 4;
+
+    xradius = MAX(v->xpivot, (v->xsize << FRACBITS) - v->xpivot);
+    yradius = MAX(v->ypivot, (v->ysize << FRACBITS) - v->ypivot);
+    zradius = MAX(v->zpivot, (v->zsize << FRACBITS) - v->zpivot);
+    v->lodradius = MAX((fixed_t)sqrt((double)((int64_t)xradius * xradius + (int64_t)yradius * yradius)), zradius);
 
     if (p + (v->xsize + 1) * 4 > end - 768)
         goto badvoxel;
@@ -640,6 +646,7 @@ bool VX_ProjectVoxel(mobj_t *thing, fixed_t gx, fixed_t gy, fixed_t gz)
     const int   frame = (thing->frame & FF_FRAMEMASK);
     voxel_t     *v;
     fixed_t     dx, dy;
+    fixed_t     maxdistance;
     fixed_t     tx, ty;
     fixed_t     c;
     fixed_t     s;
@@ -668,6 +675,10 @@ bool VX_ProjectVoxel(mobj_t *thing, fixed_t gx, fixed_t gy, fixed_t gz)
 
     dx = gx - viewx;
     dy = gy - viewy;
+    maxdistance = (fixed_t)MIN((int64_t)VX_MAXDISTANCE, (int64_t)v->lodradius * VX_LODRADIUSFACTOR);
+
+    if ((int64_t)dx * dx + (int64_t)dy * dy > (int64_t)maxdistance * maxdistance)
+        return false;
 
     tx = FixedMul(dx, viewsin) - FixedMul(dy, viewcos);
     ty = FixedMul(dx, viewcos) + FixedMul(dy, viewsin);
