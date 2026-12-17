@@ -2165,6 +2165,75 @@ static void AM_DrawWuEndpoint(const int x, const fixed_t y, const fixed_t xgap, 
     }
 }
 
+static inline byte AM_BlendWallPixel(const byte background, const byte foreground, const int level,
+    const byte *const tables[])
+{
+    if (level == 20)
+        return foreground;
+
+    return (level < 10 ? tables[level][(foreground << 8) + background] :
+        tables[20 - level][(background << 8) + foreground]);
+}
+
+static void AM_DrawAntialiasedThickWall(const fixed_t x0, const fixed_t y0, const fixed_t x1,
+    const fixed_t y1, const bool steep, const byte color)
+{
+    const byte      *tables[] = { NULL, tinttab5, tinttab10, tinttab15, tinttab20,
+                        tinttab25, tinttab30, tinttab33, tinttab40, tinttab45, tinttab50 };
+    const int       size = (r_detail == r_detail_low ? 2 : 1);
+    const int       width = ((steep ? MAPHEIGHT : MAPWIDTH) + size - 1) / size;
+    const int       height = ((steep ? MAPWIDTH : MAPHEIGHT) + size - 1) / size;
+    const int64_t   start = (int64_t)x0 + FRACUNIT / 2;
+    const int64_t   end = (int64_t)x1 + FRACUNIT / 2;
+    const fixed_t   gradient = (fixed_t)(((int64_t)y1 - y0) * FRACUNIT / ((int64_t)x1 - x0));
+    const fixed_t   feather = ABS(gradient) / 8;
+    const int       first = MAX(0, (int)(start >> FRACBITS));
+    const int       last = MIN(width, (int)((end + FRACMASK) >> FRACBITS) + 1);
+
+    for (int x = first; x < last; x++)
+    {
+        const int64_t   column = (int64_t)x * FRACUNIT;
+        const int64_t   y = y0 + (((column - x0) * gradient) >> FRACBITS);
+        const int64_t   prevy = y - gradient;
+        const int       base = (int)(MIN64(y, prevy) >> FRACBITS) - 2;
+        fixed_t         coverage[8] = { 0 };
+
+        for (int stamp = 0; stamp < 2; stamp++)
+        {
+            const int64_t   left = column - stamp * FRACUNIT;
+            const fixed_t   gap = (fixed_t)MAX64(0, MIN64(left + FRACUNIT, end) - MAX64(left, start));
+            const int64_t   sy = (stamp ? prevy : y);
+            const int       row = (int)(sy >> FRACBITS) - base;
+            const fixed_t   lower = FixedMul((fixed_t)(sy & FRACMASK), gap);
+
+            coverage[row] = MAX(coverage[row], gap - lower);
+            coverage[row + 1] = MAX(coverage[row + 1], gap);
+            coverage[row + 2] = MAX(coverage[row + 2], lower);
+        }
+
+        for (int i = MAX(1, -base); i < MIN(7, height - base); i++)
+        {
+            const fixed_t   edge = coverage[i] + FixedMul(feather,
+                                coverage[i - 1] + coverage[i + 1] - 2 * coverage[i]);
+            const int       level = (edge * 20 + FRACUNIT / 2) >> FRACBITS;
+
+            if (level)
+            {
+                const int   px = (steep ? base + i : x) * size;
+                const int   py = (steep ? x : base + i) * size;
+
+                for (int row = py; row < MIN(py + size, MAPHEIGHT); row++)
+                    for (int col = px; col < MIN(px + size, MAPWIDTH); col++)
+                    {
+                        byte    *dot = &mapscreen[row * MAPWIDTH + col];
+
+                        *dot = AM_BlendWallPixel(*dot, color, level, tables);
+                    }
+            }
+        }
+    }
+}
+
 static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const byte *color,
     const bool thick, const bool joinstart, const bool joinend, const bool translucent)
 {
@@ -2199,7 +2268,7 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
             return;
         }
 
-        if ((steep = (ABS(y1 - y0) > ABS(x1 - x0))))
+        if ((steep = (ABS64((int64_t)y1 - y0) > ABS64((int64_t)x1 - x0))))
         {
             SWAP(x0, y0);
             SWAP(x1, y1);
@@ -2209,6 +2278,12 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
         {
             SWAP(x0, x1);
             SWAP(y0, y1);
+        }
+
+        if (thick && y0 != y1)
+        {
+            AM_DrawAntialiasedThickWall(x0, y0, x1, y1, steep, *color);
+            return;
         }
 
         fullstart = (swapped ? joinend : joinstart);
