@@ -1085,7 +1085,7 @@ static void F_BunnyScroll(void)
                     W_CacheLumpName(name)), false, SCREENWIDTH);
         }
 
-        V_EndMenuElements();
+        V_EndMenuElements(r_detail != r_detail_low);
     }
 }
 

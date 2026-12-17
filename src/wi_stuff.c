@@ -1639,7 +1639,7 @@ void WI_Drawer(void)
             break;
     }
 
-    V_EndMenuElements();
+    V_EndMenuElements(r_detail != r_detail_low);
 }
 
 static void WI_InitVariables(wbstartstruct_t *wbstartstruct)

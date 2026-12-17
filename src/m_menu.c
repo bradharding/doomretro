@@ -5784,7 +5784,7 @@ void M_Drawer(void)
         if (quitmessagebuttons)
             M_DrawQuitMessageButtons();
 
-        V_EndMenuElements();
+        V_EndMenuElements(true);
 
         if (menuitemfadecount > 0 && smoothtransitions)
             M_DrawMenuElementFade();
@@ -6093,7 +6093,7 @@ void M_Drawer(void)
         }
     }
 
-    V_EndMenuElements();
+    V_EndMenuElements(true);
 
     if (menuitemfadecount > 0 && smoothtransitions)
         M_DrawMenuElementFade();

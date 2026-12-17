@@ -1577,7 +1577,7 @@ static void V_AddMenuShadow(int x, int y)
     }
 }
 
-void V_EndMenuElements(void)
+void V_EndMenuElements(bool dithered)
 {
     static const int    kernel[7] = { 1, 2, 3, 4, 3, 2, 1 };
     static byte         dither[1024];
@@ -1591,6 +1591,20 @@ void V_EndMenuElements(void)
 
     if (!menushadow || menushadowright < menushadowleft)
         return;
+
+    if (!dithered)
+    {
+        for (int y = menushadowtop; y <= menushadowbottom; y++)
+            for (int x = menushadowleft; x <= menushadowright; x++)
+            {
+                const int   offset = y * SCREENWIDTH + x;
+
+                if (menushadowmask[offset] && !menuelementmask[offset])
+                    screens[0][offset] = black40[screens[0][offset]];
+            }
+
+        return;
+    }
 
     if (!ditherready)
     {

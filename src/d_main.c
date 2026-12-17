@@ -586,7 +586,7 @@ void D_Display(void)
         else
             M_DrawCenteredString((VANILLAHEIGHT - 16) / 2, s_M_PAUSED);
 
-        V_EndMenuElements();
+        V_EndMenuElements(true);
     }
 
     if (loadaction != ga_nothing)
