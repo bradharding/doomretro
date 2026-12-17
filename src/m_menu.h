@@ -95,6 +95,7 @@ void M_DrawMenuBackground(void);
 void M_DrawSmallChar(int x, int y, int i, bool highlight, bool shadow);
 void M_DrawString(int x, int y, char *string, bool highlight, bool shadow);
 void M_DrawCenteredString(int y, char *string);
+void M_DrawCenteredSmallString(int y, const char *string);
 int M_CharacterWidth(unsigned char ch, unsigned char prevletter);
 int M_StringWidth(const char *string);
 

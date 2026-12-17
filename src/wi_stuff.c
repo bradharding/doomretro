@@ -33,6 +33,7 @@
 ==============================================================================
 */
 
+#include "c_cmds.h"
 #include "c_console.h"
 #include "d_deh.h"
 #include "d_main.h"
@@ -580,6 +581,7 @@ static void WI_DrawWILVchar(int x, int y, int i)
 
 static char mapname[128];
 static char nextmapname[128];
+static char nextmapbyline[132];
 static int  backgroundscreenwidth;
 
 static const int chartoi[130] =
@@ -693,26 +695,21 @@ static void WI_DrawLF(void)
 // Draws "Entering <LevelName>"
 static void WI_DrawEL(void)
 {
+    const int   enterheight = LITTLESHORT(wienter->height);
     int         y = WI_TITLEY;
+    patch_t     *title = NULL;
 
     // draw "Entering"
-    if (LITTLESHORT(wienter->height) < VANILLAHEIGHT)
+    if (enterheight < VANILLAHEIGHT)
         V_DrawMenuPatch((VANILLAWIDTH - LITTLESHORT(wienter->width)) / 2 + 1, y + 1, wienter, false, SCREENWIDTH);
     else
         V_DrawPagePatch(0, wienter);
 
     // draw "<LevelName>"
-    y += LITTLESHORT(wienter->height) + 4;
+    y += enterheight + 4;
 
     if (enteringtitlepatch > 0)
-    {
-        patch_t *patch = W_CacheLumpNum(enteringtitlepatch);
-
-        if (LITTLESHORT(patch->height) < VANILLAHEIGHT)
-            V_DrawMenuPatch((VANILLAWIDTH - LITTLESHORT(patch->width)) / 2 + 1, y + 1, patch, false, SCREENWIDTH);
-        else
-            V_DrawPagePatch(0, patch);
-    }
+        title = W_CacheLumpNum(enteringtitlepatch);
     else
     {
         char    name[9];
@@ -723,18 +720,30 @@ static void WI_DrawEL(void)
             M_snprintf(name, sizeof(name), "WILV%i%i", wbs->epsd, wbs->next);
 
         if (W_GetNumLumps(name) > 1 && !nerve)
-        {
-            patch_t     *patch = lnames[wbs->next];
-            const short height = LITTLESHORT(patch->height);
-
-            if (height < VANILLAHEIGHT)
-                V_DrawMenuPatch((VANILLAWIDTH - LITTLESHORT(patch->width)) / 2 + 1, y + 1, patch, false, SCREENWIDTH);
-            else
-                V_DrawPagePatch(0, patch);
-        }
-        else
-            WI_DrawWILV(y, nextmapname);
+            title = lnames[wbs->next];
     }
+
+    if (title)
+    {
+        const int   height = LITTLESHORT(title->height);
+
+        if (height >= VANILLAHEIGHT)
+        {
+            V_DrawPagePatch(0, title);
+            return;
+        }
+
+        V_DrawMenuPatch((VANILLAWIDTH - LITTLESHORT(title->width)) / 2 + 1, y + 1, title, false, SCREENWIDTH);
+        y += height + 1 - LITTLESHORT(title->topoffset);
+    }
+    else
+    {
+        WI_DrawWILV(y, nextmapname);
+        y += 13;
+    }
+
+    if (!vanilla && *nextmapbyline && enterheight < VANILLAHEIGHT && y >= 0 && y + 16 <= VANILLAHEIGHT)
+        M_DrawCenteredSmallString(y + 4, nextmapbyline);
 }
 
 static void WI_DrawOnLnode(int n, patch_t *c[])
@@ -1635,7 +1644,9 @@ void WI_Drawer(void)
 
 static void WI_InitVariables(wbstartstruct_t *wbstartstruct)
 {
-    char    *temp = titlecase(maptitle);
+    char        *temp = titlecase(maptitle);
+    const char  *author;
+    int         authorlength;
 
     wbs = wbstartstruct;
 
@@ -1667,6 +1678,16 @@ static void WI_InitVariables(wbstartstruct_t *wbstartstruct)
 
     P_MapName(wbs->epsd + 1, wbs->next + 1);
     M_StringCopy(nextmapname, maptitle, sizeof(nextmapname));
+
+    author = P_GetMapAuthor(wbs->epsd + 1, wbs->next + 1);
+    authorlength = (int)strcspn(author, "\r\n");
+    nextmapbyline[0] = '\0';
+
+    if (authorlength)
+    {
+        M_snprintf(nextmapbyline, sizeof(nextmapbyline), "BY %.*s", authorlength, author);
+        M_TruncateWithEllipsis(nextmapbyline, sizeof(nextmapbyline), nextmapbyline, VANILLAWIDTH - 16, true);
+    }
 }
 
 void WI_Start(wbstartstruct_t *wbstartstruct)

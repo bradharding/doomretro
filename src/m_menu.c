@@ -3359,20 +3359,32 @@ static void M_DrawQuitMessageButtons(void)
 //
 // Write a char
 //
-void M_DrawSmallChar(int x, int y, int i, bool highlight, bool shadow)
+static void M_DrawSmallGlyph(int x, int y, int i, bool highlight, bool shadow, bool glyphshadow)
 {
     const int   width = (int)strlen(smallcharset[i]) / 10;
 
     for (int y1 = 0; y1 < 10; y1++)
         for (int x1 = 0; x1 < width; x1++)
-            V_DrawPixel(x + x1, y + y1, (int)smallcharset[i][y1 * width + x1], highlight, shadow);
+        {
+            const byte  color = (byte)smallcharset[i][y1 * width + x1];
+
+            if (glyphshadow && color && color != 32 && color != PINK1)
+                V_DrawPixel(x + x1 + 1, y + y1 + 1, PINK1, false, shadow);
+
+            V_DrawPixel(x + x1, y + y1, color, highlight, shadow && !glyphshadow);
+        }
+}
+
+void M_DrawSmallChar(int x, int y, int i, bool highlight, bool shadow)
+{
+    M_DrawSmallGlyph(x, y, i, highlight, shadow, false);
 }
 
 //
 // Write a string
 //
-static void M_WriteText(int x, int y, const char *string, bool highlight, bool shadow,
-    unsigned char prevletter)
+static void M_WriteSmallText(int x, int y, const char *string, bool highlight, bool shadow,
+    unsigned char prevletter, bool glyphshadow)
 {
     int     width;
     char    letter;
@@ -3381,7 +3393,7 @@ static void M_WriteText(int x, int y, const char *string, bool highlight, bool s
 
     while (true)
     {
-        int c = *string++;
+        int c = (unsigned char)*string++;
 
         if (!c)
             break;
@@ -3438,12 +3450,23 @@ static void M_WriteText(int x, int y, const char *string, bool highlight, bool s
             if (cx + width > VANILLAWIDTH)
                 break;
 
-            M_DrawSmallChar(cx, cy - 1, c, highlight, shadow);
+            M_DrawSmallGlyph(cx, cy - 1, c, highlight, shadow, glyphshadow);
         }
 
         prevletter = letter;
         cx += width;
     }
+}
+
+static void M_WriteText(int x, int y, const char *string, bool highlight, bool shadow,
+    unsigned char prevletter)
+{
+    M_WriteSmallText(x, y, string, highlight, shadow, prevletter, false);
+}
+
+void M_DrawCenteredSmallString(int y, const char *string)
+{
+    M_WriteSmallText((VANILLAWIDTH - M_StringWidth(string)) / 2 + 1, y, string, false, true, '\0', true);
 }
 
 static void M_ShowHelp(int choice)
