@@ -57,7 +57,6 @@ int         am_allmapcdwallcolor = am_allmapcdwallcolor_default;
 int         am_allmapfdwallcolor = am_allmapfdwallcolor_default;
 int         am_allmapwallcolor = am_allmapwallcolor_default;
 bool        am_antialiasing = am_antialiasing_default;
-bool        am_author = am_author_default;
 int         am_backcolor = am_backcolor_default;
 int         am_bloodsplatcolor = am_bloodsplatcolor_default;
 int         am_bluedoorcolor = am_bluedoorcolor_default;
@@ -98,6 +97,7 @@ int         am_wallcolor = am_wallcolor_default;
 int         am_yellowdoorcolor = am_yellowdoorcolor_default;
 int         am_yellowkeycolor = am_yellowkeycolor_default;
 bool        animatednumbers = animatednumbers_default;
+bool        author = author_default;
 bool        autoaim = autoaim_default;
 bool        autofire = autofire_default;
 bool        autoload = autoload_default;
@@ -351,7 +351,6 @@ static default_t cvars[] =
     CVAR_INT          (am_allmapfdwallcolor,             am_allmapfdwallcolour,                 am_allmapfdwallcolor,                  0                      ),
     CVAR_INT          (am_allmapwallcolor,               am_allmapwallcolour,                   am_allmapwallcolor,                    0                      ),
     CVAR_BOOL         (am_antialiasing,                  am_antialiasing,                       am_antialiasing,                       BOOLVALUEALIAS         ),
-    CVAR_BOOL         (am_author,                        am_author,                             am_author,                             BOOLVALUEALIAS         ),
     CVAR_INT          (am_backcolor,                     am_backcolour,                         am_backcolor,                          0                      ),
     CVAR_INT          (am_bloodsplatcolor,               am_bloodsplatcolour,                   am_bloodsplatcolor,                    0                      ),
     CVAR_INT          (am_bluedoorcolor,                 am_bluedoorcolour,                     am_bluedoorcolor,                      0                      ),
@@ -391,6 +390,7 @@ static default_t cvars[] =
     CVAR_INT          (am_yellowdoorcolor,               am_yellowdoorcolour,                   am_yellowdoorcolor,                    0                      ),
     CVAR_INT          (am_yellowkeycolor,                am_yellowkeycolour,                    am_yellowkeycolor,                     0                      ),
     CVAR_BOOL         (animatednumbers,                  animatedstats,                         animatednumbers,                       BOOLVALUEALIAS         ),
+    CVAR_BOOL         (author,                           am_author,                             author,                                BOOLVALUEALIAS         ),
     CVAR_BOOL         (autoaim,                          autoaim,                               autoaim,                               BOOLVALUEALIAS         ),
     CVAR_BOOL         (autofire,                         autofire,                              autofire,                              BOOLVALUEALIAS         ),
     CVAR_BOOL         (autoload,                         autoload,                              autoload,                              BOOLVALUEALIAS         ),

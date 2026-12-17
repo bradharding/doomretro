@@ -44,7 +44,6 @@ extern int      am_allmapcdwallcolor;
 extern int      am_allmapfdwallcolor;
 extern int      am_allmapwallcolor;
 extern bool     am_antialiasing;
-extern bool     am_author;
 extern int      am_backcolor;
 extern int      am_bloodsplatcolor;
 extern int      am_bluedoorcolor;
@@ -85,6 +84,7 @@ extern int      am_wallcolor;
 extern int      am_yellowdoorcolor;
 extern int      am_yellowkeycolor;
 extern bool     animatednumbers;
+extern bool     author;
 extern bool     autoaim;
 extern bool     autofire;
 extern bool     autoload;
@@ -466,8 +466,6 @@ enum
 
 #define am_antialiasing_default                 true
 
-#define am_author_default                       true
-
 #define am_backcolor_min                        0
 #define am_backcolor_default                    0
 #define am_backcolor_max                        255
@@ -617,6 +615,8 @@ enum
 #define armortype_min                           armortype_none
 #define armortype_default                       armortype_none
 #define armortype_max                           armortype_blue
+
+#define author_default                          true
 
 #define autoaim_default                         true
 

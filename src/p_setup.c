@@ -3047,7 +3047,7 @@ void P_SetupLevel(int ep, int map)
     char        lumpname[9];
     int         lumpnum;
     static int  prevlumpnum = -1;
-    const char  *author = P_GetMapAuthor(ep, map);
+    const char  *mapauthor = P_GetMapAuthor(ep, map);
 
     id24compatible = false;
 
@@ -3194,9 +3194,9 @@ void P_SetupLevel(int ep, int map)
 
     if (M_StringCompare(maptitle, mapnumandtitle))
     {
-        if (author && *author && !masterlevels)
+        if (author && mapauthor && *mapauthor && !masterlevels)
             C_PlayerMessage("%s %s %s by %s.",
-                C_GetPlayerName(), (samelevel ? "reentered" : "entered"), maptitle, author);
+                C_GetPlayerName(), (samelevel ? "reentered" : "entered"), maptitle, mapauthor);
         else
             C_PlayerMessage("%s %s %s.",
                 C_GetPlayerName(), (samelevel ? "reentered" : "entered"), maptitle);
@@ -3205,9 +3205,9 @@ void P_SetupLevel(int ep, int map)
     {
         char    *temp = titlecase(maptitle);
 
-        if (author && *author && !masterlevels)
+        if (author && mapauthor && *mapauthor && !masterlevels)
             C_PlayerMessage("%s %s " ITALICS("%s") " by %s.",
-                C_GetPlayerName(), (samelevel ? "reentered" : "entered"), temp, author);
+                C_GetPlayerName(), (samelevel ? "reentered" : "entered"), temp, mapauthor);
         else
             C_PlayerMessage("%s %s " ITALICS("%s") "%s",
                 C_GetPlayerName(), (samelevel ? "reentered" : "entered"), temp,

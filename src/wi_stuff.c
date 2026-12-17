@@ -33,7 +33,6 @@
 ==============================================================================
 */
 
-#include "c_cmds.h"
 #include "c_console.h"
 #include "d_deh.h"
 #include "d_main.h"
@@ -742,7 +741,7 @@ static void WI_DrawEL(void)
         y += 13;
     }
 
-    if (!vanilla && *nextmapbyline && enterheight < VANILLAHEIGHT && y >= 0 && y + 16 <= VANILLAHEIGHT)
+    if (author && *nextmapbyline && enterheight < VANILLAHEIGHT && y >= 0 && y + 16 <= VANILLAHEIGHT)
         M_DrawCenteredSmallString(y + 4, nextmapbyline);
 }
 
@@ -1645,7 +1644,7 @@ void WI_Drawer(void)
 static void WI_InitVariables(wbstartstruct_t *wbstartstruct)
 {
     char        *temp = titlecase(maptitle);
-    const char  *author;
+    const char  *mapauthor;
     int         authorlength;
 
     wbs = wbstartstruct;
@@ -1679,13 +1678,13 @@ static void WI_InitVariables(wbstartstruct_t *wbstartstruct)
     P_MapName(wbs->epsd + 1, wbs->next + 1);
     M_StringCopy(nextmapname, maptitle, sizeof(nextmapname));
 
-    author = P_GetMapAuthor(wbs->epsd + 1, wbs->next + 1);
-    authorlength = (int)strcspn(author, "\r\n");
+    mapauthor = P_GetMapAuthor(wbs->epsd + 1, wbs->next + 1);
+    authorlength = (int)strcspn(mapauthor, "\r\n");
     nextmapbyline[0] = '\0';
 
     if (authorlength)
     {
-        M_snprintf(nextmapbyline, sizeof(nextmapbyline), "BY %.*s", authorlength, author);
+        M_snprintf(nextmapbyline, sizeof(nextmapbyline), "BY %.*s", authorlength, mapauthor);
         M_TruncateWithEllipsis(nextmapbyline, sizeof(nextmapbyline), nextmapbyline, VANILLAWIDTH - 16, true);
     }
 }

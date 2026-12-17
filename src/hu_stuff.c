@@ -458,9 +458,9 @@ static void HU_Stop(void)
 
 void HU_Start(void)
 {
-    char        *title  = M_StringDuplicate(automaptitle);
-    const char  *author = P_GetMapAuthor(gameepisode, gamemap);
-    char        *byline = M_StringJoin("By ", author, NULL);
+    char        *title     = M_StringDuplicate(automaptitle);
+    const char  *mapauthor = P_GetMapAuthor(gameepisode, gamemap);
+    char        *byline    = M_StringJoin("By ", mapauthor, NULL);
     char        *s1;
     char        *s2;
 
@@ -487,7 +487,7 @@ void HU_Start(void)
     while (*s1 && *s1 != '\r' && *s1 != '\n')
         HUlib_AddCharToTextLine(&w_title, *(s1++));
 
-    if (author && *author)
+    if (mapauthor && *mapauthor)
         while (*s2 && *s2 != '\r' && *s2 != '\n')
             HUlib_AddCharToTextLine(&w_author, *(s2++));
 
@@ -2093,11 +2093,11 @@ void HU_Drawer(void)
 
     if (automapactive)
     {
-        const char  *author = P_GetMapAuthor(gameepisode, gamemap);
+        const char  *mapauthor = P_GetMapAuthor(gameepisode, gamemap);
 
         if (r_hud_style == r_hud_style_alternate && r_hud_altfont && r_screensize == r_screensize_max)
         {
-            if (author && *author && am_author && !masterlevels)
+            if (author && mapauthor && *mapauthor && !masterlevels)
             {
                 w_author.y = SCREENHEIGHT - 30;
                 HUlib_DrawAltAutomapTextLine(&w_author, false);
@@ -2111,7 +2111,7 @@ void HU_Drawer(void)
         }
         else
         {
-            if (author && *author && am_author && !masterlevels)
+            if (author && mapauthor && *mapauthor && !masterlevels)
             {
                 if (vid_widescreen)
                 {

@@ -727,8 +727,6 @@ consolecmd_t consolecmds[] =
         "power-up (" BOLD("0") " to " BOLD("255") ")."),
     BOOLCVAR(am_antialiasing, "", "", boolfunc1, boolfunc2, 0,
         "Toggles anti-aliasing in the automap."),
-    BOOLCVAR(am_author, "", "", boolfunc1, boolfunc2, 0,
-        "Toggles displaying the map's author in the automap if available."),
     COLORCVAR(am_backcolor, am_backcolour,
         "The color of the automap's background (" BOLD("0") " to " BOLD("255") ")."),
     COLORCVAR(am_bloodsplatcolor, am_bloodsplatcolour,
@@ -826,6 +824,9 @@ consolecmd_t consolecmds[] =
         "Your armor (" BOLD("0%") " to " BOLD("200%") ")."),
     INTCVAR(armortype, armourtype, "", armortypefunc1, armortypefunc2, 0, ARMORTYPEVALUEALIAS,
         "Your armor type (" BOLD("none") ", " BOLD("green") " or " BOLD("blue") ")."),
+    BOOLCVAR(author, "", am_author, boolfunc1, boolfunc2, 0,
+        "Toggles displaying the map's author, if available, in the automap, intermission screen, "
+        "and console when starting a map."),
     BOOLCVAR(autoaim, "", "", boolfunc1, boolfunc2, 0,
         "Toggles vertical autoaiming as you fire your weapon while using freelook."),
     BOOLCVAR(autofire, "", "", boolfunc1, boolfunc2, 0,
@@ -5915,10 +5916,10 @@ static int GetCommercialMaplistMissionIndex(gamemission_t mission)
 
 static const char *GetAuthor(int ep, int map, bool replaced, gamemission_t mission, bool usemapinfo)
 {
-    const char  *author = (usemapinfo ? P_GetMapAuthor(ep, map) : "");
+    const char  *mapauthor = (usemapinfo ? P_GetMapAuthor(ep, map) : "");
 
-    if (*author)
-        return author;
+    if (*mapauthor)
+        return mapauthor;
     else if (mission == doom)
     {
         if (!replaced && ep * 10 + map < arrlen(authors) && authors[ep * 10 + map][mission])
@@ -5976,7 +5977,7 @@ static void maplistfunc2(char *cmd, char *parms)
         bool            replaced;
         bool            pwad;
         char            mapinfoname[128];
-        char            author[128];
+        char            mapauthor[128];
         char            truncatedtitle[128];
         char            truncatedauthor[128];
         char            *temp1 = uppercase(lumpinfo[i]->name);
@@ -6032,11 +6033,11 @@ static void maplistfunc2(char *cmd, char *parms)
         else
             mapinfoname[0] = '\0';
 
-        M_StringCopy(author, GetAuthor(ep, map, replaced, listmission, usemapinfo), sizeof(author));
-        TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), author);
+        M_StringCopy(mapauthor, GetAuthor(ep, map, replaced, listmission, usemapinfo), sizeof(mapauthor));
+        TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
 
-        if (!*author)
-            M_StringCopy(author, "\x96", sizeof(author));
+        if (!*mapauthor)
+            M_StringCopy(mapauthor, "\x96", sizeof(mapauthor));
 
         switch (listmission)
         {
@@ -6051,19 +6052,19 @@ static void maplistfunc2(char *cmd, char *parms)
                         if (M_StringCompare(lump, "E1M4B"))
                         {
                             temp1 = titlecase(s_HUSTR_E1M4B);
-                            M_StringCopy(author, s_AUTHOR_ROMERO, sizeof(author));
+                            M_StringCopy(mapauthor, s_AUTHOR_ROMERO, sizeof(mapauthor));
                         }
                         else if (M_StringCompare(lump, "E1M8B"))
                         {
                             temp1 = titlecase(s_HUSTR_E1M8B);
-                            M_StringCopy(author, s_AUTHOR_ROMERO, sizeof(author));
+                            M_StringCopy(mapauthor, s_AUTHOR_ROMERO, sizeof(mapauthor));
                         }
                         else
                             temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnames[(ep - 1) * 9 + map - 1]);
 
                         RemoveMapNum(temp1);
                         TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
-                        TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), author);
+                        TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
                         M_snprintf(maps[count++], sizeof(maps[0]), MONOSPACED("%s") "\t" ITALICS("%s") "\t%s\t%s",
                             lump, truncatedtitle, truncatedauthor, wadname);
                         free(temp1);
@@ -6087,7 +6088,7 @@ static void maplistfunc2(char *cmd, char *parms)
                             temp2 = titlecase(*mapnames2[map - 1]);
                             RemoveMapNum(temp2);
                             TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp2);
-                            TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), author);
+                            TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
                             M_snprintf(maps[count++], sizeof(maps[0]), MONOSPACED("%s") "\t" ITALICS("%s") "\t%s\t%s",
                                 temp1, truncatedtitle, truncatedauthor, wadname);
                             free(temp1);
@@ -6116,7 +6117,7 @@ static void maplistfunc2(char *cmd, char *parms)
                             temp1 = titlecase(*mapinfoname ? mapinfoname : (bfgedition ? *mapnames2_bfg[map - 1] : *mapnames2[map - 1]));
                             RemoveMapNum(temp1);
                             TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
-                            TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), author);
+                            TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
                             M_snprintf(maps[count++], sizeof(maps[0]), MONOSPACED("%s") "\t" ITALICS("%s") "\t%s\t%s",
                                 lump, truncatedtitle, truncatedauthor, wadname);
                             free(temp1);
@@ -6132,7 +6133,7 @@ static void maplistfunc2(char *cmd, char *parms)
                     temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnamesn[map - 1]);
                     RemoveMapNum(temp1);
                     TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
-                    TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), author);
+                    TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
                     M_snprintf(maps[count++], sizeof(maps[0]), MONOSPACED("%s") "\t" ITALICS("%s") "\t%s\t%s",
                         lump, truncatedtitle, truncatedauthor, wadname);
                     free(temp1);
@@ -6146,7 +6147,7 @@ static void maplistfunc2(char *cmd, char *parms)
                     temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnamesm[map - 1]);
                     RemoveMapNum(temp1);
                     TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
-                    TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), author);
+                    TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
                     M_snprintf(maps[count++], sizeof(maps[0]), MONOSPACED("%s") "\t" ITALICS("%s") "\t%s\t%s",
                         lump, truncatedtitle, truncatedauthor, wadname);
                     free(temp1);
@@ -6165,7 +6166,7 @@ static void maplistfunc2(char *cmd, char *parms)
                         temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnamesp[map - 1]);
                         RemoveMapNum(temp1);
                         TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
-                        TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), author);
+                        TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
                         M_snprintf(maps[count++], sizeof(maps[0]), MONOSPACED("%s") "\t" ITALICS("%s") "\t%s\t%s",
                             lump, truncatedtitle, truncatedauthor, wadname);
                         free(temp1);
@@ -6185,7 +6186,7 @@ static void maplistfunc2(char *cmd, char *parms)
                         temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnamest[map - 1]);
                         RemoveMapNum(temp1);
                         TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
-                        TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), author);
+                        TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
                         M_snprintf(maps[count++], sizeof(maps[0]), MONOSPACED("%s") "\t" ITALICS("%s") "\t%s\t%s",
                             lump, truncatedtitle, truncatedauthor, wadname);
                         free(temp1);
@@ -6394,7 +6395,7 @@ static void mapstatsfunc2(char *cmd, char *parms)
     int         lump = -1;
     int         displaylump = -1;
     int         wadtype = IWAD;
-    const char  *author = P_GetMapAuthor(gameepisode, gamemap);
+    const char  *mapauthor = P_GetMapAuthor(gameepisode, gamemap);
     const char  *mapinfolabel = trimwhitespace(P_GetLabel(gameepisode, gamemap));
     char        wadname[MAX_PATH];
     const int   partime = G_GetParTime();
@@ -6510,8 +6511,8 @@ static void mapstatsfunc2(char *cmd, char *parms)
         }
     }
 
-    if (*author)
-        C_TabbedOutput(tabs, "Author\t%s", author);
+    if (*mapauthor)
+        C_TabbedOutput(tabs, "Author\t%s", mapauthor);
     else if (gamemission == doom)
     {
         if (M_StringCompare(mapnum, "E1M4B") || M_StringCompare(mapnum, "E1M8B"))
