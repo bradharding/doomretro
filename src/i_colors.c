@@ -394,43 +394,6 @@ static byte *GenerateAdditiveTintTable(byte *palette, int colors)
     return result;
 }
 
-static byte *GenerateSplashAdditiveTintTable(byte *palette)
-{
-    byte    *result = I_Malloc(256 * 256 * sizeof(*result));
-    float   linear[256];
-    byte    (*blend)[256] = I_Malloc(256 * sizeof(*blend));
-
-    for (int i = 0; i < 256; i++)
-    {
-        const float value = i / 255.0f;
-
-        linear[i] = (value <= 0.04045f ? value / 12.92f : powf((value + 0.055f) / 1.055f, 2.4f));
-    }
-
-    for (int foreground = 0; foreground < 256; foreground++)
-        for (int background = 0; background < 256; background++)
-        {
-            const float light = fminf(1.0f, linear[background] + 0.8f * linear[foreground]);
-            const float value = (light <= 0.0031308f ? light * 12.92f : 1.055f * powf(light, 1.0f / 2.4f) - 0.055f);
-
-            blend[foreground][background] = (byte)(fminf(1.0f, value) * 255.0f + 0.5f);
-        }
-
-    for (int foreground = 0; foreground < 256; foreground++)
-        for (int background = 0; background < 256; background++)
-        {
-            const byte  *fg = palette + foreground * 3;
-            const byte  *bg = palette + background * 3;
-
-            result[(foreground << 8) + background] = I_GetNearestColor(palette,
-                blend[fg[0]][bg[0]], blend[fg[1]][bg[1]], blend[fg[2]][bg[2]]);
-        }
-
-    free(blend);
-
-    return result;
-}
-
 static byte *GenerateSubtractiveTintTable(byte *palette, const int amount)
 {
     byte    *result = I_Malloc(256 * 256 * sizeof(*result));

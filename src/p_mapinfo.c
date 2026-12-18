@@ -778,8 +778,7 @@ bool P_ParseMapInfo(const char *scriptname)
                                 errno = 0;
                                 number = strtol(sc_String, &endptr, 10);
 
-                                if (endptr != sc_String && !*endptr && errno != ERANGE
-                                    && number >= INT_MIN && number <= INT_MAX)
+                                if (endptr != sc_String && !*endptr && errno != ERANGE)
                                 {
                                     if (ednum)
                                     {
