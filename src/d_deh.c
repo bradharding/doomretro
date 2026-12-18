@@ -2173,7 +2173,8 @@ static const char *deh_cheat[] =
     "Lite-amp goggles", // idbeholdl
     "BEHOLD menu",      // idbehold
     "Level warp",       // idclev
-    "Player position"   // idmypos
+    "Player position",  // idmypos
+    "Map cheat"         // iddt
 };
 
 // MISC - Dehacked block name = "Misc"
@@ -4180,6 +4181,19 @@ static void deh_procCheat(DEHFILE *fpin, const char *line)
 
             D_UpdateConsoleCheat(cheat_mypos.sequence, p);
             cheat_mypos.sequence = M_StringDuplicate(p);
+        }
+        else if (M_StringCompare(key, deh_cheat[16]))
+        {
+            for (iy = 0; strval[iy]; iy++)
+                strval[iy] = (strval[iy] == (char)0xFF ? '\0' : strval[iy]);
+
+            p = strval;
+
+            while (*p == ' ')
+                p++;
+
+            D_UpdateConsoleCheat(cheat_amap.sequence, p);
+            cheat_amap.sequence = M_StringDuplicate(p);
         }
 
         if (devparm)
