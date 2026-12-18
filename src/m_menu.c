@@ -2920,7 +2920,7 @@ static bool M_HandleScreenSizeControl(int choice)
                 C_StringCVAROutput(stringize(r_hud), "off");
             }
 
-            if (!menuactive && !consoleactive)
+            if (gamestate != GS_LEVEL || !menuactive)
                 R_SetViewSize(r_screensize);
         }
 
@@ -2936,7 +2936,7 @@ static bool M_HandleScreenSizeControl(int choice)
             r_screensize = r_screensize_default;
             C_IntegerCVAROutput(stringize(r_screensize), r_screensize);
 
-            if (!menuactive && !consoleactive)
+            if (gamestate != GS_LEVEL || !menuactive)
                 R_SetViewSize(r_screensize);
         }
 
