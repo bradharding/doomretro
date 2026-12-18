@@ -733,16 +733,14 @@ static void WI_DrawEL(void)
         }
 
         V_DrawMenuPatch((VANILLAWIDTH - LITTLESHORT(title->width)) / 2 + 1, y + 1, title, false, SCREENWIDTH);
-        y += height + 1 - LITTLESHORT(title->topoffset);
     }
     else
     {
         WI_DrawWILV(y, nextmapname);
-        y += 13;
-    }
 
-    if (author && *nextmapbyline && enterheight < VANILLAHEIGHT && y >= 0 && y + 16 <= VANILLAHEIGHT)
-        M_DrawCenteredSmallString(y + 4, nextmapbyline);
+        if (author && *nextmapbyline && enterheight < VANILLAHEIGHT && y + 33 <= VANILLAHEIGHT)
+            M_DrawCenteredSmallString(y + 17, nextmapbyline);
+    }
 }
 
 static void WI_DrawOnLnode(int n, patch_t *c[])
