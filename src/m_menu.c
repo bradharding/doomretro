@@ -2192,11 +2192,15 @@ void M_SetWindowCaption(void)
             const int   ep = gameepisode;
             const char  *epname = NULL;
 
-            if (ep > 0 && ep < MAXEPISODES && episodes[ep - 1])
+            if ((!chex || customepisodes) && ep > 0 && ep < MAXEPISODES && episodes[ep - 1])
                 epname = *episodes[ep - 1];
 
-            M_snprintf(caption, sizeof(caption), "%s \xC2\xB7 %s \xC2\xB7 %s \xC2\xB7 %s",
-                mapnumandtitle, (epname ? epname : ""), gamedescription, DOOMRETRO_NAME);
+            if (epname && *epname)
+                M_snprintf(caption, sizeof(caption), "%s \xC2\xB7 %s \xC2\xB7 %s \xC2\xB7 %s",
+                    mapnumandtitle, epname, gamedescription, DOOMRETRO_NAME);
+            else
+                M_snprintf(caption, sizeof(caption), "%s \xC2\xB7 %s \xC2\xB7 %s",
+                    mapnumandtitle, gamedescription, DOOMRETRO_NAME);
         }
     }
     else

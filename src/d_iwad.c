@@ -1059,9 +1059,11 @@ void D_IdentifyVersion(void)
 // Set the gamedescription string
 void D_SetGameDescription(void)
 {
+    const char  *filename;
     gameinfo_t  info;
 
     customgamedescription = false;
+    filename = (*pwadfile ? pwadfile : (numlumps > 0 ? leafname(lumpinfo[0]->wadfile->path) : ""));
 
     if (W_ReadLoadedGameInfo(&info) && *info.startuptitle)
     {
@@ -1081,7 +1083,7 @@ void D_SetGameDescription(void)
             M_StringCopy(title, sc_String, sizeof(title));
             SC_MustGetString();
 
-            if (wildcard(pwadfile, sc_String))
+            if (wildcard(filename, sc_String))
             {
                 M_StringCopy(gamedescription, title, sizeof(gamedescription));
                 SC_Close();
