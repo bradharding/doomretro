@@ -752,8 +752,12 @@ void M_DrawMenuBackground(void)
             const float *src = &blurgray[y * SCREENWIDTH];
             float       boost = 0.0f;
 
-            if ((y % 2) == 1 && (M_BigRandom() % 25))
-                boost = ((M_BigRandom() % 25) ? 0.05f : 0.0f);
+            if ((y % 2) == 1)
+            {
+                const int   roll = M_BigRandom() % 100;
+
+                boost = (roll < 8 ? 0.0f : (roll < 11 ? 0.05f : 0.025f));
+            }
 
             for (int x = 0; x < SCREENWIDTH; x++)
             {
