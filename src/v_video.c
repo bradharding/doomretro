@@ -1018,7 +1018,7 @@ void V_DrawMenuBorderPatch(int x, int y, patch_t *patch)
                 if (*source == GRAY3)
                 {
                     *destleft = tinttab50[*destleft + black];
-                    *destright = tinttab50[*destright];
+                    *destright = tinttab50[*destright + black];
                 }
                 else if (*source == DARKGRAY2)
                 {

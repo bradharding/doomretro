@@ -695,9 +695,9 @@ static void M_DrawMenuBorder(void)
     {
         byte    *dot = *screens + x;
 
-        *dot = tinttab40[*dot];
+        *dot = black40[*dot];
         dot += SCREENAREA - SCREENWIDTH;
-        *dot = tinttab40[*dot];
+        *dot = black40[*dot];
     }
 
     if (vid_widescreen || nowidescreen)
