@@ -1591,8 +1591,8 @@ static void ST_DrawWidgets(bool refresh)
                         int                 patchnum = i + 6;
 
                         if (neededcard == it_all3keys)
-                            patchnum = (viewplayer->cards[i] == CARDNOTFOUNDYET
-                                ? (viewplayer->cards[i + 3] == CARDNOTFOUNDYET ? i + 6 : i) : i + 3);
+                            patchnum = (viewplayer->cards[i] == CARDNOTFOUNDYET ?
+                                (viewplayer->cards[i + 3] == CARDNOTFOUNDYET ? i + 6 : i) : i + 3);
 
                         V_DrawPatch(keybox->x, keybox->y, 0, keybox->patch[patchnum]);
                     }

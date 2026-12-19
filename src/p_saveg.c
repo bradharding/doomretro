@@ -690,8 +690,8 @@ static void saveg_read_player_t(void)
     for (int i = 0; i < NUMMOBJTYPES; i++)
         viewplayer->monsterskilled[i] = saveg_read32();
 
-    viewplayer->distancetraveled = (!P_SaveGameVersionAtLeast(savegameversion_5_7_2)
-        ? saveg_read32() / UNITSPERFOOT : saveg_readdouble());
+    viewplayer->distancetraveled = (!P_SaveGameVersionAtLeast(savegameversion_5_7_2) ?
+        saveg_read32() / UNITSPERFOOT : saveg_readdouble());
 
     viewplayer->gamessaved = saveg_read32();
     viewplayer->itemspickedup_ammo_bullets = saveg_read32();

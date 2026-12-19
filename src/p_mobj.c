@@ -2143,8 +2143,8 @@ void P_SetBloodSplatColor(bloodsplat_t *splat)
     }
     else if (r_blood == r_blood_nofuzz)
     {
-        splat->viscolor = (splat->color == FUZZYBLOOD
-            ? colortranslation[REDBLOOD - 1][REDBLOODSPLATCOLOR] : splat->color);
+        splat->viscolor = (splat->color == FUZZYBLOOD ?
+            colortranslation[REDBLOOD - 1][REDBLOODSPLATCOLOR] : splat->color);
         splat->viscolfunc = bloodsplatcolfunc;
     }
     else if (r_blood == r_blood_all)

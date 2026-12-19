@@ -2942,8 +2942,8 @@ static uint64_t DEH_CalculateHash(void)
             hash = DEH_HashInteger(hash, info->pickupitemtype);
             hash = DEH_HashInteger(hash, info->pickupbonuscount);
             hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, info->pickupsound));
-            hash = DEH_HashString(hash, (deh_hash_translations && i < deh_hash_translationcapacity
-                ? deh_hash_translations[i] : NULL));
+            hash = DEH_HashString(hash, (deh_hash_translations && i < deh_hash_translationcapacity ?
+                deh_hash_translations[i] : NULL));
             hash = DEH_HashString(hash, info->pickupstringmnemonic);
         }
     }
@@ -2968,13 +2968,13 @@ static uint64_t DEH_CalculateHash(void)
         {
             hash = DEH_HashInteger(hash, state->flags);
             for (int j = 0; j < MAXSTATEARGS; j++)
-                hash = DEH_HashInteger(hash, ((defined_codeptr_args[i] & (1 << j)) ? state->args[j]
-                    : DEH_HashActionReference(DEH_ActionArgumentTable(state->action, j), state->args[j])));
+                hash = DEH_HashInteger(hash, ((defined_codeptr_args[i] & (1 << j)) ? state->args[j] :
+                    DEH_HashActionReference(DEH_ActionArgumentTable(state->action, j), state->args[j])));
         }
 
         if (deh_hash_featurelevel >= DEH_FEATURE_ID24)
-            hash = DEH_HashString(hash, (deh_hash_tranmaps && i < deh_hash_tranmapcapacity
-                ? deh_hash_tranmaps[i] : NULL));
+            hash = DEH_HashString(hash, (deh_hash_tranmaps && i < deh_hash_tranmapcapacity ?
+                deh_hash_tranmaps[i] : NULL));
     }
 
     for (int n = 0; n < DEH_HashTableCount(DEH_SPRITE); n++)
