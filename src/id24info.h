@@ -46,6 +46,7 @@ extern int  id24fuelcantype;
 extern int  id24fueltanktype;
 extern int  id24calamitybladetype;
 extern int  id24incineratortype;
+extern int  id24officelamptype;
 
 extern int  id24incineratorprojectiletype;
 extern int  id24calamitybladeprojectiletype;

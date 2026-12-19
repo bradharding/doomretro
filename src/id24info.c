@@ -3811,10 +3811,10 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* pickupbonuscount     */ 0,
         /* pickupsound          */ sfx_none,
         /* pickupstringmnemonic */ "",
-        /* name1                */ "office lamp (breakable)",
-        /* plural1              */ "office lamps (breakable)",
-        /* name2                */ "",
-        /* plural2              */ "",
+        /* name1                */ "office lamp",
+        /* plural1              */ "office lamps",
+        /* name2                */ "office lamp (breakable)",
+        /* plural2              */ "office lamps (breakable)",
         /* name3                */ "",
         /* plural3              */ "",
         /* angleoffset          */ 0
@@ -4439,6 +4439,7 @@ int     id24fuelcantype = -1;
 int     id24fueltanktype = -1;
 int     id24calamitybladetype = -1;
 int     id24incineratortype = -1;
+int     id24officelamptype = -1;
 
 int     id24incineratorprojectiletype = -1;
 int     id24calamitybladeprojectiletype = -1;
@@ -4601,6 +4602,7 @@ void ID24_Init(void)
     id24fueltanktype = mobjbase + 58;
     id24calamitybladetype = mobjbase + 59;
     id24incineratortype = mobjbase + 60;
+    id24officelamptype = mobjbase + 50;
 
     id24incineratorprojectiletype = mobjbase + 8;
     id24calamitybladeprojectiletype = mobjbase + 10;

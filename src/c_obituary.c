@@ -40,6 +40,7 @@
 #include "doomstat.h"
 #include "hu_stuff.h"
 #include "i_system.h"
+#include "id24info.h"
 #include "info.h"
 #include "m_config.h"
 #include "m_misc.h"
@@ -230,7 +231,7 @@ static const char *C_KillVerb(const mobjtype_t target, const bool gibbed)
 {
     if (target == MT_BARREL)
         return "exploded";
-    else if (target == MT_LAMP && legacyofrust)
+    else if ((target == MT_LAMP && legacyofrust) || (id24officelamptype >= 0 && target == id24officelamptype))
         return "broke";
     else
         return (gibbed ? s_GIBBED : s_KILLED);
