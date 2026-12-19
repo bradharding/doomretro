@@ -519,7 +519,7 @@ void R_DrawWallColumn(void)
             while (frac >= heightmask)
                 frac -= heightmask;
 
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (count > 2)
             {
@@ -580,7 +580,7 @@ void R_DrawWallColumn(void)
     }
     else
     {
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (count > 2)
             {
@@ -650,7 +650,7 @@ void R_DrawLowResDitheredWallColumn(void)
             while (frac >= heightmask)
                 frac -= heightmask;
 
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (--count)
             {
@@ -691,7 +691,7 @@ void R_DrawLowResDitheredWallColumn(void)
     }
     else
     {
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (--count)
             {
@@ -946,7 +946,7 @@ void R_DrawWallColumnWithBrightmap(void)
             while (frac >= heightmask)
                 frac -= heightmask;
 
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (--count)
             {
@@ -979,7 +979,7 @@ void R_DrawWallColumnWithBrightmap(void)
     }
     else
     {
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (--count)
             {
@@ -1031,7 +1031,7 @@ void R_DrawLowResDitheredWallColumnWithBrightmap(void)
             while (frac >= heightmask)
                 frac -= heightmask;
 
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (--count)
             {
@@ -1076,7 +1076,7 @@ void R_DrawLowResDitheredWallColumnWithBrightmap(void)
     }
     else
     {
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (--count)
             {
@@ -1139,7 +1139,7 @@ void R_DrawDitheredWallColumnWithBrightmap(void)
             while (frac >= heightmask)
                 frac -= heightmask;
 
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (--count)
             {
@@ -1176,7 +1176,7 @@ void R_DrawDitheredWallColumnWithBrightmap(void)
     }
     else
     {
-        if (ds_sectorcolormap == nocolormap)
+        if (dc_sectorcolormap == nocolormap)
         {
             while (--count)
             {
