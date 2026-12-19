@@ -4823,7 +4823,7 @@ static void killfunc2(char *cmd, char *parms)
                         M_snprintf(buffer, sizeof(buffer), "%s %s %s missile%s.",
                             playername, killed, temp, (kills == 1 ? "" : "s"));
 
-                    C_PlayerMessage(buffer);
+                    C_PlayerMessage("%s", buffer);
                     C_HideConsoleAndMenu();
                     HU_SetPlayerMessage(buffer, false, false);
                     viewplayer->cheated++;
@@ -4857,7 +4857,7 @@ static void killfunc2(char *cmd, char *parms)
                         M_snprintf(buffer, sizeof(buffer), "%s %s %s item%s.",
                             playername, killed, temp, (kills == 1 ? "" : "s"));
 
-                    C_PlayerMessage(buffer);
+                    C_PlayerMessage("%s", buffer);
                     C_HideConsoleAndMenu();
                     HU_SetPlayerMessage(buffer, false, false);
                     free(temp);
@@ -4888,7 +4888,7 @@ static void killfunc2(char *cmd, char *parms)
                         M_snprintf(buffer, sizeof(buffer), "%s %s %s decoration%s.",
                             playername, killed, temp, (kills == 1 ? "" : "s"));
 
-                    C_PlayerMessage(buffer);
+                    C_PlayerMessage("%s", buffer);
                     C_HideConsoleAndMenu();
                     HU_SetPlayerMessage(buffer, false, false);
                     viewplayer->cheated++;
@@ -4936,7 +4936,7 @@ static void killfunc2(char *cmd, char *parms)
                     else
                         M_snprintf(buffer, sizeof(buffer), "%s %s everything.", playername, killed);
 
-                    C_PlayerMessage(buffer);
+                    C_PlayerMessage("%s", buffer);
                     C_HideConsoleAndMenu();
                     HU_SetPlayerMessage(buffer, false, false);
                     viewplayer->cheated++;
@@ -4965,7 +4965,7 @@ static void killfunc2(char *cmd, char *parms)
                     else
                         M_snprintf(buffer, sizeof(buffer), "%s %s all corpses.", playername, killed);
 
-                    C_PlayerMessage(buffer);
+                    C_PlayerMessage("%s", buffer);
                     C_HideConsoleAndMenu();
                     HU_SetPlayerMessage(buffer, false, false);
                 }
@@ -4983,7 +4983,7 @@ static void killfunc2(char *cmd, char *parms)
                     else
                         M_snprintf(buffer, sizeof(buffer), "%s %s all blood splats.", playername, killed);
 
-                    C_PlayerMessage(buffer);
+                    C_PlayerMessage("%s", buffer);
                     C_HideConsoleAndMenu();
                     HU_SetPlayerMessage(buffer, false, false);
                 }
@@ -5013,7 +5013,7 @@ static void killfunc2(char *cmd, char *parms)
                         else
                             M_snprintf(buffer, sizeof(buffer), "%s %s %s.", playername, killed, temp);
 
-                        C_PlayerMessage(buffer);
+                        C_PlayerMessage("%s", buffer);
                         C_HideConsoleAndMenu();
                         HU_SetPlayerMessage(buffer, false, false);
                         viewplayer->cheated++;
@@ -5034,7 +5034,7 @@ static void killfunc2(char *cmd, char *parms)
                     else
                         M_snprintf(buffer, sizeof(buffer), "%s %s %s.", playername, killed, temp);
 
-                    C_PlayerMessage(buffer);
+                    C_PlayerMessage("%s", buffer);
                     C_HideConsoleAndMenu();
                     HU_SetPlayerMessage(buffer, false, false);
                     viewplayer->cheated++;
@@ -5129,7 +5129,7 @@ static void killfunc2(char *cmd, char *parms)
                                 mobjinfo[type].plural1);
                     }
 
-                    C_PlayerMessage(buffer);
+                    C_PlayerMessage("%s", buffer);
                     C_HideConsoleAndMenu();
                     HU_SetPlayerMessage(buffer, false, false);
                     viewplayer->cheated++;

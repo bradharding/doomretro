@@ -2545,7 +2545,7 @@ static void P_SecretFound(void)
         return;
 
     M_snprintf(buffer, sizeof(buffer), s_HUSTR_SECRETFOUND, C_GetPlayerName());
-    C_PlayerMessage(buffer);
+    C_PlayerMessage("%s", buffer);
 
     if (secretmessages)
     {
@@ -2568,7 +2568,7 @@ static void P_ShowMilestone(const char *format)
     char    buffer[133] = "";
 
     M_snprintf(buffer, sizeof(buffer), format, C_GetPlayerName());
-    C_PlayerMessage(buffer);
+    C_PlayerMessage("%s", buffer);
     HU_SetPlayerMessage(buffer, false, false);
     message_dontfuckwithme = true;
     message_secret = true;
