@@ -665,13 +665,7 @@ static void I_GetEvent(void)
                                     S_StartSound(NULL, sfx_swtchx);
 
                                 I_InitKeyboard();
-
-                                if (reopenautomap)
-                                {
-                                    reopenautomap = false;
-                                    AM_Start(true);
-                                    viewactive = false;
-                                }
+                                M_ReopenAutomap();
                             }
 
                             break;

@@ -3076,6 +3076,12 @@ static void M_DrawSlider(int x, int y, int width, int shadowwidth, float dot, fl
 
 void M_StartMessage(char *string, void (*routine)(int), bool input)
 {
+    if (automapactive)
+    {
+        AM_Stop();
+        reopenautomap = true;
+    }
+
     messagelastmenuactive = menuactive;
     messagetoprint = true;
     messagestring = string;
@@ -4824,7 +4830,8 @@ handlekey:
     // Take care of any messages that need input
     if (messagetoprint && !keydown)
     {
-        int ch;
+        const bool  restoreautomap = reopenautomap;
+        int         ch;
 
         if (key < 0)
             return true;
@@ -4858,12 +4865,19 @@ handlekey:
         keydown = (menuitemactivatedonrelease ? 0 : key);
         menuactive = messagelastmenuactive;
         messagetoprint = false;
+        reopenautomap = false;
         quitmessagebuttons = false;
         quitmessagebuttonhover = -1;
         pressedmessagebutton = -1;
 
         if (messageroutine)
             messageroutine(ch);
+
+        if (gamestate == GS_LEVEL && gameaction == ga_nothing && !endinggame && !quitting)
+        {
+            reopenautomap |= restoreautomap;
+            M_ReopenAutomap();
+        }
 
         functionkey = 0;
 
@@ -6110,6 +6124,20 @@ void M_Drawer(void)
         C_DrawConsoleEdge(openconsoleedgey);
 }
 
+void M_ReopenAutomap(void)
+{
+    if (reopenautomap && gamestate == GS_LEVEL && !menuactive && !messagetoprint && !paused)
+    {
+        reopenautomap = false;
+
+        if (!automapactive)
+        {
+            AM_Start(true);
+            viewactive = false;
+        }
+    }
+}
+
 //
 // M_CloseMenu
 //
@@ -6150,13 +6178,7 @@ void M_CloseMenu(void)
         }
 
         AM_SetAutomapSize(r_screensize);
-
-        if (reopenautomap)
-        {
-            reopenautomap = false;
-            AM_Start(true);
-            viewactive = false;
-        }
+        M_ReopenAutomap();
     }
 
     S_RestoreMusicVolume();

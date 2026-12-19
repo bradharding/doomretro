@@ -88,6 +88,7 @@ void M_Init(void);
 // does nothing if menu is already up.
 void M_OpenMainMenu(void);
 void M_CloseMenu(void);
+void M_ReopenAutomap(void);
 void M_EndGame(int choice);
 void M_CancelMenuInputPress(bool controlleronly);
 
