@@ -100,6 +100,9 @@ bool P_SetMobjState(mobj_t *mobj, statenum_t state)
             // Call action functions when the state is set
             if (st->action)
             {
+                if (id24dehacked && st->weaponaction)
+                    I_Error("Thing frame %i uses a weapon action.", state);
+
                 st->action(mobj, NULL, NULL);
 
                 // [BH] If action function changed the state, don't continue with the original state sequence
@@ -1012,7 +1015,10 @@ int P_FindDoomedNum(const int type)
         for (int j = 0; j < nummobjtypes; j++)
             hash[j].first = nummobjtypes;
 
-        for (int j = 0; j < nummobjtypes; j++)
+        for (int k = 0; k < nummobjtypes; k++)
+        {
+            const int   j = (id24dehacked ? nummobjtypes - 1 - k : k);
+
             if (mobjinfo[j].doomednum != -1)
             {
                 const int   h = (unsigned int)mobjinfo[j].doomednum % nummobjtypes;
@@ -1020,6 +1026,7 @@ int P_FindDoomedNum(const int type)
                 hash[j].next = hash[h].first;
                 hash[h].first = j;
             }
+        }
     }
 
     i = hash[(unsigned int)type % nummobjtypes].first;

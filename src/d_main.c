@@ -60,6 +60,7 @@
 #include "i_swap.h"
 #include "i_system.h"
 #include "i_timer.h"
+#include "id24info.h"
 #include "m_argv.h"
 #include "m_config.h"
 #include "m_menu.h"
@@ -713,7 +714,10 @@ static void D_DoomLoop(void)
     player_t    player = { 0 };
 
     viewplayer = &player;
-    memset(viewplayer, 0, sizeof(*viewplayer));
+    player.weaponowned = I_Calloc(numweapons, sizeof(*player.weaponowned));
+    player.ammo = I_Calloc(numammo, sizeof(*player.ammo));
+    player.maxammo = I_Calloc(numammo, sizeof(*player.maxammo));
+    P_InitAmmoAnimation();
 
     R_ExecuteSetViewSize();
 
@@ -1011,7 +1015,7 @@ void LoadDEHFile(char *path, bool autoloaded)
         if (!DehFileProcessed(dehpath))
         {
             if (!HasDehackedLump(path))
-                D_ProcessDehFile(dehpath, 0, autoloaded);
+                D_QueueDehFile(dehpath, autoloaded);
 
             if (dehfilecount < MAXDEHFILES)
             {
@@ -1027,7 +1031,7 @@ void LoadDEHFile(char *path, bool autoloaded)
         if (dehpath && !DehFileProcessed(dehpath))
         {
             if (!HasDehackedLump(path))
-                D_ProcessDehFile(dehpath, 0, autoloaded);
+                D_QueueDehFile(dehpath, autoloaded);
 
             if (dehfilecount < MAXDEHFILES)
             {
@@ -1755,18 +1759,20 @@ static bool D_CheckParms(void)
 
 static void D_ProcessDehOnCmdLine(void)
 {
-    int p = M_CheckParm("-deh");
+    bool deh = false;
 
-    if (p || (p = M_CheckParm("-bex")))
-    {
-        bool    deh = true;
+    for (int p = 1; p < myargc; p++)
+        if (*myargv[p] == '-')
+            deh = (M_StringCompare(myargv[p], "-deh") || M_StringCompare(myargv[p], "-bex"));
+        else if (deh)
+        {
+            char *path = D_TryFindWADByName(myargv[p]);
 
-        while (++p < myargc)
-            if (*myargv[p] == '-')
-                deh = (M_StringCompare(myargv[p], "-deh") || M_StringCompare(myargv[p], "-bex"));
-            else if (deh)
-                D_ProcessDehFile(D_TryFindWADByName(myargv[p]), 0, false);
-    }
+            if (path)
+                D_ProcessDehFile(path, 0, false);
+            else
+                C_Warning(1, "Couldn't find DeHackEd file \"%s\".", myargv[p]);
+        }
 }
 
 static void D_ProcessDehInWad(void)
@@ -1778,11 +1784,7 @@ static void D_ProcessDehInWad(void)
         D_ProcessDehFile(NULL, W_GetNumForNameFromResourceWAD("CHEXBEX"), true);
 
     if (!M_CheckParm("-nodeh") && !M_CheckParm("-nobex"))
-        for (int i = 0; i < numlumps; i++)
-            if (M_StringCompare(lumpinfo[i]->name, "DEHACKED")
-                && lumpinfo[i]->wadfile->type != LUMP
-                && !D_IsResourceWAD(lumpinfo[i]->wadfile->path))
-                D_ProcessDehFile(NULL, i, false);
+        W_ProcessDehackedLumps();
 
     for (int i = numlumps - 1; i >= 0; i--)
         if (M_StringCompare(lumpinfo[i]->name, "DEHACKED")
@@ -2324,8 +2326,13 @@ static void D_DoomMainSetup(void)
     I_InitController();
 
     D_ProcessOptionsInWad();
-    D_ProcessDehOnCmdLine();
+
+    if (id24res)
+        DEH_InitID24();
+
     D_ProcessDehInWad();
+    D_ProcessQueuedDehFiles();
+    D_ProcessDehOnCmdLine();
     D_PostProcessDeh();
     D_TranslateDehStrings();
     D_SetGameDescription();

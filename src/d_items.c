@@ -33,12 +33,17 @@
 ==============================================================================
 */
 
+#include <limits.h>
+#include <string.h>
+
 #include "d_items.h"
+#include "i_system.h"
 #include "info.h"
+#include "m_fixed.h"
 #include "sounds.h"
 #include "states.h"
 
-weaponinfo_t weaponinfo[NUMWEAPONS] =
+static weaponinfo_t builtinweapons[NUMWEAPONS] =
 {
     // fists
     {
@@ -359,6 +364,141 @@ weaponinfo_t weaponinfo[NUMWEAPONS] =
         /* carouselorder      */ 10
     }
 };
+
+static ammoinfo_t   builtinammo[NUMAMMO];
+static int          builtinmaxammo[NUMAMMO] = { 200, 50, 300, 50, 150 };
+static int          builtinclipammo[NUMAMMO] = { 10, 4, 20, 1, 10 };
+
+weaponinfo_t        *weaponinfo = builtinweapons;
+ammoinfo_t          *ammoinfo = builtinammo;
+int                 *maxammo = builtinmaxammo;
+int                 *clipammo = builtinclipammo;
+int                 numweapons = NUMWEAPONS;
+int                 numammo = NUMAMMO;
+
+static int          weaponcapacity = NUMWEAPONS;
+static int          ammocapacity = NUMAMMO;
+
+static void *D_GrowItems(void *items, const void *builtins, size_t size, int count, int capacity)
+{
+    if (items == builtins)
+    {
+        void    *grown = I_Malloc(capacity * size);
+
+        memcpy(grown, items, count * size);
+        return grown;
+    }
+
+    return I_Realloc(items, capacity * size);
+}
+
+static void D_SetWeaponDefaults(weaponinfo_t *weapon)
+{
+    weapon->allowswitchweapon = wp_nochange;
+    weapon->noswitchweapon = wp_nochange;
+    weapon->allowswitchitem = -1;
+    weapon->noswitchitem = -1;
+}
+
+void D_EnsureWeaponInfoCapacity(const int index)
+{
+    if (index >= weaponcapacity)
+    {
+        weaponcapacity = MAX(index + 1, weaponcapacity * 2);
+        weaponinfo = D_GrowItems(weaponinfo, builtinweapons, sizeof(*weaponinfo), numweapons, weaponcapacity);
+    }
+
+    while (numweapons <= index)
+    {
+        weaponinfo_t    *weapon = &weaponinfo[numweapons++];
+
+        memset(weapon, 0, sizeof(*weapon));
+
+        weapon->name = "custom weapon";
+        weapon->ammotype = am_noammo;
+        weapon->carouselicon = "SMUNKN";
+        weapon->carouselorder = -1;
+        weapon->slot = -1;
+        weapon->slotpriority = -1;
+        weapon->switchpriority = -1;
+
+        D_SetWeaponDefaults(weapon);
+    }
+}
+
+static void D_SetAmmoDefaults(ammoinfo_t *ammo)
+{
+    memset(ammo, 0, sizeof(*ammo));
+
+    ammo->skill[0] = 2 * FRACUNIT;
+    ammo->skill[1] = FRACUNIT;
+    ammo->skill[2] = FRACUNIT;
+    ammo->skill[3] = FRACUNIT;
+    ammo->skill[4] = 2 * FRACUNIT;
+}
+
+void D_EnsureAmmoInfoCapacity(const int index)
+{
+    if (index >= ammocapacity)
+    {
+        ammocapacity = MAX(index + 1, ammocapacity * 2);
+        ammoinfo = D_GrowItems(ammoinfo, builtinammo, sizeof(*ammoinfo), numammo, ammocapacity);
+        maxammo = D_GrowItems(maxammo, builtinmaxammo, sizeof(*maxammo), numammo, ammocapacity);
+        clipammo = D_GrowItems(clipammo, builtinclipammo, sizeof(*clipammo), numammo, ammocapacity);
+    }
+
+    while (numammo <= index)
+    {
+        D_SetAmmoDefaults(&ammoinfo[numammo]);
+        maxammo[numammo] = clipammo[numammo] = 0;
+        numammo++;
+    }
+}
+
+void D_SetLegacyAmmoAmounts(const ammotype_t type)
+{
+    ammoinfo_t  *ammo = &ammoinfo[type];
+    const int   clip = clipammo[type];
+
+    ammo->upgradedmax = MIN(maxammo[type], INT_MAX / 2) * 2;
+    ammo->amounts[0][0] = clip;
+    ammo->amounts[0][1] = MIN(clip, INT_MAX / 5) * 5;
+    ammo->amounts[0][2] = MIN(clip, INT_MAX / 2) * 2;
+    ammo->amounts[0][3] = clip;
+
+    for (int i = 0; i < 4; i++)
+        ammo->amounts[1][i] = ammo->amounts[0][i] / 2;
+
+    ammo->deathmatchweapon = ammo->amounts[0][1];
+}
+
+void D_InitItemInfo(void)
+{
+    static const int    slots[NUMWEAPONS] = { 1, 2, 3, 4, 5, 6, 7, 1, 3, 8, 9 };
+    static const int    priorities[NUMWEAPONS] = { 0, 6, 7, 8, 4, 10, 2, 5, 9, 11, 3 };
+
+    for (int i = 0; i < NUMWEAPONS; i++)
+    {
+        D_SetWeaponDefaults(&weaponinfo[i]);
+        weaponinfo[i].slot = slots[i];
+        weaponinfo[i].slotpriority = (i == wp_chainsaw || i == wp_supershotgun);
+        weaponinfo[i].switchpriority = priorities[i];
+    }
+
+    weaponinfo[wp_fist].initialowned = true;
+    weaponinfo[wp_fist].noswitchweapon = wp_chainsaw;
+    weaponinfo[wp_fist].allowswitchitem = 18;   // berserk
+    weaponinfo[wp_pistol].initialowned = true;
+    weaponinfo[wp_pistol].initialraised = true;
+
+    for (int i = 0; i < NUMAMMO; i++)
+    {
+        D_SetAmmoDefaults(&ammoinfo[i]);
+        D_SetLegacyAmmoAmounts(i);
+    }
+
+    ammoinfo[am_clip].initial = 50;
+}
 
 char *powerups[NUMPOWERS] =
 {

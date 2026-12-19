@@ -77,11 +77,6 @@ int         idkfa_armor_class = armortype_blue;
 int         bfgcells = BFGCELLS;
 bool        species_infighting = false;
 
-// a weapon is found with two clip loads,
-// a big item has five clip loads
-int         maxammo[] =  { 200, 50, 300, 50,   0 };
-int         clipammo[] = {  10,  4,  20,  1,  10 };
-
 int         cardsfound;
 mobjtype_t  prevtouchtype = MT_NULL;
 
@@ -190,10 +185,16 @@ bool P_TakeBackpack(void)
 
     viewplayer->backpack = false;
 
-    for (ammotype_t i = 0; i < NUMAMMO; i++)
+    for (ammotype_t i = 0; i < numammo; i++)
     {
-        viewplayer->maxammo[i] /= 2;
-        P_AnimateMaxAmmo(viewplayer->maxammo[i], i);
+        const int oldmax = viewplayer->maxammo[i];
+
+        if (id24dehacked)
+            viewplayer->maxammo[i] = (i != am_fuel || ID24_Active() ? maxammo[i] : 0);
+        else
+            viewplayer->maxammo[i] /= 2;
+
+        P_AnimateMaxAmmo(oldmax - viewplayer->maxammo[i], i);
 
         if (viewplayer->ammo[i] > viewplayer->maxammo[i])
         {
@@ -225,41 +226,31 @@ static void P_ShowPickupMessage(const mobj_t *special, char *message)
 // GET STUFF
 //
 
-//
-// P_GiveAmmo
-// Num is the number of clip loads,
-// not the individual count (0 = 1/2 clip).
-// Returns the amount of ammo given to the player
-//
-static int P_GiveAmmo(const ammotype_t ammotype, int num, const bool stat)
+static int P_GiveAmmoCount(const ammotype_t ammotype, const int amount, const bool stat)
 {
-    int                 oldammo;
-    const weapontype_t  readyweapon = viewplayer->readyweapon;
+    const weapontype_t readyweapon = viewplayer->readyweapon;
+    int oldammo;
+    int num;
+    int64_t scaled;
 
     if (ammotype == am_noammo)
         return 0;
 
-    if (viewplayer->ammo[ammotype] == viewplayer->maxammo[ammotype])
+    oldammo = viewplayer->ammo[ammotype];
+
+    if (amount <= 0 || oldammo >= viewplayer->maxammo[ammotype])
         return 0;
 
-    if (num)
-        num *= clipammo[ammotype];
-    else
-        num = clipammo[ammotype] / 2;
-
-    // give double ammo in trainer mode, you'll need in nightmare
-    if (gameskill == sk_baby || gameskill == sk_nightmare)
-        num *= 2;
-
-    oldammo = viewplayer->ammo[ammotype];
-    viewplayer->ammo[ammotype] = MIN(oldammo + num, viewplayer->maxammo[ammotype]);
+    scaled = (int64_t)amount * ammoinfo[ammotype].skill[BETWEEN(sk_baby, gameskill, sk_nightmare)] / FRACUNIT;
+    num = (scaled > INT_MAX ? INT_MAX : (int)scaled);
+    viewplayer->ammo[ammotype] = oldammo + MIN(num, viewplayer->maxammo[ammotype] - oldammo);
 
     if (num)
     {
         P_AnimateAmmo(oldammo - viewplayer->ammo[ammotype], ammotype);
 
         if (ammotype == weaponinfo[readyweapon].ammotype
-            || (viewplayer->pendingweapon != wp_nochange && !viewplayer->ammo[viewplayer->pendingweapon]))
+            || (viewplayer->pendingweapon != wp_nochange && ammotype == weaponinfo[viewplayer->pendingweapon].ammotype))
             ammohighlight = I_GetTimeMS() + HUD_AMMO_HIGHLIGHT_WAIT;
     }
 
@@ -267,7 +258,21 @@ static int P_GiveAmmo(const ammotype_t ammotype, int num, const bool stat)
         P_UpdateAmmoStat(ammotype, viewplayer->ammo[ammotype] - oldammo);
 
     // MBF21: take into account new weapon autoswitch flags
-    if ((weaponinfo[readyweapon].flags & WPF_AUTOSWITCHFROM)
+    if (id24dehacked)
+    {
+        weapontype_t    best = wp_nochange;
+
+        if ((weaponinfo[readyweapon].flags & WPF_AUTOSWITCHFROM) && weaponinfo[readyweapon].ammotype != ammotype)
+            for (int i = 0; i < numweapons; i++)
+                if (weaponinfo[i].ammotype == ammotype && !(weaponinfo[i].flags & WPF_NOAUTOSWITCHTO)
+                    && weaponinfo[i].ammopershot > oldammo && P_WeaponSelectable(i)
+                    && (best == wp_nochange || weaponinfo[i].switchpriority > weaponinfo[best].switchpriority))
+                    best = i;
+
+        if (best != wp_nochange)
+            P_AutoSwitchWeapon(best);
+    }
+    else if ((weaponinfo[readyweapon].flags & WPF_AUTOSWITCHFROM)
         && weaponinfo[readyweapon].ammotype != ammotype)
         for (int i = NUMWEAPONS - 1; i > readyweapon; i--)
             if (viewplayer->weaponowned[i]
@@ -287,6 +292,25 @@ static int P_GiveAmmo(const ammotype_t ammotype, int num, const bool stat)
     return num;
 }
 
+static int P_GiveAmmoCategory(const ammotype_t type, const int category, const bool stat)
+{
+    if (type == am_noammo || category < 0 || category > (PI_AMMOCATEGORY | PI_DROPPEDAMMO | PI_DEATHMATCHAMMO))
+        return 0;
+
+    if ((category & PI_DEATHMATCHAMMO) && (category & PI_AMMOCATEGORY) == PI_WEAPONAMMO)
+        return P_GiveAmmoCount(type, ammoinfo[type].deathmatchweapon, stat);
+
+    return P_GiveAmmoCount(type, ammoinfo[type].amounts[!!(category & PI_DROPPEDAMMO)][category & PI_AMMOCATEGORY], stat);
+}
+
+static int P_GiveAmmo(const ammotype_t type, const int clips, const bool stat)
+{
+    if (id24dehacked)
+        return P_GiveAmmoCategory(type, clips == 5 ? PI_BOXAMMO : (clips ? PI_CLIPAMMO : PI_DROPPEDAMMO), stat);
+
+    return P_GiveAmmoCount(type, clips ? MIN(clipammo[type], INT_MAX / clips) * clips : clipammo[type] / 2, stat);
+}
+
 //
 // P_GiveBackpack
 //
@@ -298,20 +322,31 @@ bool P_GiveBackpack(const bool giveammo, const bool stat)
     {
         viewplayer->backpack = true;
 
-        for (ammotype_t i = 0; i < NUMAMMO; i++)
+        for (ammotype_t i = 0; i < numammo; i++)
         {
-            P_AnimateMaxAmmo(viewplayer->maxammo[i], i);
-            viewplayer->maxammo[i] *= 2;
+            const int   oldmax = viewplayer->maxammo[i];
+
+            if (id24dehacked)
+                viewplayer->maxammo[i] = (i != am_fuel || ID24_Active() ? ammoinfo[i].upgradedmax : 0);
+            else
+                viewplayer->maxammo[i] = MIN(oldmax, INT_MAX / 2) * 2;
+
+            P_AnimateMaxAmmo(oldmax - viewplayer->maxammo[i], i);
         }
     }
 
-    for (ammotype_t i = 0; i < NUMAMMO; i++)
+    for (ammotype_t i = 0; i < numammo; i++)
     {
         if (viewplayer->ammo[i] < viewplayer->maxammo[i])
             result = true;
 
         if (giveammo)
-            P_GiveAmmo(i, 1, stat);
+        {
+            if (id24dehacked)
+                P_GiveAmmoCategory(i, PI_BACKPACKAMMO, stat);
+            else
+                P_GiveAmmo(i, 1, stat);
+        }
     }
 
     return result;
@@ -335,7 +370,7 @@ bool P_GiveFullAmmo(const bool id24)
     const bool  givefuel = (id24 || P_HasID24Items());
     bool        result = false;
 
-    for (ammotype_t i = 0; i < NUMAMMO; i++)
+    for (ammotype_t i = 0; i < numammo; i++)
         if ((givefuel || i != am_fuel) && viewplayer->ammo[i] < viewplayer->maxammo[i])
         {
             P_AnimateAmmo(viewplayer->ammo[i] - viewplayer->maxammo[i], i);
@@ -370,8 +405,12 @@ static bool P_GiveWeapon(const weapontype_t weapon, const bool dropped, const bo
     const ammotype_t    ammotype = weaponinfo[weapon].ammotype;
 
     if (ammotype != am_noammo)
-        // give one clip with a dropped weapon, two clips with a found weapon
-        gaveammo = P_GiveAmmo(ammotype, (dropped ? 1 : 2), stat);
+    {
+        if (id24dehacked)
+            gaveammo = P_GiveAmmoCategory(ammotype, PI_WEAPONAMMO | (dropped ? PI_DROPPEDAMMO : 0), stat);
+        else
+            gaveammo = P_GiveAmmo(ammotype, (dropped ? 1 : 2), stat);
+    }
 
     if (!viewplayer->weaponowned[weapon])
     {
@@ -467,6 +506,13 @@ bool P_GiveAllWeapons(const bool id24)
             result = true;
         }
     }
+
+    for (int i = NUMWEAPONS; i < numweapons; i++)
+        if (!viewplayer->weaponowned[i])
+        {
+            viewplayer->weaponowned[i] = true;
+            result = true;
+        }
 
     return result;
 }
@@ -826,7 +872,7 @@ bool P_TouchSpecialThing(mobj_t *special, const mobj_t *toucher, const bool mess
     if (info->pickupsound != sfx_none)
         sound = info->pickupsound;
 
-    id24pickup = (id24res && !legacyofrust
+    id24pickup = (!info->explicitpickup && id24res && !legacyofrust
         && (special->type == id24fuelcantype || special->type == id24fueltanktype
             || special->type == id24incineratortype || special->type == id24calamitybladetype));
 
@@ -861,8 +907,8 @@ bool P_TouchSpecialThing(mobj_t *special, const mobj_t *toucher, const bool mess
                 sound = sfx_wpnup;
         }
     }
-    else if (!spritebasedpickups
-        && (info->pickupitemtype != PI_NOITEM || info->pickupweapontype || info->pickupammotype))
+    else if (info->explicitpickup && (info->pickupitemtype != PI_NOITEM || info->pickupweapontype != wp_nochange
+        || (info->pickupammotype != am_noammo && info->pickupammocategory != PI_NOITEM)))
     {
         switch (info->pickupitemtype)
         {
@@ -871,7 +917,7 @@ bool P_TouchSpecialThing(mobj_t *special, const mobj_t *toucher, const bool mess
 
             case PI_BLUEKEY:
                 P_GiveCard(it_bluecard);
-                pickupmessage = s_GOTBLUESKUL;
+                pickupmessage = s_GOTBLUECARD;
                 break;
 
             case PI_YELLOWKEY:
@@ -1072,7 +1118,7 @@ bool P_TouchSpecialThing(mobj_t *special, const mobj_t *toucher, const bool mess
                 break;
 
             case PI_NOITEM:
-                if (info->pickupweapontype)
+                if (info->pickupweapontype != wp_nochange)
                 {
                     switch (info->pickupweapontype)
                     {
@@ -1168,100 +1214,63 @@ bool P_TouchSpecialThing(mobj_t *special, const mobj_t *toucher, const bool mess
 
                             break;
                         }
+
+                        default:
+                            if (info->pickupweapontype == wp_id24incinerator || info->pickupweapontype == wp_id24calamityblade)
+                                ID24_Activate();
+
+                            if (!P_GiveWeapon(info->pickupweapontype, (special->flags & MF_DROPPED), stat))
+                                return false;
+
+                            if (sound == sfx_itemup)
+                                sound = sfx_wpnup;
+
+                            break;
                     }
                 }
-                else if (info->pickupammotype)
+                else if (info->pickupammotype != am_noammo)
                 {
-                    switch (info->pickupammotype)
+                    const ammotype_t    ammo = info->pickupammotype;
+                    const int           category = info->pickupammocategory;
+                    const int           modified = (category | (special->flags & MF_DROPPED ? PI_DROPPEDAMMO : 0));
+
+                    if (ammo == am_fuel)
+                        ID24_Activate();
+
+                    if (!P_GiveAmmoCategory(ammo, modified, stat))
+                        return false;
+
+                    if ((category & PI_AMMOCATEGORY) == PI_CLIPAMMO)
                     {
-                        case (am_clip):
-                            if (info->pickupammocategory == PI_CLIPAMMO)
-                            {
-                                if (!P_GiveAmmo(am_clip, !(special->flags & MF_DROPPED), stat))
-                                    return false;
-
-                                pickupmessage = s_GOTCLIP;
-                            }
-                            else if (info->pickupammocategory == PI_BOXAMMO)
-                            {
-                                if (!P_GiveAmmo(am_clip, 5, stat))
-                                    return false;
-
-                                pickupmessage = s_GOTCLIPBOX;
-                            }
-
-                            break;
-
-                        case (am_shell):
-                            if (info->pickupammocategory == PI_CLIPAMMO)
-                            {
-                                const int   ammogiven = P_GiveAmmo(am_shell, 1, stat);
-
-                                if (!ammogiven)
-                                    return false;
-
-                                if (ammogiven == clipammo[am_shell] || deh_strlookup[p_GOTSHELLS].assigned == 2 || hacx)
-                                    pickupmessage = s_GOTSHELLS;
-                                else
-                                    pickupmessage = s_GOTSHELLSX2;
-                            }
-                            else if (info->pickupammocategory == PI_BOXAMMO)
-                            {
-                                if (!P_GiveAmmo(am_shell, 5, stat))
-                                    return false;
-
-                                pickupmessage = s_GOTSHELLBOX;
-                            }
-
-                            break;
-
-                        case (am_cell):
-                            if (info->pickupammocategory == PI_CLIPAMMO)
-                            {
-                                const int   ammogiven = P_GiveAmmo(am_cell, 1, stat);
-
-                                if (!ammogiven)
-                                    return false;
-
-                                if (ammogiven == clipammo[am_cell] || deh_strlookup[p_GOTCELL].assigned == 2 || hacx)
-                                    pickupmessage = s_GOTCELL;
-                                else
-                                    pickupmessage = s_GOTCELLX2;
-                            }
-                            else if (info->pickupammocategory == PI_BOXAMMO)
-                            {
-                                if (!P_GiveAmmo(am_cell, 5, stat))
-                                    return false;
-
-                                pickupmessage = s_GOTCELLBOX;
-                            }
-
-                            break;
-
-                        case (am_misl):
-                            if (info->pickupammocategory == PI_CLIPAMMO)
-                            {
-                                const int   ammogiven = P_GiveAmmo(am_misl, 1, stat);
-
-                                if (!ammogiven)
-                                    return false;
-
-                                if (ammogiven == clipammo[am_misl] || deh_strlookup[p_GOTROCKET].assigned == 2 || hacx)
-                                    pickupmessage = s_GOTROCKET;
-                                else
-                                    pickupmessage = s_GOTROCKETX2;
-                            }
-                            else if (info->pickupammocategory == PI_BOXAMMO)
-                            {
-                                if (!P_GiveAmmo(am_misl, 5, stat))
-                                    return false;
-
-                                pickupmessage = s_GOTROCKBOX;
-                            }
-
-                            break;
+                        if (ammo == am_clip)
+                            pickupmessage = s_GOTCLIP;
+                        else if (ammo == am_shell)
+                            pickupmessage = s_GOTSHELLS;
+                        else if (ammo == am_cell)
+                            pickupmessage = s_GOTCELL;
+                        else if (ammo == am_misl)
+                            pickupmessage = s_GOTROCKET;
+                        else if (ammo == am_fuel)
+                            pickupmessage = s_ID24_GOTFUELCAN;
+                    }
+                    else if ((category & PI_AMMOCATEGORY) == PI_BOXAMMO)
+                    {
+                        if (ammo == am_clip)
+                            pickupmessage = s_GOTCLIPBOX;
+                        else if (ammo == am_shell)
+                            pickupmessage = s_GOTSHELLBOX;
+                        else if (ammo == am_cell)
+                            pickupmessage = s_GOTCELLBOX;
+                        else if (ammo == am_misl)
+                            pickupmessage = s_GOTROCKBOX;
+                        else if (ammo == am_fuel)
+                            pickupmessage = s_ID24_GOTFUELTANK;
                     }
                 }
+                break;
+
+            default:
+                return false;
         }
     }
     else
@@ -2283,12 +2292,7 @@ void P_DamageMobj(mobj_t *target, mobj_t *inflicter, mobj_t *source, int damage,
     }
 
     if (target == source || target == inflicter)
-    {
-        if (source)
-            damage = FixedMul(damage, source->info->selfdamage);
-        else if (inflicter)
-            damage = FixedMul(damage, inflicter->info->selfdamage);
-    }
+        damage = FixedMul(damage, target->info->selfdamage);
 
     if (source)
         splayer = source->player;

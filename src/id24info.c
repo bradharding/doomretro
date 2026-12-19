@@ -33,6 +33,7 @@
 ==============================================================================
 */
 
+#include "d_deh.h"
 #include "d_player.h"
 #include "doomstat.h"
 #include "hu_stuff.h"
@@ -4503,6 +4504,8 @@ bool ID24_IsPlaceable(const int type)
         && *mobjinfo[type].name1);
 }
 
+static void ID24_InitWeapons(void);
+
 void ID24_Init(void)
 {
     const int   oldnumsprites = numsprites;
@@ -4510,13 +4513,20 @@ void ID24_Init(void)
     const int   oldnumsfx = numsfx;
     const int   oldnummobjtypes = nummobjtypes;
 
-    if (!id24res || id24nummobjs)
+    if (id24nummobjs)
         return;
 
     sprbase = oldnumsprites;
     statebase = oldnumstates;
     sfxbase = oldnumsfx;
     mobjbase = oldnummobjtypes;
+
+    DEH_RegisterIDs(DEH_SPRITE, DEH_ID24_BASE, sprbase, NUMID24SPRITES);
+    DEH_RegisterIDs(DEH_FRAME, DEH_ID24_BASE, statebase, NUMID24STATES);
+    DEH_RegisterIDs(DEH_SOUND, DEH_ID24_BASE, sfxbase, NUMID24SFX);
+    DEH_RegisterIDs(DEH_THING, DEH_ID24_BASE, mobjbase, NUMID24MOBJS);
+    DEH_RegisterIDs(DEH_WEAPON, DEH_ID24_BASE, wp_id24incinerator, 2);
+    DEH_RegisterIDs(DEH_AMMO, DEH_ID24_BASE, am_fuel, 1);
 
     dsdh_EnsureSpritesCapacity(oldnumsprites + NUMID24SPRITES);
 
@@ -4556,9 +4566,6 @@ void ID24_Init(void)
             state->args[j] = ID24_Remap(state->args[j]);
 
         deh_codeptr[statebase + i] = state->action;
-
-        // stop D_PostProcessDeh() replacing the arguments with defaults
-        defined_codeptr_args[statebase + i] = 0xFF;
     }
 
     numstates = oldnumstates + NUMID24STATES;
@@ -4597,6 +4604,8 @@ void ID24_Init(void)
 
     id24incineratorprojectiletype = mobjbase + 8;
     id24calamitybladeprojectiletype = mobjbase + 10;
+
+    ID24_InitWeapons();
 }
 
 int ID24_State(const int offset)
@@ -4604,26 +4613,19 @@ int ID24_State(const int offset)
     return (id24nummobjs ? statebase + offset : S_NULL);
 }
 
+bool ID24_IsState(const int state)
+{
+    return (id24nummobjs && state >= statebase && state < statebase + NUMID24STATES);
+}
+
 bool ID24_Active(void)
 {
     return id24active;
 }
 
-void ID24_Activate(void)
+static void ID24_InitWeapons(void)
 {
-    weaponinfo_t    *weapon;
-
-    if (id24active || !id24nummobjs || legacyofrust)
-        return;
-
-    id24active = true;
-
-    maxammo[am_fuel] = 150;
-
-    if (viewplayer)
-        viewplayer->maxammo[am_fuel] = (viewplayer->backpack ? 300 : 150);
-
-    weapon = &weaponinfo[wp_id24incinerator];
+    weaponinfo_t    *weapon = &weaponinfo[wp_id24incinerator];
 
     weapon->weaponsprite = ID24_Remap(I24SPR_FLMG);
     weapon->ammosprite = ID24_Remap(I24SPR_FCPU);
@@ -4644,6 +4646,17 @@ void ID24_Activate(void)
     weapon->atkstate = ID24_State(354);
     weapon->flashstate = S_NULL;
     weapon->altered = true;
+}
+
+void ID24_Activate(void)
+{
+    if (id24active || !id24nummobjs || legacyofrust)
+        return;
+
+    id24active = true;
+
+    if (viewplayer)
+        viewplayer->maxammo[am_fuel] = (viewplayer->backpack ? ammoinfo[am_fuel].upgradedmax : maxammo[am_fuel]);
 
     HU_UpdateWeaponIcon(wp_id24incinerator);
     HU_UpdateWeaponIcon(wp_id24calamityblade);

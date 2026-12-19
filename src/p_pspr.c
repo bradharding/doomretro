@@ -33,10 +33,12 @@
 ==============================================================================
 */
 
+#include "d_deh.h"
 #include "doomstat.h"
 #include "g_game.h"
 #include "hu_stuff.h"
 #include "i_controller.h"
+#include "i_system.h"
 #include "i_timer.h"
 #include "id24info.h"
 #include "m_config.h"
@@ -93,6 +95,9 @@ static void P_SetPlayerSpritePtr(pspdef_t *psp, statenum_t stnum)
             // Modified handling.
             if (state->action)
             {
+                if (id24dehacked && !state->weaponaction)
+                    I_Error("Weapon frame %i uses a thing action.", stnum);
+
                 state->action(viewplayer->mo, viewplayer, psp);
 
                 if (!psp->state)
@@ -121,7 +126,7 @@ static void P_BringUpWeapon(void)
     const weapontype_t  pendingweapon = viewplayer->pendingweapon;
     const unsigned int  weapon = (pendingweapon == wp_nochange ? viewplayer->readyweapon : pendingweapon);
 
-    if (weapon >= NUMWEAPONS)
+    if (weapon >= (unsigned int)numweapons)
         return;
 
     if (pendingweapon == wp_chainsaw)
@@ -131,6 +136,13 @@ static void P_BringUpWeapon(void)
     viewplayer->psprites[ps_weapon].sy = WEAPONBOTTOM + FRACUNIT * 2;
 
     P_SetPlayerSprite(ps_weapon, weaponinfo[weapon].upstate);
+}
+
+static bool P_OwnsLoadedWeapon(const weapontype_t weapon)
+{
+    const ammotype_t    ammo = weaponinfo[weapon].ammotype;
+
+    return (viewplayer->weaponowned[weapon] && (ammo == am_noammo || viewplayer->ammo[ammo] >= weaponinfo[weapon].ammopershot));
 }
 
 //
@@ -150,25 +162,31 @@ bool P_CheckAmmo(const weapontype_t weapon)
     if (viewplayer->ammo[ammotype] >= weaponinfo[weapon].ammopershot && viewplayer->weaponowned[weapon])
         return true;
 
+    if (id24dehacked)
+    {
+        weapontype_t    next = wp_nochange;
+
+        for (int i = 0; i < numweapons; i++)
+            if (i != weapon && P_WeaponSelectable(i)
+                && (next == wp_nochange || weaponinfo[i].switchpriority > weaponinfo[next].switchpriority))
+                next = i;
+
+        viewplayer->pendingweapon = next;
+        return false;
+    }
+
     // Out of ammo, pick a weapon to change to.
-    if (viewplayer->weaponowned[wp_id24incinerator]
-        && viewplayer->ammo[weaponinfo[wp_id24incinerator].ammotype] >= weaponinfo[wp_id24incinerator].ammopershot)
+    if (P_OwnsLoadedWeapon(wp_id24incinerator))
         viewplayer->pendingweapon = wp_id24incinerator;
-    else if (viewplayer->weaponowned[wp_plasma]
-        && viewplayer->ammo[weaponinfo[wp_plasma].ammotype] >= weaponinfo[wp_plasma].ammopershot)
+    else if (P_OwnsLoadedWeapon(wp_plasma))
         viewplayer->pendingweapon = wp_plasma;
-    else if (viewplayer->weaponowned[wp_supershotgun]
-        && viewplayer->ammo[weaponinfo[wp_supershotgun].ammotype] >= weaponinfo[wp_supershotgun].ammopershot
-        && viewplayer->preferredshotgun == wp_supershotgun)
+    else if (P_OwnsLoadedWeapon(wp_supershotgun) && viewplayer->preferredshotgun == wp_supershotgun)
         viewplayer->pendingweapon = wp_supershotgun;
-    else if (viewplayer->weaponowned[wp_chaingun]
-        && viewplayer->ammo[weaponinfo[wp_chaingun].ammotype] >= weaponinfo[wp_chaingun].ammopershot)
+    else if (P_OwnsLoadedWeapon(wp_chaingun))
         viewplayer->pendingweapon = wp_chaingun;
-    else if (viewplayer->weaponowned[wp_shotgun]
-        && viewplayer->ammo[weaponinfo[wp_shotgun].ammotype] >= weaponinfo[wp_shotgun].ammopershot)
+    else if (P_OwnsLoadedWeapon(wp_shotgun))
         viewplayer->pendingweapon = wp_shotgun;
-    else if (viewplayer->weaponowned[wp_pistol]
-        && viewplayer->ammo[weaponinfo[wp_pistol].ammotype] >= weaponinfo[wp_pistol].ammopershot)
+    else if (P_OwnsLoadedWeapon(wp_pistol))
         viewplayer->pendingweapon = wp_pistol;
     else if (viewplayer->weaponowned[wp_chainsaw])
         viewplayer->pendingweapon = wp_chainsaw;
@@ -406,7 +424,7 @@ void A_Raise(mobj_t *actor, player_t *player, pspdef_t *psp)
     quickswitchweapon = wp_nochange;
     psp->sy = WEAPONTOP;
 
-    if (weapon >= NUMWEAPONS)
+    if (weapon >= (unsigned int)numweapons)
     {
         P_SetPlayerSprite(ps_weapon, S_NULL);
         return;

@@ -88,7 +88,35 @@ typedef struct
     patch_t         *weaponpatch;
     patch_t         *ammopatch;
     short           ammowidth;
+    int             slot;
+    int             slotpriority;
+    int             switchpriority;
+    bool            initialowned;
+    bool            initialraised;
+    weapontype_t    allowswitchweapon;
+    weapontype_t    noswitchweapon;
+    int             allowswitchitem;
+    int             noswitchitem;
 } weaponinfo_t;
 
-extern weaponinfo_t weaponinfo[NUMWEAPONS];
+typedef struct
+{
+    int             initial;
+    int             upgradedmax;
+    int             amounts[2][4];
+    int             deathmatchweapon;
+    fixed_t         skill[5];
+} ammoinfo_t;
+
+extern weaponinfo_t *weaponinfo;
+extern ammoinfo_t   *ammoinfo;
+extern int          *maxammo;
+extern int          *clipammo;
+extern int          numweapons;
+extern int          numammo;
 extern char         *powerups[NUMPOWERS];
+
+void D_InitItemInfo(void);
+void D_EnsureWeaponInfoCapacity(int index);
+void D_EnsureAmmoInfoCapacity(int index);
+void D_SetLegacyAmmoAmounts(ammotype_t type);

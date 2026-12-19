@@ -125,7 +125,11 @@ void P_MovePlayer(void);
 void P_PlayerThink(void);
 void P_ResurrectPlayer(const int health);
 void P_ChangeWeapon(weapontype_t newweapon, bool best);
+bool P_WeaponSelectable(weapontype_t weapon);
+weapontype_t P_WeaponInSlot(int slot);
+weapontype_t P_CycleWeapon(bool backwards);
 
+void P_InitAmmoAnimation(void);
 void P_AnimateAllStatsFromStart(void);
 void P_AnimateHealth(const int diff);
 void P_AnimateArmor(const int diff);
@@ -359,8 +363,6 @@ extern int          soul_health;
 extern int          mega_health;
 extern int          bfgcells;
 extern bool         species_infighting;
-extern int          maxammo[];
-extern int          clipammo[];
 extern mobjtype_t   prevtouchtype;
 
 //

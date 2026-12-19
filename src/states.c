@@ -1552,24 +1552,28 @@ void dsdh_EnsureStatesCapacity(const int limit)
     if (first_allocation)
     {
         states = NULL;
-        array_grow(states, old_numstates + limit);
+        array_grow(states, MAX(limit + 1, old_numstates * 2));
         memcpy(states, original_states, old_numstates * sizeof(*states));
         first_allocation = false;
     }
-    else
-        array_grow(states, limit);
+    else if (limit >= array_capacity(states))
+        array_grow(states, MAX(array_capacity(states), limit + 1 - array_capacity(states)));
 
-    numstates = array_capacity(states);
+    numstates = limit + 1;
     size_delta = numstates - old_numstates;
     memset(states + old_numstates, 0, size_delta * sizeof(*states));
 
-    array_grow(seenstate_tab, size_delta);
+    if (limit >= array_capacity(seenstate_tab))
+    {
+        const int growth = array_capacity(states) - array_capacity(seenstate_tab);
+
+        array_grow(seenstate_tab, growth);
+        array_grow(deh_codeptr, growth);
+        array_grow(defined_codeptr_args, growth);
+    }
+
     memset(seenstate_tab + old_numstates, 0, size_delta * sizeof(*seenstate_tab));
-
-    array_grow(deh_codeptr, size_delta);
     memset(deh_codeptr + old_numstates, 0, size_delta * sizeof(*deh_codeptr));
-
-    array_grow(defined_codeptr_args, size_delta);
     memset(defined_codeptr_args + old_numstates, 0, size_delta * sizeof(*defined_codeptr_args));
 
     for (int i = old_numstates; i < numstates; i++)

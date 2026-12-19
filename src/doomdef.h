@@ -218,7 +218,7 @@ typedef enum
     NUMWEAPONS,
 
     // No pending weapon change.
-    wp_nochange
+    wp_nochange = -1
 } weapontype_t;
 
 // Ammunition types defined.
@@ -231,7 +231,7 @@ typedef enum
     am_fuel,    // ID24 Incinerator, Calamity Blade.
     NUMAMMO,
 
-    am_noammo
+    am_noammo = -1
 } ammotype_t;
 
 // Power up artifacts.

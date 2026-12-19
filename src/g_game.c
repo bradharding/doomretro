@@ -287,6 +287,12 @@ void G_NextWeapon(void)
     if (viewplayer->health <= 0)
         return;
 
+    if (id24dehacked)
+    {
+        P_ChangeWeapon(P_CycleWeapon(false), false);
+        return;
+    }
+
     do
     {
         i = weaponinfo[i].nextweapon;
@@ -326,6 +332,12 @@ void G_PrevWeapon(void)
 
     if (viewplayer->health <= 0)
         return;
+
+    if (id24dehacked)
+    {
+        P_ChangeWeapon(P_CycleWeapon(true), false);
+        return;
+    }
 
     do
     {
@@ -437,7 +449,16 @@ static void G_QuickMelee(ticcmd_t *cmd, const bool held)
             else
             {
                 // switch back to the weapon that was equipped before
-                cmd->buttons |= (BT_CHANGE | BT_NOBEST | BT_QUICKSWITCH | (quickmeleeweapon << BT_WEAPONSHIFT));
+                cmd->buttons |= (BT_CHANGE | BT_NOBEST | BT_QUICKSWITCH);
+
+                if (quickmeleeweapon >= NUMWEAPONS)
+                {
+                    cmd->buttons |= BT_WEAPONSLOT;
+                    cmd->weapon = quickmeleeweapon;
+                }
+                else
+                    cmd->buttons |= (quickmeleeweapon << BT_WEAPONSHIFT);
+
                 quickmeleereturning = true;
             }
 
@@ -597,7 +618,9 @@ void G_QueueJump(void)
 //
 void G_BuildTiccmd(ticcmd_t *cmd)
 {
+    static int  prevweaponbuttons;
     const int   buttons = queuedbuttons;
+    const int   weaponbuttons = (id24dehacked ? controllerbuttons & ~prevweaponbuttons : controllerbuttons);
     bool        strafe;
     bool        lookup;
     bool        lookdown;
@@ -607,6 +630,7 @@ void G_BuildTiccmd(ticcmd_t *cmd)
     int         side = 0;
 
     queuedbuttons = 0;
+    prevweaponbuttons = controllerbuttons;
 
     // [BH] This needs to be reset every tic, even if automap open and follow mode off
     memset(cmd, 0, sizeof(ticcmd_t));
@@ -802,7 +826,7 @@ void G_BuildTiccmd(ticcmd_t *cmd)
             }
             else if (mousebuttons[*mouseweapons[i]])
             {
-                if (viewplayer->readyweapon != i
+                if (id24dehacked || viewplayer->readyweapon != i
                     || (i == wp_fist && viewplayer->weaponowned[wp_chainsaw])
                     || (i == wp_shotgun && viewplayer->weaponowned[wp_supershotgun]))
                 {
@@ -811,9 +835,9 @@ void G_BuildTiccmd(ticcmd_t *cmd)
                     break;
                 }
             }
-            else if (controllerbuttons & *controllerweapons[i])
+            else if (weaponbuttons & *controllerweapons[i])
             {
-                if (viewplayer->readyweapon != i
+                if (id24dehacked || viewplayer->readyweapon != i
                     || (i == wp_fist && viewplayer->weaponowned[wp_chainsaw])
                     || (i == wp_shotgun && viewplayer->weaponowned[wp_supershotgun]))
                 {
@@ -823,7 +847,7 @@ void G_BuildTiccmd(ticcmd_t *cmd)
             }
         }
 
-        if (!(cmd->buttons & BT_CHANGE) && ID24_Active())
+        if (!(cmd->buttons & BT_CHANGE) && (ID24_Active() || id24dehacked))
             for (int i = 0; i < 2; i++)
             {
                 const weapontype_t  weapon = wp_id24incinerator + i;
@@ -844,16 +868,16 @@ void G_BuildTiccmd(ticcmd_t *cmd)
                 }
                 else if (mousebuttons[*mouseweaponsID24[i]])
                 {
-                    if (viewplayer->readyweapon != weapon)
+                    if (id24dehacked || viewplayer->readyweapon != weapon)
                     {
                         cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
                         mousebuttons[*mouseweaponsID24[i]] = false;
                         break;
                     }
                 }
-                else if (controllerbuttons & *controllerweaponsID24[i])
+                else if (weaponbuttons & *controllerweaponsID24[i])
                 {
-                    if (viewplayer->readyweapon != weapon)
+                    if (id24dehacked || viewplayer->readyweapon != weapon)
                     {
                         cmd->buttons |= (BT_CHANGE | (weapon << BT_WEAPONSHIFT));
                         break;
@@ -1040,17 +1064,46 @@ void G_BuildTiccmd(ticcmd_t *cmd)
 
 static void G_SetInitialWeapon(void)
 {
-    viewplayer->weaponowned[wp_fist] = true;
-    viewplayer->weaponowned[wp_pistol] = true;
-    viewplayer->ammo[am_clip] = initial_bullets;
-    viewplayer->readyweapon = (!initial_bullets && weaponinfo[wp_pistol].ammotype != am_noammo ?
-        wp_fist : wp_pistol);
+    if (id24dehacked)
+    {
+        viewplayer->readyweapon = wp_nochange;
+
+        for (int i = 0; i < numweapons; i++)
+        {
+            viewplayer->weaponowned[i] = weaponinfo[i].initialowned;
+
+            if (weaponinfo[i].initialowned && weaponinfo[i].initialraised)
+            {
+                if (viewplayer->readyweapon != wp_nochange)
+                    I_Error("ID24HACKED specifies more than one initially owned and raised weapon.");
+
+                viewplayer->readyweapon = i;
+            }
+        }
+
+        if (viewplayer->readyweapon == wp_nochange)
+            I_Error("ID24HACKED does not specify an initially owned and raised weapon.");
+    }
+    else
+    {
+        viewplayer->weaponowned[wp_fist] = true;
+        viewplayer->weaponowned[wp_pistol] = true;
+        viewplayer->readyweapon = (!initial_bullets && weaponinfo[wp_pistol].ammotype != am_noammo ? wp_fist : wp_pistol);
+    }
+
     viewplayer->pendingweapon = viewplayer->readyweapon;
     viewplayer->lastweapon = wp_nochange;
     G_ResetQuickMelee();
 
-    for (ammotype_t i = 0; i < NUMAMMO; i++)
-        viewplayer->maxammo[i] = maxammo[i];
+    for (ammotype_t i = 0; i < numammo; i++)
+    {
+        viewplayer->maxammo[i] = (i != am_fuel || ID24_Active() ? maxammo[i] : 0);
+        viewplayer->ammo[i] = (id24dehacked ? ammoinfo[i].initial : (i == am_clip ? initial_bullets : 0));
+    }
+
+    if (viewplayer->weaponowned[wp_id24incinerator] || viewplayer->weaponowned[wp_id24calamityblade]
+        || viewplayer->ammo[am_fuel])
+        ID24_Activate();
 }
 
 //
@@ -1068,8 +1121,7 @@ static void G_ResetPlayer(void)
     viewplayer->preferredshotgun = wp_shotgun;
     viewplayer->fistorchainsaw = wp_fist;
     viewplayer->backpack = false;
-    memset(viewplayer->weaponowned, false, sizeof(viewplayer->weaponowned));
-    memset(viewplayer->ammo, 0, sizeof(viewplayer->ammo));
+    memset(viewplayer->weaponowned, 0, numweapons * sizeof(*viewplayer->weaponowned));
     resetinventory = false;
 
     G_SetInitialWeapon();
@@ -1214,10 +1266,8 @@ void G_DoLoadLevel(void)
     armorhighlight = 0;
     healthhighlight = 0;
 
-    ammodiff[am_clip] = 0;
-    ammodiff[am_shell] = 0;
-    ammodiff[am_misl] = 0;
-    ammodiff[am_cell] = 0;
+    memset(ammodiff, 0, numammo * sizeof(*ammodiff));
+    memset(maxammodiff, 0, numammo * sizeof(*maxammodiff));
     armordiff = 0;
     healthdiff = 0;
 
@@ -1719,7 +1769,7 @@ static void G_PlayerFinishLevel(void)
     st_palette = 0;                     // [JN] Also no inner palette changes
 
     // [BH] switch to chainsaw if player has it and ends map with fists selected
-    if (viewplayer->readyweapon == wp_fist && viewplayer->weaponowned[wp_chainsaw])
+    if (!id24dehacked && viewplayer->readyweapon == wp_fist && viewplayer->weaponowned[wp_chainsaw])
         viewplayer->readyweapon = wp_chainsaw;
 
     viewplayer->fistorchainsaw = (viewplayer->weaponowned[wp_chainsaw] ? wp_chainsaw : wp_fist);
@@ -1740,8 +1790,15 @@ void G_PlayerReborn(void)
     int deaths = viewplayer->deaths;
     int suicides = viewplayer->suicides;
     int cheats = viewplayer->cheats;
+    int *weaponowned = viewplayer->weaponowned;
+    int *ammo = viewplayer->ammo;
+    int *maxinventoryammo = viewplayer->maxammo;
 
     memset(viewplayer, 0, sizeof(*viewplayer));
+    memset(weaponowned, 0, numweapons * sizeof(*weaponowned));
+    viewplayer->weaponowned = weaponowned;
+    viewplayer->ammo = ammo;
+    viewplayer->maxammo = maxinventoryammo;
 
     viewplayer->killcount = killcount;
     viewplayer->itemcount = itemcount;
@@ -2249,10 +2306,8 @@ void G_DoLoadGame(void)
     armorhighlight = 0;
     healthhighlight = 0;
 
-    ammodiff[am_clip] = 0;
-    ammodiff[am_shell] = 0;
-    ammodiff[am_misl] = 0;
-    ammodiff[am_cell] = 0;
+    memset(ammodiff, 0, numammo * sizeof(*ammodiff));
+    memset(maxammodiff, 0, numammo * sizeof(*maxammodiff));
     armordiff = 0;
     healthdiff = 0;
 

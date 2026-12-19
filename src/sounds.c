@@ -40,6 +40,7 @@
 #include "doomdef.h"
 #include "i_system.h"
 #include "m_array.h"
+#include "m_fixed.h"
 #include "m_misc.h"
 #include "sounds.h"
 
@@ -523,18 +524,19 @@ void dsdh_EnsureSFXCapacity(const int limit)
     if (first_allocation)
     {
         s_sfx = NULL;
-        array_grow(s_sfx, old_numsfx + limit);
+        array_grow(s_sfx, MAX(limit + 1, old_numsfx * 2));
         memcpy(s_sfx, original_s_sfx, old_numsfx * sizeof(*s_sfx));
         first_allocation = false;
     }
-    else
-        array_grow(s_sfx, limit);
+    else if (limit >= array_capacity(s_sfx))
+        array_grow(s_sfx, MAX(array_capacity(s_sfx), limit + 1 - array_capacity(s_sfx)));
 
-    numsfx = array_capacity(s_sfx);
+    numsfx = limit + 1;
     size_delta = numsfx - old_numsfx;
     memset(s_sfx + old_numsfx, 0, size_delta * sizeof(*s_sfx));
 
-    array_grow(sfx_state, size_delta);
+    if (limit >= array_capacity(sfx_state))
+        array_grow(sfx_state, array_capacity(s_sfx) - array_capacity(sfx_state));
     memset(sfx_state + old_numsfx, 0, size_delta * sizeof(*sfx_state));
 
     for (int i = old_numsfx; i < numsfx; i++)
@@ -561,19 +563,9 @@ int dsdh_GetDehSFXIndex(const char *key, size_t length)
 
 int dsdh_GetOriginalSFXIndex(const char *key)
 {
-    int limit;
-
     for (int i = 1; i < array_capacity(deh_soundnames); i++)
         if (deh_soundnames[i] && !strncasecmp(deh_soundnames[i], key, 6))
             return i;
 
-    // is it a number?
-    for (const char *c = key; *c; c++)
-        if (!isdigit(*c))
-            return -1;
-
-    limit = strtol(key, NULL, 10);
-    dsdh_EnsureSFXCapacity(limit);
-
-    return limit;
+    return -1;
 }

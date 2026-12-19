@@ -34,7 +34,6 @@
 */
 
 #include <ctype.h>
-#include <errno.h>
 #include <limits.h>
 #include <stdlib.h>
 
@@ -771,24 +770,15 @@ bool P_ParseMapInfo(const char *scriptname)
                             else
                             {
                                 const bool  ednum = (mapcmdids[mcmdvalue] == MCMD_BOSSACTIONEDNUM);
-                                char        *endptr;
-                                long        number;
+                                int         number;
                                 int         i = nummobjtypes;
 
-                                errno = 0;
-                                number = strtol(sc_String, &endptr, 10);
-
-                                if (endptr != sc_String && !*endptr && errno != ERANGE)
+                                if (DEH_ParseID(sc_String, &number))
                                 {
                                     if (ednum)
-                                    {
-                                        if (number != -1)
-                                            for (i = 0; i < nummobjtypes; i++)
-                                                if (mobjinfo[i].doomednum == (int)number)
-                                                    break;
-                                    }
-                                    else if (number > 0 && number <= nummobjtypes)
-                                        i = (int)number - 1;
+                                        i = P_FindDoomedNum(number);
+                                    else
+                                        i = DEH_ResolveID(DEH_THING, number, false);
                                 }
                                 else if (!ednum)
                                     for (i = 0; i < nummobjtypes; i++)
@@ -804,7 +794,7 @@ bool P_ParseMapInfo(const char *scriptname)
                                             break;
                                     }
 
-                                if (i < nummobjtypes)
+                                if (i >= 0 && i < nummobjtypes)
                                 {
                                     int special;
                                     int tag;

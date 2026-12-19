@@ -39,6 +39,7 @@
 #include "doomdef.h"
 #include "i_system.h"
 #include "m_array.h"
+#include "m_fixed.h"
 #include "m_misc.h"
 #include "sprites.h"
 
@@ -999,18 +1000,19 @@ void dsdh_EnsureSpritesCapacity(const int limit)
     if (first_allocation)
     {
         sprnames = NULL;
-        array_grow(sprnames, old_numsprites + limit);
+        array_grow(sprnames, MAX(limit + 1, old_numsprites * 2));
         memcpy(sprnames, original_sprnames, old_numsprites * sizeof(*sprnames));
         first_allocation = false;
     }
-    else
-        array_grow(sprnames, limit);
+    else if (limit >= array_capacity(sprnames))
+        array_grow(sprnames, MAX(array_capacity(sprnames), limit + 1 - array_capacity(sprnames)));
 
-    numsprites = array_capacity(sprnames);
+    numsprites = limit + 1;
     size_delta = numsprites - old_numsprites;
     memset(sprnames + old_numsprites, 0, size_delta * sizeof(*sprnames));
 
-    array_grow(sprnames_state, size_delta);
+    if (limit >= array_capacity(sprnames_state))
+        array_grow(sprnames_state, array_capacity(sprnames) - array_capacity(sprnames_state));
     memset(sprnames_state + old_numsprites, 0, size_delta * sizeof(*sprnames_state));
 }
 
@@ -1028,19 +1030,9 @@ int dsdh_GetDehSpriteIndex(const char *key)
 
 int dsdh_GetOriginalSpriteIndex(const char *key)
 {
-    int limit;
-
     for (int i = 0; i < array_capacity(deh_spritenames); i++)
         if (deh_spritenames[i] && !strncasecmp(deh_spritenames[i], key, 4))
             return i;
 
-    // is it a number?
-    for (const char *c = key; *c; c++)
-        if (!isdigit(*c))
-            return -1;
-
-    limit = strtol(key, NULL, 10);
-    dsdh_EnsureSpritesCapacity(limit);
-
-    return limit;
+    return -1;
 }

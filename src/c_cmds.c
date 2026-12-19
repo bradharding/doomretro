@@ -3282,7 +3282,8 @@ static void cvarlistfunc2(char *cmd, char *parms)
             {
                 if (gamestate == GS_LEVEL)
                 {
-                    int value = viewplayer->ammo[weaponinfo[viewplayer->readyweapon].ammotype];
+                    const ammotype_t    type = weaponinfo[viewplayer->readyweapon].ammotype;
+                    const int           value = (type == am_noammo ? 0 : viewplayer->ammo[type]);
 
                     if (value == consolecmds[i].defaultnumber)
                         C_TabbedOutput(tabs, BOLD("%s") "\t" BOLD("%i") "\t%s", name, value, description);
@@ -4354,11 +4355,11 @@ static void iffunc2(char *cmd, char *parms)
 
             if (M_StringCompare(parm1, "ammo"))
             {
-                int value = INT_MIN;
+                const ammotype_t    type = weaponinfo[viewplayer->readyweapon].ammotype;
+                int                 value;
 
                 if (sscanf(parm2, "%10d", &value) == 1)
-                    condition = (value != INT_MIN
-                        && value == viewplayer->ammo[weaponinfo[viewplayer->readyweapon].ammotype]);
+                    condition = (value == (type == am_noammo ? 0 : viewplayer->ammo[type]));
             }
             else if (M_StringCompare(parm1, "armor") || M_StringCompare(parm1, "armour"))
             {
@@ -12365,10 +12366,10 @@ static bool playercvarsfunc1(char *cmd, char *parms)
 
     if (M_StringCompare(cmd, stringize(ammo)))
     {
-        int value;
+        const ammotype_t    type = weaponinfo[viewplayer->readyweapon].ammotype;
+        int                 value;
 
-        if (sscanf(parms, "%10d", &value) == 1
-            && value > viewplayer->maxammo[weaponinfo[viewplayer->readyweapon].ammotype])
+        if (sscanf(parms, "%10d", &value) == 1 && (type == am_noammo || value > viewplayer->maxammo[type]))
             return false;
     }
     else if (M_StringCompare(cmd, stringize(armor)))

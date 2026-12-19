@@ -1481,8 +1481,11 @@ static void R_ProjectSprite(mobj_t *thing)
 
     // decide which patch to use for sprite relative to player
     frame = thing->frame;
-    sprframe = &sprites[thing->sprite].spriteframes[(frame & FF_FRAMEMASK)];
 
+    if ((frame & FF_FRAMEMASK) >= sprites[thing->sprite].numframes)
+        return;
+
+    sprframe = &sprites[thing->sprite].spriteframes[frame & FF_FRAMEMASK];
     flip = (flags2 & MF2_MIRRORED);
 
     if (sprframe->rotate)
@@ -1975,9 +1978,15 @@ static void R_DrawPlayerSprite(const pspdef_t *psp, bool invisibility, bool alte
     vissprite_t         *vis = &tempvis;
     const state_t       *state = psp->state;
     const spritenum_t   spr = state->sprite;
-    const int           frame = state->frame;
-    const spriteframe_t *sprframe = &sprites[spr].spriteframes[frame & FF_FRAMEMASK];
-    const int           lump = sprframe->lump[0];
+    const int           frame = state->frame & FF_FRAMEMASK;
+    const spriteframe_t *sprframe;
+    int                 lump;
+
+    if (frame >= sprites[spr].numframes)
+        return;
+
+    sprframe = &sprites[spr].spriteframes[frame];
+    lump = sprframe->lump[0];
 
     // calculate edges of the shape
     tx = psp->sx - VANILLAWIDTH / 2 * FRACUNIT

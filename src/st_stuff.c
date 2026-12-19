@@ -1879,11 +1879,14 @@ static void ST_InitData(void)
 
 static void ST_CreateWidgets(void)
 {
+    static int          noammo;
+    const ammotype_t    ammotype = weaponinfo[viewplayer->readyweapon].ammotype;
+
     st_id24bar = ST_ID24BarActive();
 
     // ready weapon ammo
     STlib_InitNum(&w_ready, ST_AMMOX, ST_AMMOY, tallnum,
-        &viewplayer->ammo[weaponinfo[viewplayer->readyweapon].ammotype], ST_AMMOWIDTH);
+        (ammotype == am_noammo ? &noammo : &viewplayer->ammo[ammotype]), ST_AMMOWIDTH);
 
     // the last weapon type
     w_ready.data = viewplayer->readyweapon;

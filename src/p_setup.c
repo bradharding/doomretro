@@ -3049,7 +3049,7 @@ void P_SetupLevel(int ep, int map)
     static int  prevlumpnum = -1;
     const char  *mapauthor = P_GetMapAuthor(ep, map);
 
-    id24compatible = false;
+    id24compatible = id24dehacked;
 
     nummappedlines = 0;
     totalkills = 0;

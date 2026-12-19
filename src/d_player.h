@@ -151,9 +151,9 @@ typedef struct player_s
     // Weapon that was ready before the current one, or wp_nochange if none.
     weapontype_t    lastweapon;
 
-    int             weaponowned[NUMWEAPONS];
-    int             ammo[NUMAMMO];
-    int             maxammo[NUMAMMO];
+    int             *weaponowned;
+    int             *ammo;
+    int             *maxammo;
 
     // True if button down last tic.
     bool            attackdown;

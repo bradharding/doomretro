@@ -1172,6 +1172,8 @@ typedef struct
     bool            dehacked;
     byte            *brightmap;
     byte            *tranmap;           // ID24
+    byte            patchedmisc;
+    bool            weaponaction;
 } state_t;
 
 extern state_t      original_states[NUMSTATES];

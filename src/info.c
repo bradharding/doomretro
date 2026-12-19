@@ -9197,14 +9197,14 @@ void dsdh_EnsureMobjInfoCapacity(const int limit)
     if (first_allocation)
     {
         mobjinfo = NULL;
-        array_grow(mobjinfo, old_nummobjtypes + limit);
+        array_grow(mobjinfo, MAX(limit + 1, old_nummobjtypes * 2));
         memcpy(mobjinfo, original_mobjinfo, old_nummobjtypes * sizeof(*mobjinfo));
         first_allocation = false;
     }
-    else
-        array_grow(mobjinfo, limit);
+    else if (limit >= array_capacity(mobjinfo))
+        array_grow(mobjinfo, MAX(array_capacity(mobjinfo), limit + 1 - array_capacity(mobjinfo)));
 
-    nummobjtypes = array_capacity(mobjinfo);
+    nummobjtypes = limit + 1;
     memset(mobjinfo + old_nummobjtypes, 0, (nummobjtypes - old_nummobjtypes) * sizeof(*mobjinfo));
 
     for (int i = old_nummobjtypes; i < nummobjtypes; i++)
@@ -9214,6 +9214,13 @@ void dsdh_EnsureMobjInfoCapacity(const int limit)
         mobjinfo[i].droppeditem = MT_NULL;
         mobjinfo[i].altspeed = NO_ALTSPEED;
         mobjinfo[i].meleerange = MELEERANGE;
+        mobjinfo[i].minrespawntics = 420;
+        mobjinfo[i].respawndice = 4;
+        mobjinfo[i].selfdamage = FRACUNIT;
+        mobjinfo[i].pickupammotype = am_noammo;
+        mobjinfo[i].pickupammocategory = PI_NOITEM;
+        mobjinfo[i].pickupitemtype = PI_NOITEM;
+        mobjinfo[i].pickupbonuscount = BONUSADD;
         M_snprintf(mobjinfo[i].name1, sizeof(mobjinfo[0].name1), "Deh_Actor_%i", i);
         M_snprintf(mobjinfo[i].name2, sizeof(mobjinfo[0].name2), "Deh_Actor_%i", i);
         M_snprintf(mobjinfo[i].name3, sizeof(mobjinfo[0].name3), "Deh_Actor_%i", i);

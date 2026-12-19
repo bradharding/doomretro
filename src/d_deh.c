@@ -34,6 +34,7 @@
 */
 
 #include <ctype.h>
+#include <errno.h>
 #include <limits.h>
 
 #include "c_cmds.h"
@@ -45,6 +46,7 @@
 #include "i_system.h"
 #include "id24info.h"
 #include "info.h"
+#include "m_array.h"
 #include "m_cheat.h"
 #include "m_config.h"
 #include "m_misc.h"
@@ -74,10 +76,205 @@ static int  linecount;
 int         dehcount = 0;
 int         dehmaptitlecount = 0;
 bool        dehacked = false;
+bool        id24dehacked = false;
 bool        nobloodsplats = false;
-bool        spritebasedpickups = true;
 
 int         MT_TRAIL2;
+
+static int  deh_include_depth;
+static bool deh_loaded_mod_patch;
+
+typedef struct
+{
+    int id;
+    int slot;
+} dehid_t;
+
+static dehid_t  *deh_ids[NUMDEHTABLES];
+static int      deh_idcapacities[NUMDEHTABLES];
+static int      deh_idcounts[NUMDEHTABLES];
+
+static const struct
+{
+    int     base;
+    int     hashbase;
+    int     *count;
+    void    (*ensure)(int);
+} deh_tables[NUMDEHTABLES] = {
+    { NUMMOBJTYPES,   MT_EXTRA00,     &nummobjtypes, dsdh_EnsureMobjInfoCapacity },
+    { NUMSTATES,      EXTRASTATES,    &numstates,    dsdh_EnsureStatesCapacity   },
+    { NUMSPRITES,     NUMSPRITES,     &numsprites,   dsdh_EnsureSpritesCapacity  },
+    { NUMSFX,         NUMSFX,         &numsfx,       dsdh_EnsureSFXCapacity      },
+    { NUMBASEWEAPONS, NUMBASEWEAPONS, &numweapons,   D_EnsureWeaponInfoCapacity  },
+    { NUMBASEAMMO,    NUMBASEAMMO,    &numammo,      D_EnsureAmmoInfoCapacity    }
+};
+
+typedef struct
+{
+    int *slots;
+    int count;
+    int capacity;
+} deh_hash_order_t;
+
+static deh_hash_order_t deh_hash_order[NUMDEHTABLES];
+
+static void DEH_AppendHashSlot(const dehtable_t table, const int slot)
+{
+    deh_hash_order_t    *order = &deh_hash_order[table];
+
+    if (slot < deh_tables[table].hashbase)
+        return;
+
+    for (int i = 0; i < order->count; i++)
+        if (order->slots[i] == slot)
+            return;
+
+    if (order->count == order->capacity)
+    {
+        order->capacity = (order->capacity ? order->capacity * 2 : 32);
+        order->slots = I_Realloc(order->slots, order->capacity * sizeof(*order->slots));
+    }
+
+    order->slots[order->count++] = slot;
+}
+
+static int DEH_HashTableCount(const dehtable_t table)
+{
+    return deh_tables[table].hashbase + deh_hash_order[table].count;
+}
+
+static int DEH_HashTableSlot(const dehtable_t table, const int index)
+{
+    return (index < deh_tables[table].hashbase ? index :
+        deh_hash_order[table].slots[index - deh_tables[table].hashbase]);
+}
+
+static unsigned int DEH_IDBucket(const int id, const int capacity)
+{
+    const uint32_t  bits = (uint32_t)id;
+
+    return (((bits ^ (bits >> 16)) * UINT32_C(0x9E3779B1)) & (capacity - 1));
+}
+
+static void DEH_InsertID(dehid_t *ids, const int capacity, const dehid_t entry)
+{
+    unsigned int    bucket = DEH_IDBucket(entry.id, capacity);
+
+    while (ids[bucket].slot)
+        bucket = (bucket + 1) & (capacity - 1);
+
+    ids[bucket] = entry;
+}
+
+static void DEH_RegisterID(const dehtable_t table, const int id, const int slot)
+{
+    int capacity = deh_idcapacities[table];
+
+    if (!capacity || deh_idcounts[table] >= capacity / 2)
+    {
+        const int   oldcapacity = capacity;
+        dehid_t     *oldids = deh_ids[table];
+
+        capacity = (capacity ? capacity * 2 : 32);
+        deh_ids[table] = I_Calloc(capacity, sizeof(*deh_ids[table]));
+        deh_idcapacities[table] = capacity;
+
+        for (int i = 0; i < oldcapacity; i++)
+            if (oldids[i].slot)
+                DEH_InsertID(deh_ids[table], capacity, oldids[i]);
+
+        free(oldids);
+    }
+
+    DEH_InsertID(deh_ids[table], capacity, (dehid_t){ id, slot + 1 });
+    deh_idcounts[table]++;
+    DEH_AppendHashSlot(table, slot);
+}
+
+void DEH_RegisterIDs(const dehtable_t table, const int firstid, const int firstslot, const int count)
+{
+    for (int i = 0; i < count; i++)
+        DEH_RegisterID(table, firstid + i, firstslot + i);
+}
+
+int DEH_ResolveID(const dehtable_t table, const int id, const bool create)
+{
+    const int   base = deh_tables[table].base;
+    const int   offset = (table == DEH_THING);
+    int         capacity;
+    int         slot;
+
+    if (id >= offset && id - offset < base)
+    {
+        slot = id - offset;
+        DEH_AppendHashSlot(table, slot);
+        return slot;
+    }
+
+    if (id >= DEH_ID24_BASE && id < DEH_ID24_BASE + 465 && create)
+    {
+        DEH_InitID24();
+        id24compatible = true;
+    }
+
+    if ((capacity = deh_idcapacities[table]))
+    {
+        unsigned int bucket = DEH_IDBucket(id, capacity);
+
+        while (deh_ids[table][bucket].slot)
+        {
+            if (deh_ids[table][bucket].id == id)
+                return deh_ids[table][bucket].slot - 1;
+
+            bucket = (bucket + 1) & (capacity - 1);
+        }
+    }
+
+    if (!create)
+        return -1;
+
+    if (id < offset || (table == DEH_AMMO && id == 5))
+    {
+        C_Warning(1, "Invalid or undefined DeHackEd ID %i.", id);
+        return -1;
+    }
+
+    if (table == DEH_WEAPON || table == DEH_AMMO)
+        id24compatible = true;
+
+    slot = *deh_tables[table].count;
+    deh_tables[table].ensure(slot);
+    DEH_RegisterID(table, id, slot);
+
+    return slot;
+}
+
+bool DEH_ParseID(const char *text, int *id)
+{
+    char        *end;
+    const char  *number = text;
+    long long   value;
+
+    while (isspace((unsigned char)*number))
+        number++;
+    if (*number == '+' || *number == '-')
+        number++;
+
+    errno = 0;
+    value = strtoll(text, &end, (number[0] == '0' && (number[1] == 'x' || number[1] == 'X') ? 16 : 10));
+
+    if (end == text || errno == ERANGE || value < INT_MIN || value > UINT32_MAX)
+        return false;
+
+    while (isspace((unsigned char)*end))
+        end++;
+
+    if (*end)
+        return false;
+
+    *id = (int)(value > INT_MAX ? value - INT64_C(4294967296) : value);
+    return true;
+}
 
 static const char *deh_Shorten(char *dest, const size_t destsize, const char *src)
 {
@@ -2328,8 +2525,9 @@ void A_CheckAmmo(mobj_t *actor, player_t *player, pspdef_t *psp);
 void A_RefireTo(mobj_t *actor, player_t *player, pspdef_t *psp);
 void A_GunFlashTo(mobj_t *actor, player_t *player, pspdef_t *psp);
 
-#define MBF     1
-#define MBF21   2
+#define MBF             1
+#define MBF21           2
+#define WEAPON_ACTION   4
 
 typedef struct
 {
@@ -2344,128 +2542,128 @@ typedef struct
 
 static const deh_bexptr deh_bexptrs[] =
 {
-    { &A_Light0,              "A_Light0"                                                       },
-    { &A_WeaponReady,         "A_WeaponReady"                                                  },
-    { &A_Lower,               "A_Lower"                                                        },
-    { &A_Raise,               "A_Raise"                                                        },
-    { &A_Punch,               "A_Punch"                                                        },
-    { &A_ReFire,              "A_ReFire"                                                       },
-    { &A_FirePistol,          "A_FirePistol"                                                   },
-    { &A_Light1,              "A_Light1"                                                       },
-    { &A_FireShotgun,         "A_FireShotgun"                                                  },
-    { &A_Light2,              "A_Light2"                                                       },
-    { &A_FireShotgun2,        "A_FireShotgun2"                                                 },
-    { &A_CheckReload,         "A_CheckReload"                                                  },
-    { &A_OpenShotgun2,        "A_OpenShotgun2"                                                 },
-    { &A_LoadShotgun2,        "A_LoadShotgun2"                                                 },
-    { &A_CloseShotgun2,       "A_CloseShotgun2"                                                },
-    { &A_FireCGun,            "A_FireCGun"                                                     },
-    { &A_GunFlash,            "A_GunFlash"                                                     },
-    { &A_FireMissile,         "A_FireMissile"                                                  },
-    { &A_Saw,                 "A_Saw"                                                          },
-    { &A_FirePlasma,          "A_FirePlasma"                                                   },
-    { &A_BFGSound,            "A_BFGSound"                                                     },
-    { &A_FireBFG,             "A_FireBFG"                                                      },
-    { &A_BFGSpray,            "A_BFGSpray"                                                     },
-    { &A_Explode,             "A_Explode"                                                      },
-    { &A_Pain,                "A_Pain"                                                         },
-    { &A_PlayerScream,        "A_PlayerScream"                                                 },
-    { &A_Fall,                "A_Fall"                                                         },
-    { &A_XScream,             "A_XScream"                                                      },
-    { &A_Look,                "A_Look"                                                         },
-    { &A_Chase,               "A_Chase"                                                        },
-    { &A_FaceTarget,          "A_FaceTarget"                                                   },
-    { &A_PosAttack,           "A_PosAttack"                                                    },
-    { &A_Scream,              "A_Scream"                                                       },
-    { &A_SPosAttack,          "A_SPosAttack"                                                   },
-    { &A_VileChase,           "A_VileChase"                                                    },
-    { &A_VileStart,           "A_VileStart"                                                    },
-    { &A_VileTarget,          "A_VileTarget"                                                   },
-    { &A_VileAttack,          "A_VileAttack"                                                   },
-    { &A_StartFire,           "A_StartFire"                                                    },
-    { &A_Fire,                "A_Fire"                                                         },
-    { &A_FireCrackle,         "A_FireCrackle"                                                  },
-    { &A_Tracer,              "A_Tracer"                                                       },
-    { &A_SkelWhoosh,          "A_SkelWhoosh"                                                   },
-    { &A_SkelFist,            "A_SkelFist"                                                     },
-    { &A_SkelMissile,         "A_SkelMissile"                                                  },
-    { &A_FatRaise,            "A_FatRaise"                                                     },
-    { &A_FatAttack1,          "A_FatAttack1"                                                   },
-    { &A_FatAttack2,          "A_FatAttack2"                                                   },
-    { &A_FatAttack3,          "A_FatAttack3"                                                   },
-    { &A_BossDeath,           "A_BossDeath"                                                    },
-    { &A_CPosAttack,          "A_CPosAttack"                                                   },
-    { &A_CPosRefire,          "A_CPosRefire"                                                   },
-    { &A_TroopAttack,         "A_TroopAttack"                                                  },
-    { &A_SargAttack,          "A_SargAttack"                                                   },
-    { &A_HeadAttack,          "A_HeadAttack"                                                   },
-    { &A_BruisAttack,         "A_BruisAttack"                                                  },
-    { &A_SkullAttack,         "A_SkullAttack"                                                  },
-    { &A_Metal,               "A_Metal"                                                        },
-    { &A_SpidRefire,          "A_SpidRefire"                                                   },
-    { &A_BabyMetal,           "A_BabyMetal"                                                    },
-    { &A_BspiAttack,          "A_BspiAttack"                                                   },
-    { &A_Hoof,                "A_Hoof"                                                         },
-    { &A_CyberAttack,         "A_CyberAttack"                                                  },
-    { &A_PainAttack,          "A_PainAttack"                                                   },
-    { &A_PainDie,             "A_PainDie"                                                      },
-    { &A_KeenDie,             "A_KeenDie"                                                      },
-    { &A_BrainPain,           "A_BrainPain"                                                    },
-    { &A_BrainScream,         "A_BrainScream"                                                  },
-    { &A_BrainDie,            "A_BrainDie"                                                     },
-    { &A_BrainAwake,          "A_BrainAwake"                                                   },
-    { &A_BrainSpit,           "A_BrainSpit"                                                    },
-    { &A_SpawnSound,          "A_SpawnSound"                                                   },
-    { &A_SpawnFly,            "A_SpawnFly"                                                     },
-    { &A_BrainExplode,        "A_BrainExplode"                                                 },
-    { &A_Detonate,            "A_Detonate",            MBF,                                    },   // killough 08/09/98
-    { &A_Mushroom,            "A_Mushroom",            MBF,                                    },   // killough 10/98
-    { &A_SkullPop,            "A_SkullPop"                                                     },
-    { &A_Die,                 "A_Die",                 MBF,                                    },   // killough 11/98
-    { &A_Spawn,               "A_Spawn",               MBF,                                    },   // killough 11/98
-    { &A_Turn,                "A_Turn",                MBF,                                    },   // killough 11/98
-    { &A_Face,                "A_Face",                MBF,                                    },   // killough 11/98
-    { &A_Scratch,             "A_Scratch",             MBF,                                    },   // killough 11/98
-    { &A_PlaySound,           "A_PlaySound",           MBF,                                    },   // killough 11/98
-    { &A_RandomJump,          "A_RandomJump",          MBF,                                    },   // killough 11/98
-    { &A_LineEffect,          "A_LineEffect",          MBF,                                    },   // killough 11/98
+    { &A_Light0,              "A_Light0",              WEAPON_ACTION                                       },
+    { &A_WeaponReady,         "A_WeaponReady",         WEAPON_ACTION                                       },
+    { &A_Lower,               "A_Lower",               WEAPON_ACTION                                       },
+    { &A_Raise,               "A_Raise",               WEAPON_ACTION                                       },
+    { &A_Punch,               "A_Punch",               WEAPON_ACTION                                       },
+    { &A_ReFire,              "A_ReFire",              WEAPON_ACTION                                       },
+    { &A_FirePistol,          "A_FirePistol",          WEAPON_ACTION                                       },
+    { &A_Light1,              "A_Light1",              WEAPON_ACTION                                       },
+    { &A_FireShotgun,         "A_FireShotgun",         WEAPON_ACTION                                       },
+    { &A_Light2,              "A_Light2",              WEAPON_ACTION                                       },
+    { &A_FireShotgun2,        "A_FireShotgun2",        WEAPON_ACTION                                       },
+    { &A_CheckReload,         "A_CheckReload",         WEAPON_ACTION                                       },
+    { &A_OpenShotgun2,        "A_OpenShotgun2",        WEAPON_ACTION                                       },
+    { &A_LoadShotgun2,        "A_LoadShotgun2",        WEAPON_ACTION                                       },
+    { &A_CloseShotgun2,       "A_CloseShotgun2",       WEAPON_ACTION                                       },
+    { &A_FireCGun,            "A_FireCGun",            WEAPON_ACTION                                       },
+    { &A_GunFlash,            "A_GunFlash",            WEAPON_ACTION                                       },
+    { &A_FireMissile,         "A_FireMissile",         WEAPON_ACTION                                       },
+    { &A_Saw,                 "A_Saw",                 WEAPON_ACTION                                       },
+    { &A_FirePlasma,          "A_FirePlasma",          WEAPON_ACTION                                       },
+    { &A_BFGSound,            "A_BFGSound",            WEAPON_ACTION                                       },
+    { &A_FireBFG,             "A_FireBFG",             WEAPON_ACTION                                       },
+    { &A_BFGSpray,            "A_BFGSpray"                                                                 },
+    { &A_Explode,             "A_Explode"                                                                  },
+    { &A_Pain,                "A_Pain"                                                                     },
+    { &A_PlayerScream,        "A_PlayerScream"                                                             },
+    { &A_Fall,                "A_Fall"                                                                     },
+    { &A_XScream,             "A_XScream"                                                                  },
+    { &A_Look,                "A_Look"                                                                     },
+    { &A_Chase,               "A_Chase"                                                                    },
+    { &A_FaceTarget,          "A_FaceTarget"                                                               },
+    { &A_PosAttack,           "A_PosAttack"                                                                },
+    { &A_Scream,              "A_Scream"                                                                   },
+    { &A_SPosAttack,          "A_SPosAttack"                                                               },
+    { &A_VileChase,           "A_VileChase"                                                                },
+    { &A_VileStart,           "A_VileStart"                                                                },
+    { &A_VileTarget,          "A_VileTarget"                                                               },
+    { &A_VileAttack,          "A_VileAttack"                                                               },
+    { &A_StartFire,           "A_StartFire"                                                                },
+    { &A_Fire,                "A_Fire"                                                                     },
+    { &A_FireCrackle,         "A_FireCrackle"                                                              },
+    { &A_Tracer,              "A_Tracer"                                                                   },
+    { &A_SkelWhoosh,          "A_SkelWhoosh"                                                               },
+    { &A_SkelFist,            "A_SkelFist"                                                                 },
+    { &A_SkelMissile,         "A_SkelMissile"                                                              },
+    { &A_FatRaise,            "A_FatRaise"                                                                 },
+    { &A_FatAttack1,          "A_FatAttack1"                                                               },
+    { &A_FatAttack2,          "A_FatAttack2"                                                               },
+    { &A_FatAttack3,          "A_FatAttack3"                                                               },
+    { &A_BossDeath,           "A_BossDeath"                                                                },
+    { &A_CPosAttack,          "A_CPosAttack"                                                               },
+    { &A_CPosRefire,          "A_CPosRefire"                                                               },
+    { &A_TroopAttack,         "A_TroopAttack"                                                              },
+    { &A_SargAttack,          "A_SargAttack"                                                               },
+    { &A_HeadAttack,          "A_HeadAttack"                                                               },
+    { &A_BruisAttack,         "A_BruisAttack"                                                              },
+    { &A_SkullAttack,         "A_SkullAttack"                                                              },
+    { &A_Metal,               "A_Metal"                                                                    },
+    { &A_SpidRefire,          "A_SpidRefire"                                                               },
+    { &A_BabyMetal,           "A_BabyMetal"                                                                },
+    { &A_BspiAttack,          "A_BspiAttack"                                                               },
+    { &A_Hoof,                "A_Hoof"                                                                     },
+    { &A_CyberAttack,         "A_CyberAttack"                                                              },
+    { &A_PainAttack,          "A_PainAttack"                                                               },
+    { &A_PainDie,             "A_PainDie"                                                                  },
+    { &A_KeenDie,             "A_KeenDie"                                                                  },
+    { &A_BrainPain,           "A_BrainPain"                                                                },
+    { &A_BrainScream,         "A_BrainScream"                                                              },
+    { &A_BrainDie,            "A_BrainDie"                                                                 },
+    { &A_BrainAwake,          "A_BrainAwake"                                                               },
+    { &A_BrainSpit,           "A_BrainSpit"                                                                },
+    { &A_SpawnSound,          "A_SpawnSound"                                                               },
+    { &A_SpawnFly,            "A_SpawnFly"                                                                 },
+    { &A_BrainExplode,        "A_BrainExplode"                                                             },
+    { &A_Detonate,            "A_Detonate",            MBF,                                                },   // killough 08/09/98
+    { &A_Mushroom,            "A_Mushroom",            MBF,                                                },   // killough 10/98
+    { &A_SkullPop,            "A_SkullPop"                                                                 },
+    { &A_Die,                 "A_Die",                 MBF,                                                },   // killough 11/98
+    { &A_Spawn,               "A_Spawn",               MBF,                                                },   // killough 11/98
+    { &A_Turn,                "A_Turn",                MBF,                                                },   // killough 11/98
+    { &A_Face,                "A_Face",                MBF,                                                },   // killough 11/98
+    { &A_Scratch,             "A_Scratch",             MBF,                                                },   // killough 11/98
+    { &A_PlaySound,           "A_PlaySound",           MBF,                                                },   // killough 11/98
+    { &A_RandomJump,          "A_RandomJump",          MBF,                                                },   // killough 11/98
+    { &A_LineEffect,          "A_LineEffect",          MBF,                                                },   // killough 11/98
 
-    { &A_FireOldBFG,          "A_FireOldBFG"                                                   },   // killough 07/19/98: classic BFG firing function
-    { &A_BetaSkullAttack,     "A_BetaSkullAttack"                                              },   // killough 10/98: beta lost souls attacked different
-    { &A_Stop,                "A_Stop"                                                         },
+    { &A_FireOldBFG,          "A_FireOldBFG",         (MBF | WEAPON_ACTION)                                },   // killough 07/19/98: classic BFG firing function
+    { &A_BetaSkullAttack,     "A_BetaSkullAttack"                                                          },   // killough 10/98: beta lost souls attacked different
+    { &A_Stop,                "A_Stop"                                                                     },
 
     // [XA] New MBF21 codepointers
-    { &A_SpawnObject,         "A_SpawnObject",         MBF21, 8                                },
-    { &A_MonsterProjectile,   "A_MonsterProjectile",   MBF21, 5                                },
-    { &A_MonsterBulletAttack, "A_MonsterBulletAttack", MBF21, 5, { 0, 0, 1, 3, 5 }             },
-    { &A_MonsterMeleeAttack,  "A_MonsterMeleeAttack",  MBF21, 4, { 3, 8, 0, 0 }                },
-    { &A_RadiusDamage,        "A_RadiusDamage",        MBF21, 2                                },
-    { &A_NoiseAlert,          "A_NoiseAlert",          MBF21, 0                                },
-    { &A_HealChase,           "A_HealChase",           MBF21, 2                                },
-    { &A_SeekTracer,          "A_SeekTracer",          MBF21, 2                                },
-    { &A_FindTracer,          "A_FindTracer",          MBF21, 2, { 0, 10 }                     },
-    { &A_ClearTracer,         "A_ClearTracer",         MBF21, 0                                },
-    { &A_JumpIfHealthBelow,   "A_JumpIfHealthBelow",   MBF21, 2                                },
-    { &A_JumpIfTargetInSight, "A_JumpIfTargetInSight", MBF21, 2                                },
-    { &A_JumpIfTargetCloser,  "A_JumpIfTargetCloser",  MBF21, 2                                },
-    { &A_JumpIfTracerInSight, "A_JumpIfTracerInSight", MBF21, 2                                },
-    { &A_JumpIfTracerCloser,  "A_JumpIfTracerCloser",  MBF21, 2                                },
-    { &A_JumpIfFlagsSet,      "A_JumpIfFlagsSet",      MBF21, 3                                },
-    { &A_AddFlags,            "A_AddFlags",            MBF21, 2                                },
-    { &A_RemoveFlags,         "A_RemoveFlags",         MBF21, 2                                },
-    { &A_WeaponProjectile,    "A_WeaponProjectile",    MBF21, 5                                },
-    { &A_WeaponBulletAttack,  "A_WeaponBulletAttack",  MBF21, 5, { 0, 0, 1, 5, 3 }             },
-    { &A_WeaponMeleeAttack,   "A_WeaponMeleeAttack",   MBF21, 5, { 2, 10, 1 * FRACUNIT, 0, 0 } },
-    { &A_WeaponSound,         "A_WeaponSound",         MBF21, 2                                },
-    { &A_WeaponAlert,         "A_WeaponAlert",         MBF21, 0                                },
-    { &A_WeaponJump,          "A_WeaponJump",          MBF21, 2                                },
-    { &A_ConsumeAmmo,         "A_ConsumeAmmo",         MBF21, 1                                },
-    { &A_CheckAmmo,           "A_CheckAmmo",           MBF21, 2                                },
-    { &A_RefireTo,            "A_RefireTo",            MBF21, 2                                },
-    { &A_GunFlashTo,          "A_GunFlashTo",          MBF21, 2                                },
+    { &A_SpawnObject,         "A_SpawnObject",         MBF21, 8                                            },
+    { &A_MonsterProjectile,   "A_MonsterProjectile",   MBF21, 5                                            },
+    { &A_MonsterBulletAttack, "A_MonsterBulletAttack", MBF21, 5, { 0, 0, 1, 3, 5 }                         },
+    { &A_MonsterMeleeAttack,  "A_MonsterMeleeAttack",  MBF21, 4, { 3, 8, 0, 0 }                            },
+    { &A_RadiusDamage,        "A_RadiusDamage",        MBF21, 2                                            },
+    { &A_NoiseAlert,          "A_NoiseAlert",          MBF21, 0                                            },
+    { &A_HealChase,           "A_HealChase",           MBF21, 2                                            },
+    { &A_SeekTracer,          "A_SeekTracer",          MBF21, 2                                            },
+    { &A_FindTracer,          "A_FindTracer",          MBF21, 2, { 0, 10 }                                 },
+    { &A_ClearTracer,         "A_ClearTracer",         MBF21, 0                                            },
+    { &A_JumpIfHealthBelow,   "A_JumpIfHealthBelow",   MBF21, 2                                            },
+    { &A_JumpIfTargetInSight, "A_JumpIfTargetInSight", MBF21, 2                                            },
+    { &A_JumpIfTargetCloser,  "A_JumpIfTargetCloser",  MBF21, 2                                            },
+    { &A_JumpIfTracerInSight, "A_JumpIfTracerInSight", MBF21, 2                                            },
+    { &A_JumpIfTracerCloser,  "A_JumpIfTracerCloser",  MBF21, 2                                            },
+    { &A_JumpIfFlagsSet,      "A_JumpIfFlagsSet",      MBF21, 3                                            },
+    { &A_AddFlags,            "A_AddFlags",            MBF21, 2                                            },
+    { &A_RemoveFlags,         "A_RemoveFlags",         MBF21, 2                                            },
+    { &A_WeaponProjectile,    "A_WeaponProjectile",    (MBF | WEAPON_ACTION), 5                            },
+    { &A_WeaponBulletAttack,  "A_WeaponBulletAttack",  (MBF | WEAPON_ACTION), 5, { 0, 0, 1, 5, 3 }         },
+    { &A_WeaponMeleeAttack,   "A_WeaponMeleeAttack",   (MBF | WEAPON_ACTION), 5, { 2, 10, FRACUNIT, 0, 0 } },
+    { &A_WeaponSound,         "A_WeaponSound",         (MBF | WEAPON_ACTION), 2                            },
+    { &A_WeaponAlert,         "A_WeaponAlert",         (MBF | WEAPON_ACTION), 0                            },
+    { &A_WeaponJump,          "A_WeaponJump",          (MBF | WEAPON_ACTION), 2                            },
+    { &A_ConsumeAmmo,         "A_ConsumeAmmo",         (MBF | WEAPON_ACTION), 1                            },
+    { &A_CheckAmmo,           "A_CheckAmmo",           (MBF | WEAPON_ACTION), 2                            },
+    { &A_RefireTo,            "A_RefireTo",            (MBF | WEAPON_ACTION), 2                            },
+    { &A_GunFlashTo,          "A_GunFlashTo",          (MBF | WEAPON_ACTION), 2                            },
 
     // This NULL entry must be the last in the list
-    { NULL,                   "A_NULL"                                                         }
+    { NULL,                   "A_NULL"                                                                     }
 };
 
 // haleyjd: support for BEX SPRITES, SOUNDS, and MUSIC
@@ -2523,6 +2721,469 @@ void D_BuildBEXTables(void)
         states[i].flags |= STATEF_SKILL5FAST;
 }
 
+typedef struct
+{
+    char    *filename;
+    bool    autoloaded;
+} dehqueued_t;
+
+static dehqueued_t  *deh_queue;
+
+void D_QueueDehFile(const char *filename, const bool autoloaded)
+{
+    const dehqueued_t   patch = { M_StringDuplicate(filename), autoloaded };
+
+    array_push(deh_queue, patch);
+}
+
+void D_ProcessQueuedDehFiles(void)
+{
+    for (int i = 0; i < array_size(deh_queue); i++)
+    {
+        D_ProcessDehFile(deh_queue[i].filename, 0, deh_queue[i].autoloaded);
+        free(deh_queue[i].filename);
+    }
+
+    array_free(deh_queue);
+}
+
+#define DEH_HASH_OFFSET 14695981039346656037ULL
+#define DEH_HASH_PRIME  1099511628211ULL
+#define DEH_MAX_HASHES  128
+
+typedef enum
+{
+    DEH_FEATURE_DOOM19,
+    DEH_FEATURE_MBF21,
+    DEH_FEATURE_ID24
+} dehfeature_t;
+
+static dehfeature_t  deh_hash_featurelevel;
+static char         **deh_hash_translations;
+static int          deh_hash_translationcapacity;
+static char         **deh_hash_tranmaps;
+static int          deh_hash_tranmapcapacity;
+
+static uint64_t DEH_HashByte(uint64_t hash, const byte value)
+{
+    return (hash ^ value) * DEH_HASH_PRIME;
+}
+
+static uint64_t DEH_HashInteger(uint64_t hash, const int value)
+{
+    const uint32_t bits = (uint32_t)value;
+
+    for (int i = 0; i < 4; i++)
+        hash = DEH_HashByte(hash, (byte)(bits >> (i * 8)));
+
+    return hash;
+}
+
+static uint64_t DEH_HashBoolean(uint64_t hash, const bool value)
+{
+    return DEH_HashByte(hash, (byte)value);
+}
+
+static uint64_t DEH_HashString(uint64_t hash, const char *value)
+{
+    if (!value || !*value)
+        value = "null";
+
+    do
+        hash = DEH_HashByte(hash, (byte)*value);
+    while (*value++);
+
+    return hash;
+}
+
+static int DEH_HashExternalID(const dehtable_t table, const int slot)
+{
+    const int   base = deh_tables[table].base;
+
+    if (slot < 0)
+        return -1;
+
+    if (slot < base)
+        return slot + (table == DEH_THING);
+
+    for (int i = 0; i < deh_idcapacities[table]; i++)
+        if (deh_ids[table][i].slot == slot + 1)
+            return deh_ids[table][i].id;
+
+    return -1;
+}
+
+static const char *DEH_HashActionName(actionf_t action)
+{
+    for (int i = 0; deh_bexptrs[i].cptr; i++)
+        if (!memcmp(&action, &deh_bexptrs[i].cptr, sizeof(action)))
+            return deh_bexptrs[i].lookup;
+
+    return "null";
+}
+
+static int DEH_ActionArgumentTable(actionf_t action, const int argument)
+{
+    if ((action == A_SpawnObject || action == A_MonsterProjectile || action == A_WeaponProjectile)
+        && argument == 0)
+        return DEH_THING;
+
+    if ((action == A_HealChase && argument == 0)
+        || ((action == A_JumpIfHealthBelow || action == A_JumpIfTargetInSight || action == A_JumpIfTargetCloser
+            || action == A_JumpIfTracerInSight || action == A_JumpIfTracerCloser || action == A_JumpIfFlagsSet
+            || action == A_WeaponJump || action == A_CheckAmmo || action == A_RefireTo || action == A_GunFlashTo)
+            && argument == 0))
+        return DEH_FRAME;
+
+    if ((action == A_HealChase && argument == 1)
+        || (action == A_MonsterMeleeAttack && argument == 2)
+        || (action == A_WeaponMeleeAttack && argument == 3)
+        || (action == A_WeaponSound && argument == 0))
+        return DEH_SOUND;
+
+    return -1;
+}
+
+static int DEH_ActionMiscTable(actionf_t action, const int misc)
+{
+    if (misc == 1)
+    {
+        if (action == A_Spawn)
+            return DEH_THING;
+        if (action == A_RandomJump)
+            return DEH_FRAME;
+        if (action == A_PlaySound)
+            return DEH_SOUND;
+    }
+    else if (misc == 2 && action == A_Scratch)
+        return DEH_SOUND;
+
+    return -1;
+}
+
+static int DEH_HashActionReference(const int table, const int value)
+{
+    return (table >= 0 && value ? DEH_HashExternalID((dehtable_t)table, value) : value);
+}
+
+static uint64_t DEH_CalculateHash(void)
+{
+    uint64_t    hash = DEH_HASH_OFFSET;
+
+    hash = DEH_HashInteger(hash, initial_health);
+    hash = DEH_HashInteger(hash, maxhealth);
+    hash = DEH_HashInteger(hash, max_armor);
+    hash = DEH_HashInteger(hash, green_armor_class);
+    hash = DEH_HashInteger(hash, blue_armor_class);
+    hash = DEH_HashInteger(hash, max_soul);
+    hash = DEH_HashInteger(hash, soul_health);
+    hash = DEH_HashInteger(hash, mega_health);
+    hash = DEH_HashInteger(hash, god_health);
+    hash = DEH_HashInteger(hash, idfa_armor);
+    hash = DEH_HashInteger(hash, idfa_armor_class);
+    hash = DEH_HashInteger(hash, idkfa_armor);
+    hash = DEH_HashInteger(hash, idkfa_armor_class);
+
+    if (deh_hash_featurelevel < DEH_FEATURE_MBF21)
+        hash = DEH_HashInteger(hash, bfgcells);
+    if (deh_hash_featurelevel < DEH_FEATURE_ID24)
+        hash = DEH_HashInteger(hash, initial_bullets);
+
+    for (int n = 0; n < DEH_HashTableCount(DEH_THING); n++)
+    {
+        const int           i = DEH_HashTableSlot(DEH_THING, n);
+        const mobjinfo_t    *info = &mobjinfo[i];
+
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_THING, i));
+        hash = DEH_HashInteger(hash, info->doomednum);
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, info->spawnstate));
+        hash = DEH_HashInteger(hash, info->spawnhealth);
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, info->seestate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, info->seesound));
+        hash = DEH_HashInteger(hash, info->reactiontime);
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, info->attacksound));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, info->painstate));
+        hash = DEH_HashInteger(hash, info->painchance);
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, info->painsound));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, info->meleestate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, info->missilestate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, info->deathstate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, info->xdeathstate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, info->deathsound));
+        hash = DEH_HashInteger(hash, info->speed);
+        hash = DEH_HashInteger(hash, info->radius);
+        hash = DEH_HashInteger(hash, info->height);
+        hash = DEH_HashInteger(hash, info->mass);
+        hash = DEH_HashInteger(hash, info->damage);
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, info->activesound));
+        hash = DEH_HashInteger(hash, info->flags);
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, info->raisestate));
+
+        if (deh_hash_featurelevel >= DEH_FEATURE_MBF21)
+        {
+            hash = DEH_HashInteger(hash, info->mbf21flags);
+            hash = DEH_HashInteger(hash, info->infightinggroup - IG_END);
+            hash = DEH_HashInteger(hash, (info->projectilegroup == PG_GROUPLESS ? -1 : info->projectilegroup - PG_END));
+            hash = DEH_HashInteger(hash, info->splashgroup - SG_END);
+            hash = DEH_HashInteger(hash, info->altspeed);
+            hash = DEH_HashInteger(hash, info->meleerange);
+            hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, info->ripsound));
+        }
+
+        if (deh_hash_featurelevel >= DEH_FEATURE_ID24)
+        {
+            hash = DEH_HashInteger(hash, info->id24flags);
+            hash = DEH_HashInteger(hash, info->minrespawntics);
+            hash = DEH_HashInteger(hash, info->respawndice);
+            hash = DEH_HashInteger(hash, info->droppeditem == MT_NULL ? -1 : DEH_HashExternalID(DEH_THING, info->droppeditem));
+            hash = DEH_HashInteger(hash, info->pickupammotype == am_noammo ? 5 : DEH_HashExternalID(DEH_AMMO, info->pickupammotype));
+            hash = DEH_HashInteger(hash, info->pickupammocategory);
+            hash = DEH_HashInteger(hash, info->pickupweapontype == wp_nochange ? -1 : DEH_HashExternalID(DEH_WEAPON, info->pickupweapontype));
+            hash = DEH_HashInteger(hash, info->pickupitemtype);
+            hash = DEH_HashInteger(hash, info->pickupbonuscount);
+            hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, info->pickupsound));
+            hash = DEH_HashString(hash, (deh_hash_translations && i < deh_hash_translationcapacity
+                ? deh_hash_translations[i] : NULL));
+            hash = DEH_HashString(hash, info->pickupstringmnemonic);
+        }
+    }
+
+    for (int n = 0; n < DEH_HashTableCount(DEH_FRAME); n++)
+    {
+        const int       i = DEH_HashTableSlot(DEH_FRAME, n);
+        const state_t   *state = &states[i];
+
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, i));
+        hash = DEH_HashString(hash, DEH_HashActionName(state->action));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SPRITE, state->sprite));
+        hash = DEH_HashInteger(hash, state->frame);
+        hash = DEH_HashInteger(hash, state->tics);
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, state->nextstate));
+        hash = DEH_HashInteger(hash, ((state->patchedmisc & 1) ? state->misc1 :
+            DEH_HashActionReference(DEH_ActionMiscTable(state->action, 1), state->misc1)));
+        hash = DEH_HashInteger(hash, ((state->patchedmisc & 2) ? state->misc2 :
+            DEH_HashActionReference(DEH_ActionMiscTable(state->action, 2), state->misc2)));
+
+        if (deh_hash_featurelevel >= DEH_FEATURE_MBF21)
+        {
+            hash = DEH_HashInteger(hash, state->flags);
+            for (int j = 0; j < MAXSTATEARGS; j++)
+                hash = DEH_HashInteger(hash, ((defined_codeptr_args[i] & (1 << j)) ? state->args[j]
+                    : DEH_HashActionReference(DEH_ActionArgumentTable(state->action, j), state->args[j])));
+        }
+
+        if (deh_hash_featurelevel >= DEH_FEATURE_ID24)
+            hash = DEH_HashString(hash, (deh_hash_tranmaps && i < deh_hash_tranmapcapacity
+                ? deh_hash_tranmaps[i] : NULL));
+    }
+
+    for (int n = 0; n < DEH_HashTableCount(DEH_SPRITE); n++)
+    {
+        const int   i = DEH_HashTableSlot(DEH_SPRITE, n);
+
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SPRITE, i));
+        hash = DEH_HashString(hash, sprnames[i]);
+    }
+
+    for (int n = 0; n < DEH_HashTableCount(DEH_SOUND); n++)
+    {
+        const int   i = DEH_HashTableSlot(DEH_SOUND, n);
+
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_SOUND, i));
+        hash = DEH_HashString(hash, s_sfx[i].name1);
+    }
+
+    for (int n = 0; n < DEH_HashTableCount(DEH_WEAPON); n++)
+    {
+        const int           i = DEH_HashTableSlot(DEH_WEAPON, n);
+        const weaponinfo_t  *weapon = &weaponinfo[i];
+
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_WEAPON, i));
+        hash = DEH_HashInteger(hash, weapon->ammotype == am_noammo ? 5 : DEH_HashExternalID(DEH_AMMO, weapon->ammotype));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, weapon->upstate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, weapon->downstate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, weapon->readystate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, weapon->atkstate));
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_FRAME, weapon->flashstate));
+
+        if (deh_hash_featurelevel >= DEH_FEATURE_MBF21)
+        {
+            hash = DEH_HashInteger(hash, weapon->ammopershot);
+            hash = DEH_HashInteger(hash, weapon->flags);
+        }
+
+        if (deh_hash_featurelevel >= DEH_FEATURE_ID24)
+        {
+            hash = DEH_HashInteger(hash, weapon->slot);
+            hash = DEH_HashInteger(hash, weapon->slotpriority);
+            hash = DEH_HashInteger(hash, weapon->switchpriority);
+            hash = DEH_HashBoolean(hash, weapon->initialowned);
+            hash = DEH_HashBoolean(hash, weapon->initialraised);
+            hash = DEH_HashString(hash, weapon->carouselicon);
+            hash = DEH_HashInteger(hash, weapon->allowswitchweapon == wp_nochange ? -1 :
+                DEH_HashExternalID(DEH_WEAPON, weapon->allowswitchweapon));
+            hash = DEH_HashInteger(hash, weapon->noswitchweapon == wp_nochange ? -1 :
+                DEH_HashExternalID(DEH_WEAPON, weapon->noswitchweapon));
+            hash = DEH_HashInteger(hash, weapon->allowswitchitem);
+            hash = DEH_HashInteger(hash, weapon->noswitchitem);
+        }
+    }
+
+    for (int n = 0; n < DEH_HashTableCount(DEH_AMMO); n++)
+    {
+        const int i = DEH_HashTableSlot(DEH_AMMO, n);
+
+        hash = DEH_HashInteger(hash, DEH_HashExternalID(DEH_AMMO, i));
+        hash = DEH_HashInteger(hash, clipammo[i]);
+        hash = DEH_HashInteger(hash, maxammo[i]);
+
+        if (deh_hash_featurelevel >= DEH_FEATURE_ID24)
+        {
+            const ammoinfo_t *ammo = &ammoinfo[i];
+
+            hash = DEH_HashInteger(hash, ammo->initial);
+            hash = DEH_HashInteger(hash, ammo->upgradedmax);
+            hash = DEH_HashInteger(hash, ammo->amounts[0][1]);
+            hash = DEH_HashInteger(hash, ammo->amounts[0][3]);
+            hash = DEH_HashInteger(hash, ammo->amounts[0][2]);
+            hash = DEH_HashInteger(hash, ammo->amounts[1][0]);
+            hash = DEH_HashInteger(hash, ammo->amounts[1][1]);
+            hash = DEH_HashInteger(hash, ammo->amounts[1][3]);
+            hash = DEH_HashInteger(hash, ammo->amounts[1][2]);
+            hash = DEH_HashInteger(hash, ammo->deathmatchweapon);
+            for (int skill = 0; skill < 5; skill++)
+                hash = DEH_HashInteger(hash, ammo->skill[skill]);
+        }
+    }
+
+    return hash;
+}
+
+static bool DEH_ParseValidHashes(const char *line, uint64_t *hashes, int *count)
+{
+    const char  *value = strchr(line, '=');
+
+    if (!value)
+        return false;
+
+    value++;
+    *count = 0;
+
+    while (isspace((unsigned char)*value))
+        value++;
+
+    while (*value)
+    {
+        char        token[17];
+        char        *end;
+        size_t      length = 0;
+        uint64_t    hash;
+
+        while (*value && *value != ',')
+        {
+            if (!isspace((unsigned char)*value))
+            {
+                if (length >= sizeof(token) - 1
+                    || !((*value >= '0' && *value <= '9') || (*value >= 'A' && *value <= 'F')))
+                    return false;
+
+                token[length++] = *value;
+            }
+            value++;
+        }
+
+        if (!length || *count >= DEH_MAX_HASHES)
+            return false;
+
+        token[length] = '\0';
+        errno = 0;
+        hash = strtoull(token, &end, 16);
+        if (errno == ERANGE || *end)
+            return false;
+
+        hashes[(*count)++] = hash;
+
+        if (*value == ',')
+        {
+            value++;
+            while (isspace((unsigned char)*value))
+                value++;
+            if (!*value)
+                return false;
+        }
+    }
+
+    return true;
+}
+
+static void DEH_StoreHashName(char ***names, int *capacity, const int index, const char *name)
+{
+    if (index >= *capacity)
+    {
+        const int   oldcapacity = *capacity;
+        const int   newcapacity = MAX(index + 1, (*capacity ? *capacity * 2 : 32));
+
+        *names = I_Realloc(*names, newcapacity * sizeof(**names));
+        memset(*names + oldcapacity, 0, (newcapacity - oldcapacity) * sizeof(**names));
+        *capacity = newcapacity;
+    }
+
+    free((*names)[index]);
+    (*names)[index] = M_StringDuplicate(name);
+}
+
+static bool DEH_IsValidHashesLine(const char *line)
+{
+    const char  *text = line;
+
+    while (isspace((unsigned char)*text))
+        text++;
+
+    return (!strncasecmp(text, "Valid hashes", 12)
+        && (!text[12] || text[12] == '=' || isspace((unsigned char)text[12])));
+}
+
+static bool DEH_ReadValidHashes(DEHFILE *file, uint64_t *hashes, int *count, bool *found)
+{
+    char    line[DEH_BUFFERMAX];
+    bool    root = true;
+    bool    valid = true;
+
+    *found = false;
+    *count = 0;
+
+    while (dehfgets(line, sizeof(line), file))
+    {
+        unsigned int i;
+
+        lfstrip(line);
+
+        if (!*line || *line == '#' || (*line == '/' && line[1] == '/'))
+            continue;
+
+        for (i = 0; i < DEH_BLOCKMAX - 1; i++)
+            if (!strncasecmp(line, deh_blocks[i].key, strlen(deh_blocks[i].key)))
+            {
+                root = false;
+                break;
+            }
+
+        if (!root || !DEH_IsValidHashesLine(line))
+            continue;
+
+        if (*found || !DEH_ParseValidHashes(line, hashes, count))
+        {
+            valid = false;
+            break;
+        }
+
+        *found = true;
+    }
+
+    linecount = 0;
+    return (dehfseek(file, 0) == 0 && valid);
+}
+
 // ====================================================================
 // D_ProcessDehFile
 // Purpose: Read and process a DEH or BEX file
@@ -2536,8 +3197,11 @@ void D_ProcessDehFile(char *filename, int lumpnum, bool autoloaded)
     DEHFILE         infile = { 0 };
     DEHFILE         *filein = &infile;              // killough 10/98
     char            inbuffer[DEH_BUFFERMAX];        // Place to put the primary infostring
+    uint64_t        valid_hashes[DEH_MAX_HASHES];
     unsigned int    last_i = DEH_BLOCKMAX - 1;
+    int             valid_hash_count;
     int             filepos = 0;
+    bool            has_valid_hashes;
 
     linecount = 0;
     addtodehmaptitlecount = false;
@@ -2570,6 +3234,46 @@ void D_ProcessDehFile(char *filename, int lumpnum, bool autoloaded)
         }
     }
 
+    // Bundled patches are engine data, not entries in a mod's patch chain.
+    if (!infile.resourcewad && !DEH_ReadValidHashes(filein, valid_hashes, &valid_hash_count, &has_valid_hashes))
+    {
+        C_Warning(1, "Invalid or repeated valid hashes entry in %s.", filename);
+        if (infile.lump)
+            mem_fclose(infile.lump);
+        else if (infile.file)
+            fclose(infile.file);
+        return;
+    }
+
+    if (!infile.resourcewad && !deh_include_depth && deh_loaded_mod_patch)
+    {
+        const uint64_t  current_hash = DEH_CalculateHash();
+        bool            valid = false;
+
+        for (int i = 0; i < valid_hash_count; i++)
+            if (valid_hashes[i] == current_hash)
+            {
+                valid = true;
+                break;
+            }
+
+        if (!has_valid_hashes || !valid)
+        {
+            if (!has_valid_hashes)
+                C_Warning(1, "DeHackEd patch %s is missing valid hashes; current state hash is %016llX.",
+                    filename, (unsigned long long)current_hash);
+            else
+                C_Warning(1, "DeHackEd patch %s has no matching valid hashes entry; current state hash is %016llX.",
+                    filename, (unsigned long long)current_hash);
+
+            if (infile.lump)
+                mem_fclose(infile.lump);
+            else if (infile.file)
+                fclose(infile.file);
+            return;
+        }
+    }
+
     // loop until end of file
     while (dehfgets(inbuffer, sizeof(inbuffer), filein))
     {
@@ -2584,6 +3288,27 @@ void D_ProcessDehFile(char *filename, int lumpnum, bool autoloaded)
         if (!*inbuffer || *inbuffer == '#' || *inbuffer == ' '
             || (*inbuffer == '/' && *(inbuffer + 1) == '/'))
             continue;   // Blank line or comment line
+
+        if (last_i == DEH_BLOCKMAX - 1 && DEH_IsValidHashesLine(inbuffer))
+        {
+            filepos = dehftell(filein);
+            continue;
+        }
+
+        if (!strncasecmp(inbuffer, "Doom version", 12))
+        {
+            char    key[DEH_MAXKEYLEN];
+            int     version;
+
+            if (deh_GetData(inbuffer, key, &version, NULL) == 1 && version == 2024)
+            {
+                DEH_InitID24();
+                id24compatible = true;
+            }
+
+            filepos = dehftell(filein);
+            continue;
+        }
 
         // -- If DEH_BLOCKMAX is set right, the processing is independently
         // -- handled based on data in the deh_blocks[] structure array
@@ -2617,7 +3342,9 @@ void D_ProcessDehFile(char *filename, int lumpnum, bool autoloaded)
             if (devparm)
                 C_Output("Branching to include file " BOLD("%s") "...", nextfile);
 
+            deh_include_depth++;
             D_ProcessDehFile(nextfile, 0, false);                 // do the included file
+            deh_include_depth--;
 
             includenotext = oldnotext;
 
@@ -2651,10 +3378,18 @@ void D_ProcessDehFile(char *filename, int lumpnum, bool autoloaded)
         filepos = dehftell(filein);                             // back up line start
     }
 
+    if (id24compatible)
+        deh_hash_featurelevel = DEH_FEATURE_ID24;
+    else if (mbf21compatible && deh_hash_featurelevel < DEH_FEATURE_MBF21)
+        deh_hash_featurelevel = DEH_FEATURE_MBF21;
+
     if (infile.lump)
         mem_fclose(infile.lump);
     else if (infile.file)
         fclose(infile.file);
+
+    if (!infile.resourcewad && !deh_include_depth)
+        deh_loaded_mod_patch = true;
 
     dehcount++;
 
@@ -2700,6 +3435,7 @@ static void deh_procBexCodePointers(DEHFILE *fpin, const char *line)
     char    key[DEH_MAXKEYLEN] = "";
     char    inbuffer[DEH_BUFFERMAX] = "";
     int     indexnum;
+    char    idtext[40];
     char    mnemonic[DEH_MAXKEYLEN] = "";       // to hold the codepointer mnemonic
 
     boomcompatible = true;
@@ -2721,9 +3457,8 @@ static void deh_procBexCodePointers(DEHFILE *fpin, const char *line)
         if (!*inbuffer)
             break;                              // killough 11/98: really exit on blank line
 
-        // killough 08/98: allow hex numbers in input:
-        if ((sscanf(inbuffer, "%31s %i = %31s", key, &indexnum, mnemonic) != 3)
-            || !M_StringCompare(key, "FRAME"))  // NOTE: different format from normal
+        if (sscanf(inbuffer, "%31s %39[^= \t] = %31s", key, idtext, mnemonic) != 3
+            || !M_StringCompare(key, "FRAME") || !DEH_ParseID(idtext, &indexnum))
         {
             C_Warning(1, "Invalid BEX codepointer line - must start with \"FRAME\": \"%s\".", inbuffer);
             return;                             // early return
@@ -2732,13 +3467,8 @@ static void deh_procBexCodePointers(DEHFILE *fpin, const char *line)
         if (devparm)
             C_Output("Processing pointer at index %i: %s", indexnum, mnemonic);
 
-        if (indexnum < 0)
-        {
-            C_Warning(1, "Bad pointer number %i.", indexnum);
-            return;                             // killough 10/98: fix SegViol
-        }
-
-        dsdh_EnsureStatesCapacity(indexnum);
+        if ((indexnum = DEH_ResolveID(DEH_FRAME, indexnum, true)) < 0)
+            continue;
 
         M_snprintf(key, sizeof(key), "A_%s", ptr_lstrip(mnemonic));
 
@@ -2754,9 +3484,9 @@ static void deh_procBexCodePointers(DEHFILE *fpin, const char *line)
                     C_Output(" - applied %s from codeptr[%i] to states[%i]",
                         deh_bexptrs[i].lookup, i, indexnum);
 
-                if (deh_bexptrs[i].mbf == MBF)
+                if (deh_bexptrs[i].mbf & MBF)
                     mbfcompatible = true;
-                else if (deh_bexptrs[i].mbf == MBF21)
+                else if (deh_bexptrs[i].mbf & MBF21)
                     mbf21compatible = true;
 
                 found = true;
@@ -2790,15 +3520,16 @@ static void deh_procThing(DEHFILE *fpin, const char *line)
     bool    gibhealth = false;
     bool    retrobits = false;
     char    name[64] = "";
+    char    idtext[40];
 
     M_StringCopy(inbuffer, line, DEH_BUFFERMAX - 1);
 
-    if ((ix = sscanf(inbuffer, "%31s %i (%63[^)]", key, &indexnum, name)) != 3)
-        if ((ix = sscanf(inbuffer, "%31s %i", key, &indexnum)) != 2)
-        {
-            C_Warning(1, "Bad data pair in \"%s\".", inbuffer);
-            return;
-        }
+    if ((ix = sscanf(inbuffer, "%31s %39[^( \t] (%63[^)]", key, idtext, name)) < 2
+        || !DEH_ParseID(idtext, &indexnum))
+    {
+        C_Warning(1, "Bad data pair in \"%s\".", inbuffer);
+        return;
+    }
 
     // [BH] make use of name in parentheses on thing line if present (it often is)
     if (*name)
@@ -2818,15 +3549,8 @@ static void deh_procThing(DEHFILE *fpin, const char *line)
         C_Output("count = %i, Thing %i", ix, indexnum);
     }
 
-    if (indexnum <= 0)
-    {
-        C_Warning(1, "Bad thing number %i.", indexnum);
+    if ((indexnum = DEH_ResolveID(DEH_THING, indexnum, true)) < 0)
         return;
-    }
-
-    // Note that the mobjinfo[] array is base zero, but object numbers
-    // in the dehacked file start with one. Grumble.
-    dsdh_EnsureMobjInfoCapacity(--indexnum);
 
     // now process the stuff
     // Note that for Things we can look up the key and use its offset
@@ -2922,6 +3646,8 @@ static void deh_procThing(DEHFILE *fpin, const char *line)
             char        *temp = trimwhitespace(strval);
             const int   lump = (temp ? W_CheckNumForName(temp) : -1);
 
+            id24compatible = true;
+
             if (!temp || !*temp || strlen(temp) > 8)
                 C_Warning(1, "Invalid translation lump \"%s\".", (temp ? temp : ""));
             else if (lump < 0)
@@ -2931,6 +3657,8 @@ static void deh_procThing(DEHFILE *fpin, const char *line)
                 M_CopyLumpName(lumpname, temp);
                 if ((mobjinfo[indexnum].translation = deh_GetTranslationTable(lump, lumpname)))
                 {
+                    DEH_StoreHashName(&deh_hash_translations, &deh_hash_translationcapacity,
+                        indexnum, lumpname);
                     mobjinfo[indexnum].dehacked = dehacked = !BTSX;
 
                     if (devparm)
@@ -3118,7 +3846,11 @@ static void deh_procThing(DEHFILE *fpin, const char *line)
                     mobjinfo[indexnum].bloodcolor = FUZZYBLOOD;
             }
             else if (M_StringCompare(key, "Dropped item"))
-                mobjinfo[indexnum].droppeditem = value - 1;
+            {
+                const int   item = (value == -1 || !value ? MT_NULL : DEH_ResolveID(DEH_THING, value, true));
+
+                mobjinfo[indexnum].droppeditem = item;
+            }
             else if (M_StringCompare(key, "Infighting group"))
             {
                 mobjinfo[indexnum].infightinggroup = value + IG_END;
@@ -3181,9 +3913,55 @@ static void deh_procThing(DEHFILE *fpin, const char *line)
             }
             else
             {
-                int *pix = (int *)&mobjinfo[indexnum];
+                switch (ix)
+                {
+                    case 0:  // ID # is stored as a signed 16-bit value in maps
+                        if (value >= 0x8000 && value <= 0xFFFF)
+                            value -= 0x10000;
+                        break;
 
-                pix[ix] = value;
+                    case 1:  // Initial frame
+                    case 5:  // First moving frame
+                    case 9:  // Injury frame
+                    case 12: // Close attack frame
+                    case 13: // Far attack frame
+                    case 14: // Death frame
+                    case 15: // Exploding frame
+                    case 28: // Respawn frame
+                        value = DEH_ResolveID(DEH_FRAME, value, true);
+                        value = MAX(0, value);
+                        break;
+
+                    case 6:  // Alert sound
+                    case 8:  // Attack sound
+                    case 11: // Pain sound
+                    case 16: // Death sound
+                    case 25: // Action sound
+                    case 36: // Rip sound
+                    case 48: // Pickup sound
+                        value = DEH_ResolveID(DEH_SOUND, value, true);
+                        value = MAX(0, value);
+                        break;
+
+                    case 43: // Pickup ammo type
+                        value = (value == -1 || value == 5 ? am_noammo : DEH_ResolveID(DEH_AMMO, value, true));
+                        break;
+
+                    case 45: // Pickup weapon type
+                        value = (value == -1 ? wp_nochange : DEH_ResolveID(DEH_WEAPON, value, true));
+                        break;
+                }
+
+                if (ix >= 43 && ix <= 46 && !mobjinfo[indexnum].explicitpickup)
+                {
+                    mobjinfo[indexnum].explicitpickup = true;
+                    mobjinfo[indexnum].pickupammotype = am_noammo;
+                    mobjinfo[indexnum].pickupammocategory = PI_NOITEM;
+                    mobjinfo[indexnum].pickupweapontype = wp_nochange;
+                    mobjinfo[indexnum].pickupitemtype = PI_NOITEM;
+                }
+
+                ((int *)&mobjinfo[indexnum])[ix] = value;
 
                 if (M_StringCompare(key, "Height"))
                     mobjinfo[indexnum].projectilepassheight = 0;
@@ -3193,7 +3971,6 @@ static void deh_procThing(DEHFILE *fpin, const char *line)
                 {
                     if (value != sfx_none)
                     {
-                        dsdh_EnsureSFXCapacity(value);
                         s_sfx[value].singularity = s_sfx[sfx_itemup].singularity;
                         s_sfx[value].priority = s_sfx[sfx_itemup].priority;
                     }
@@ -3203,12 +3980,10 @@ static void deh_procThing(DEHFILE *fpin, const char *line)
                 else if (M_StringCompare(key, "Pickup ammo type")
                     || M_StringCompare(key, "Pickup weapon type")
                     || M_StringCompare(key, "Pickup item type"))
-                {
-                    spritebasedpickups = false;
                     id24compatible = true;
-                }
                 else if (M_StringCompare(key, "Min respawn tics")
                     || M_StringCompare(key, "Respawn dice")
+                    || M_StringCompare(key, "Self damage factor")
                     || M_StringCompare(key, "Pickup ammo category")
                     || M_StringCompare(key, "Pickup bonus count"))
                     id24compatible = true;
@@ -3288,10 +4063,11 @@ static void deh_procFrame(DEHFILE *fpin, const char *line)
     int     value;
     int     indexnum;
     char    *strval;
+    char    idtext[40];
 
     M_StringCopy(inbuffer, line, DEH_BUFFERMAX - 1);
 
-    if (sscanf(inbuffer, "%31s %i", key, &indexnum) != 2)
+    if (sscanf(inbuffer, "%31s %39s", key, idtext) != 2 || !DEH_ParseID(idtext, &indexnum))
     {
         C_Warning(1, "Bad data pair in \"%s\".", inbuffer);
         return;
@@ -3300,13 +4076,8 @@ static void deh_procFrame(DEHFILE *fpin, const char *line)
     if (devparm)
         C_Output("Processing Frame at index %i: %s", indexnum, key);
 
-    if (indexnum < 0)
-    {
-        C_Warning(1, "Bad frame number %i.", indexnum);
+    if ((indexnum = DEH_ResolveID(DEH_FRAME, indexnum, true)) < 0)
         return;
-    }
-
-    dsdh_EnsureStatesCapacity(indexnum);
 
     while (!dehfeof(fpin) && *inbuffer && *inbuffer != ' ')
     {
@@ -3329,7 +4100,9 @@ static void deh_procFrame(DEHFILE *fpin, const char *line)
             if (devparm)
                 C_Output(" - sprite = %i", value);
 
-            states[indexnum].sprite = (spritenum_t)value;
+            const int sprite = DEH_ResolveID(DEH_SPRITE, value, true);
+
+            states[indexnum].sprite = (sprite < 0 ? SPR_TNT1 : sprite);
             states[indexnum].dehacked = dehacked = !BTSX;
         }
         else if (M_StringCompare(key, deh_state[1]))            // Sprite subnumber
@@ -3353,7 +4126,8 @@ static void deh_procFrame(DEHFILE *fpin, const char *line)
             if (devparm)
                 C_Output(" - nextstate = %i", value);
 
-            states[indexnum].nextstate = value;
+            value = DEH_ResolveID(DEH_FRAME, value, true);
+            states[indexnum].nextstate = (value < 0 ? S_NULL : value);
             states[indexnum].dehacked = dehacked = !BTSX;
         }
         else if (M_StringCompare(key, deh_state[4]))            // Codep frame (not set in Frame deh block)
@@ -3364,6 +4138,7 @@ static void deh_procFrame(DEHFILE *fpin, const char *line)
                 C_Output(" - misc1 = %i", value);
 
             states[indexnum].misc1 = value;
+            states[indexnum].patchedmisc |= 1;
             states[indexnum].dehacked = dehacked = !BTSX;
         }
         else if (M_StringCompare(key, deh_state[6]))            // Unknown 2
@@ -3372,6 +4147,7 @@ static void deh_procFrame(DEHFILE *fpin, const char *line)
                 C_Output(" - misc2 = %i", value);
 
             states[indexnum].misc2 = value;
+            states[indexnum].patchedmisc |= 2;
             states[indexnum].dehacked = dehacked = !BTSX;
         }
         else if (M_StringCompare(key, deh_state[7]))            // Args1
@@ -3445,16 +4221,21 @@ static void deh_procFrame(DEHFILE *fpin, const char *line)
             char        *name = trimwhitespace(strval);
             const int   lump = (name ? W_CheckNumForName(name) : -1);
 
+            id24compatible = true;
+
             if (!name || !*name || strlen(name) > 8)
                 C_Warning(1, "Invalid tranmap lump \"%s\".", (name ? name : ""));
             else if (lump < 0)
                 C_Warning(1, "Couldn't find tranmap lump \"%s\".", name);
+            else if (W_LumpLength(lump) != 256 * 256)
+                C_Warning(1, "Invalid size for tranmap lump \"%s\".", name);
             else
             {
                 char    lumpname[9] = "";
 
                 M_CopyLumpName(lumpname, name);
                 states[indexnum].tranmap = W_CacheLumpNum(lump);
+                DEH_StoreHashName(&deh_hash_tranmaps, &deh_hash_tranmapcapacity, indexnum, lumpname);
                 states[indexnum].dehacked = dehacked = !BTSX;
 
                 if (devparm)
@@ -3487,10 +4268,11 @@ static void deh_procPointer(DEHFILE *fpin, const char *line)
     char    inbuffer[DEH_BUFFERMAX];
     int     value;
     int     indexnum;
+    char    idtext[40];
 
     M_StringCopy(inbuffer, line, DEH_BUFFERMAX - 1);
 
-    if (sscanf(inbuffer, "%*31s %*i (%31s %i)", key, &indexnum) != 2)
+    if (sscanf(inbuffer, "%*31s %*i (%31s %39[^) \t])", key, idtext) != 2 || !DEH_ParseID(idtext, &indexnum))
     {
         C_Warning(1, "Bad data pair in \"%s\".", inbuffer);
         return;
@@ -3499,13 +4281,8 @@ static void deh_procPointer(DEHFILE *fpin, const char *line)
     if (devparm)
         C_Output("Processing pointer at index %i: %s", indexnum, key);
 
-    if (indexnum < 0)
-    {
-        C_Warning(1, "Bad pointer number %i.", indexnum);
+    if ((indexnum = DEH_ResolveID(DEH_FRAME, indexnum, true)) < 0)
         return;
-    }
-
-    dsdh_EnsureStatesCapacity(indexnum);
 
     while (!dehfeof(fpin) && *inbuffer && *inbuffer != ' ')
     {
@@ -3523,16 +4300,11 @@ static void deh_procPointer(DEHFILE *fpin, const char *line)
             continue;
         }
 
-        if (value < 0)
+        if (M_StringCompare(key, deh_state[4]))         // Codep frame (not set in Frame deh block)
         {
-            C_Warning(1, "Bad pointer number %i.", value);
-            return;
-        }
+            if ((value = DEH_ResolveID(DEH_FRAME, value, true)) < 0)
+                continue;
 
-        dsdh_EnsureStatesCapacity(value);
-
-        if (M_StringCompare(key, deh_state[4]))     // Codep frame (not set in Frame deh block)
-        {
             states[indexnum].action = deh_codeptr[value];
 
             if (devparm)
@@ -3568,10 +4340,11 @@ static void deh_procSounds(DEHFILE *fpin, const char *line)
     char    inbuffer[DEH_BUFFERMAX];
     int     value;
     int     indexnum;
+    char    idtext[40];
 
     M_StringCopy(inbuffer, line, DEH_BUFFERMAX - 1);
 
-    if (sscanf(inbuffer, "%31s %i", key, &indexnum) != 2)
+    if (sscanf(inbuffer, "%31s %39s", key, idtext) != 2 || !DEH_ParseID(idtext, &indexnum))
     {
         C_Warning(1, "Bad data pair in \"%s\".", inbuffer);
         return;
@@ -3580,13 +4353,8 @@ static void deh_procSounds(DEHFILE *fpin, const char *line)
     if (devparm)
         C_Output("Processing Sounds at index %i: %s", indexnum, key);
 
-    if (indexnum < 0)
-    {
-        C_Warning(1, "Bad sound number %i.", indexnum);
+    if ((indexnum = DEH_ResolveID(DEH_SOUND, indexnum, true)) < 0)
         return;
-    }
-
-    dsdh_EnsureSFXCapacity(indexnum);
 
     while (!dehfeof(fpin) && *inbuffer && *inbuffer != ' ')
     {
@@ -3636,15 +4404,33 @@ static void deh_procSounds(DEHFILE *fpin, const char *line)
 //
 static void deh_procAmmo(DEHFILE *fpin, const char *line)
 {
+    static const char *amounts[2][4] =
+    {
+        { NULL,           "Box ammo",         "Weapon ammo",         "Backpack ammo"         },
+        { "Dropped ammo", "Dropped box ammo", "Dropped weapon ammo", "Dropped backpack ammo" }
+    };
+
+    static const char *skills[5] =
+    {
+        "Skill 1 multiplier",
+        "Skill 2 multiplier",
+        "Skill 3 multiplier",
+        "Skill 4 multiplier",
+        "Skill 5 multiplier"
+    };
+
+    bool    legacy = false;
+    bool    extended = false;
     char    key[DEH_MAXKEYLEN];
     char    inbuffer[DEH_BUFFERMAX];
     int     value;
     int     indexnum;
     char    *strval;
+    char    idtext[40];
 
     M_StringCopy(inbuffer, line, DEH_BUFFERMAX - 1);
 
-    if (sscanf(inbuffer, "%31s %i", key, &indexnum) != 2)
+    if (sscanf(inbuffer, "%31s %39s", key, idtext) != 2 || !DEH_ParseID(idtext, &indexnum))
     {
         C_Warning(1, "Bad data pair in \"%s\".", inbuffer);
         return;
@@ -3653,11 +4439,8 @@ static void deh_procAmmo(DEHFILE *fpin, const char *line)
     if (devparm)
         C_Output("Processing Ammo at index %i: %s", indexnum, key);
 
-    if (indexnum < 0 || indexnum >= NUMAMMO)
-    {
-        C_Warning(1, "Bad ammo number %i of %i.", indexnum, NUMAMMO);
+    if ((indexnum = DEH_ResolveID(DEH_AMMO, indexnum, true)) < 0)
         return;
-    }
 
     while (!dehfeof(fpin) && *inbuffer && *inbuffer != ' ')
     {
@@ -3676,12 +4459,19 @@ static void deh_procAmmo(DEHFILE *fpin, const char *line)
         }
 
         if (M_StringCompare(key, deh_ammo[0]))              // Max ammo
-            maxammo[indexnum] = value;
+        {
+            maxammo[indexnum] = MAX(0, value);
+            legacy = true;
+        }
         else if (M_StringCompare(key, deh_ammo[1]))         // Per ammo
-            clipammo[indexnum] = value;
+        {
+            clipammo[indexnum] = MAX(0, value);
+            ammoinfo[indexnum].amounts[0][0] = clipammo[indexnum];
+            legacy = true;
+        }
         else if (M_StringCompare(key, "Name") || M_StringCompare(key, "Plural"))
         {
-            for (int i = 0; i < NUMWEAPONS; i++)
+            for (int i = 0; i < numweapons; i++)
                 if (indexnum == weaponinfo[i].ammotype)
                 {
                     if (M_StringCompare(key, "Name"))
@@ -3693,8 +4483,40 @@ static void deh_procAmmo(DEHFILE *fpin, const char *line)
                 }
         }
         else
-            C_Warning(1, "Invalid ammo string index for \"%s\".", key);
+        {
+            ammoinfo_t  *ammo = &ammoinfo[indexnum];
+            int         *field = NULL;
+
+            if (M_StringCompare(key, "Initial ammo"))
+                field = &ammo->initial;
+            else if (M_StringCompare(key, "Max upgraded ammo"))
+                field = &ammo->upgradedmax;
+            else if (M_StringCompare(key, "Deathmatch weapon ammo"))
+                field = &ammo->deathmatchweapon;
+            else
+            {
+                for (int dropped = 0; dropped < 2; dropped++)
+                    for (int i = 0; i < 4; i++)
+                        if (amounts[dropped][i] && M_StringCompare(key, amounts[dropped][i]))
+                            field = &ammo->amounts[dropped][i];
+
+                for (int i = 0; i < 5; i++)
+                    if (M_StringCompare(key, skills[i]))
+                        field = &ammo->skill[i];
+            }
+
+            if (!field)
+                C_Warning(1, "Invalid ammo string index for \"%s\".", key);
+            else
+            {
+                *field = MAX(0, value);
+                extended = id24compatible = true;
+            }
+        }
     }
+
+    if (legacy && !extended)
+        D_SetLegacyAmmoAmounts(indexnum);
 }
 
 // ====================================================================
@@ -3711,10 +4533,11 @@ static void deh_procWeapon(DEHFILE *fpin, const char *line)
     int     value;
     int     indexnum;
     char    *strval;
+    char    idtext[40];
 
     M_StringCopy(inbuffer, line, DEH_BUFFERMAX - 1);
 
-    if (sscanf(inbuffer, "%31s %i", key, &indexnum) != 2)
+    if (sscanf(inbuffer, "%31s %39s", key, idtext) != 2 || !DEH_ParseID(idtext, &indexnum))
     {
         C_Warning(1, "Bad data pair in \"%s\".", inbuffer);
         return;
@@ -3723,11 +4546,8 @@ static void deh_procWeapon(DEHFILE *fpin, const char *line)
     if (devparm)
         C_Output("Processing Weapon at index %i: %s", indexnum, key);
 
-    if (indexnum < 0 || indexnum >= NUMWEAPONS)
-    {
-        C_Warning(1, "Bad weapon number %i of %i.", indexnum, NUMWEAPONS);
+    if ((indexnum = DEH_ResolveID(DEH_WEAPON, indexnum, true)) < 0)
         return;
-    }
 
     while (!dehfeof(fpin) && *inbuffer && *inbuffer != ' ')
     {
@@ -3749,6 +4569,9 @@ static void deh_procWeapon(DEHFILE *fpin, const char *line)
 
         if (M_StringCompare(key, deh_weapon[0]))            // Ammo type
         {
+            value = (value == -1 || value == 5 ? am_noammo : DEH_ResolveID(DEH_AMMO, value, true));
+            weaponinfo[indexnum].ammosprite = 0;
+
             if ((weaponinfo[indexnum].ammotype = value) == am_clip)
                 weaponinfo[indexnum].ammosprite = SPR_CLIP;
             else if (value == am_shell)
@@ -3757,17 +4580,19 @@ static void deh_procWeapon(DEHFILE *fpin, const char *line)
                 weaponinfo[indexnum].ammosprite = SPR_CELL;
             else if (value == am_misl)
                 weaponinfo[indexnum].ammosprite = SPR_ROCK;
+            else if (value == am_fuel)
+                weaponinfo[indexnum].ammosprite = weaponinfo[wp_id24incinerator].ammosprite;
         }
         else if (M_StringCompare(key, deh_weapon[1]))       // Deselect frame
-            weaponinfo[indexnum].upstate = value;
+            weaponinfo[indexnum].upstate = MAX(S_NULL, DEH_ResolveID(DEH_FRAME, value, true));
         else if (M_StringCompare(key, deh_weapon[2]))       // Select frame
-            weaponinfo[indexnum].downstate = value;
+            weaponinfo[indexnum].downstate = MAX(S_NULL, DEH_ResolveID(DEH_FRAME, value, true));
         else if (M_StringCompare(key, deh_weapon[3]))       // Bobbing frame
-            weaponinfo[indexnum].readystate = value;
+            weaponinfo[indexnum].readystate = MAX(S_NULL, DEH_ResolveID(DEH_FRAME, value, true));
         else if (M_StringCompare(key, deh_weapon[4]))       // Shooting frame
-            weaponinfo[indexnum].atkstate = value;
+            weaponinfo[indexnum].atkstate = MAX(S_NULL, DEH_ResolveID(DEH_FRAME, value, true));
         else if (M_StringCompare(key, deh_weapon[5]))       // Firing frame
-            weaponinfo[indexnum].flashstate = value;
+            weaponinfo[indexnum].flashstate = MAX(S_NULL, DEH_ResolveID(DEH_FRAME, value, true));
         else if (M_StringCompare(key, deh_weapon[6]))       // Ammo per shot
         {
             weaponinfo[indexnum].ammopershot = value;
@@ -3804,9 +4629,46 @@ static void deh_procWeapon(DEHFILE *fpin, const char *line)
         else if (M_StringCompare(key, "Name"))
             weaponinfo[indexnum].name = M_StringDuplicate(lowercase(trimwhitespace(strval)));
         else if (M_StringCompare(key, "Carousel icon"))
+        {
             weaponinfo[indexnum].carouselicon = M_StringDuplicate(trimwhitespace(strval));
+            id24compatible = true;
+        }
         else
-            C_Warning(1, "Invalid weapon string index for \"%s\".", key);
+        {
+            if (M_StringCompare(key, "Slot"))
+                weaponinfo[indexnum].slot = value;
+            else if (M_StringCompare(key, "Slot priority"))
+                weaponinfo[indexnum].slotpriority = value;
+            else if (M_StringCompare(key, "Switch priority"))
+                weaponinfo[indexnum].switchpriority = value;
+            else if (M_StringCompare(key, "Initial owned"))
+                weaponinfo[indexnum].initialowned = (value != 0);
+            else if (M_StringCompare(key, "Initial raised"))
+                weaponinfo[indexnum].initialraised = (value != 0);
+            else if (M_StringCompare(key, "Allow switch with owned weapon"))
+            {
+                const int weapon = (value == -1 ? wp_nochange : DEH_ResolveID(DEH_WEAPON, value, true));
+
+                weaponinfo[indexnum].allowswitchweapon = weapon;
+            }
+            else if (M_StringCompare(key, "No switch with owned weapon"))
+            {
+                const int weapon = (value == -1 ? wp_nochange : DEH_ResolveID(DEH_WEAPON, value, true));
+
+                weaponinfo[indexnum].noswitchweapon = weapon;
+            }
+            else if (M_StringCompare(key, "Allow switch with owned item"))
+                weaponinfo[indexnum].allowswitchitem = value;
+            else if (M_StringCompare(key, "No switch with owned item"))
+                weaponinfo[indexnum].noswitchitem = value;
+            else
+            {
+                C_Warning(1, "Invalid weapon string index for \"%s\".", key);
+                continue;
+            }
+
+            id24compatible = true;
+        }
     }
 }
 
@@ -4239,7 +5101,7 @@ static void deh_procMisc(DEHFILE *fpin, const char *line)
         if (M_StringCompare(key, deh_misc[0]))                      // Initial Health
             initial_health = value;
         else if (M_StringCompare(key, deh_misc[1]))                 // Initial Bullets
-            initial_bullets = value;
+            ammoinfo[am_clip].initial = initial_bullets = value;
         else if (M_StringCompare(key, deh_misc[2]))                 // Max Health
             maxhealth = value;
         else if (M_StringCompare(key, deh_misc[3]))                 // Max Armor
@@ -4759,7 +5621,9 @@ void deh_procBexSprites(DEHFILE *fpin, const char *line)
             continue;
         }
 
-        if ((match = dsdh_GetOriginalSpriteIndex(key)) >= 0)
+        match = (DEH_ParseID(key, &value) ? DEH_ResolveID(DEH_SPRITE, value, true) : dsdh_GetOriginalSpriteIndex(key));
+
+        if (match >= 0)
         {
             if (devparm)
                 C_Output("Substituting \"%s\" for sprite \"%s\"", candidate, key);
@@ -4770,7 +5634,7 @@ void deh_procBexSprites(DEHFILE *fpin, const char *line)
                 mobjinfo[MT_BARREL].frames = 2;
             }
 
-            if (sprnames[match] != original_sprnames[match])
+            if (match >= NUMSPRITES || sprnames[match] != original_sprnames[match])
                 free(sprnames[match]);
 
             sprnames[match] = M_StringDuplicate(candidate);
@@ -4825,7 +5689,9 @@ void deh_procBexSounds(DEHFILE *fpin, const char *line)
             continue;
         }
 
-        if ((match = dsdh_GetOriginalSFXIndex(key)) >= 0)
+        match = (DEH_ParseID(key, &value) ? DEH_ResolveID(DEH_SOUND, value, true) : dsdh_GetOriginalSFXIndex(key));
+
+        if (match >= 0)
         {
             if (devparm)
                 C_Output("Substituting \"%s\" for sound \"%s\"", candidate, key);
@@ -4995,11 +5861,11 @@ static char *ptr_lstrip(char *p)    // point past leading whitespace
 //
 static int deh_GetData(char *s, char *k, int *l, char **strval)
 {
-    char            *t;                                 // current char
-    unsigned int    val;                                // to hold value of pair
-    char            buffer[DEH_MAXKEYLEN] = "";         // to hold key in progress
-    int             okrc = 1;                           // assume good unless we have problems
-    int             i;                                  // iterator
+    char    *t;                                         // current char
+    int     val;                                        // to hold value of pair
+    char    buffer[DEH_MAXKEYLEN] = "";                 // to hold key in progress
+    int     okrc = 1;                                   // assume good unless we have problems
+    int     i;                                          // iterator
 
     val = 0;                                            // defaults in case not otherwise set
 
@@ -5021,7 +5887,7 @@ static int deh_GetData(char *s, char *k, int *l, char **strval)
             okrc = 0;                                   // in case "thiskey =" with no value
 
         // we've incremented t
-        if (!M_StrToInt(t, (int *)&val))
+        if (!DEH_ParseID(t, &val))
         {
             val = 0;
             okrc = 2;
@@ -5107,12 +5973,70 @@ static void InitRocketTrails(void)
 
 static deh_bexptr   null_bexptr = { NULL, "(NULL)" };
 
+static int deh_ResolveActionRef(const dehtable_t table, const int id)
+{
+    if (id)
+    {
+        const int   slot = DEH_ResolveID(table, id, true);
+
+        if (slot >= 0)
+            return (slot + (table == DEH_THING));
+    }
+
+    return 0;
+}
+
+static void deh_ResolveActionRefs(const int index)
+{
+    const actionf_t action = states[index].action;
+
+    for (int argument = 0; argument < MAXSTATEARGS; argument++)
+        if (defined_codeptr_args[index] & (1 << argument))
+        {
+            const int   table = DEH_ActionArgumentTable(action, argument);
+
+            if (table >= 0)
+                states[index].args[argument] = deh_ResolveActionRef((dehtable_t)table,
+                    states[index].args[argument]);
+        }
+
+    if (states[index].patchedmisc & 1)
+    {
+        const int   table = DEH_ActionMiscTable(action, 1);
+
+        if (table >= 0)
+            states[index].misc1 = deh_ResolveActionRef((dehtable_t)table, states[index].misc1);
+    }
+
+    if (states[index].patchedmisc & 2)
+    {
+        const int   table = DEH_ActionMiscTable(action, 2);
+
+        if (table >= 0)
+            states[index].misc2 = deh_ResolveActionRef((dehtable_t)table, states[index].misc2);
+    }
+}
+
+void DEH_InitID24(void)
+{
+    if (MT_TRAIL2 <= 0)
+        InitRocketTrails();
+
+    ID24_Init();
+}
+
 void D_PostProcessDeh(void)
 {
     const deh_bexptr    *bexptr_match;
+    const int           trailstate = mobjinfo[MT_TRAIL2].spawnstate;
 
-    InitRocketTrails();
-    ID24_Init();
+    if (id24res)
+        DEH_InitID24();
+    else if (MT_TRAIL2 <= 0)
+        InitRocketTrails();
+
+    mobjinfo[MT_TRAIL2] = mobjinfo[MT_TRAIL];
+    mobjinfo[MT_TRAIL2].spawnstate = trailstate;
 
     for (int i = 0, j; i < numstates; i++)
     {
@@ -5125,6 +6049,8 @@ void D_PostProcessDeh(void)
                 break;
             }
 
+        states[i].weaponaction = ((bexptr_match->mbf & WEAPON_ACTION) != 0);
+
         // ensure states don't use more MBF21 args than their
         // action pointer expects, for future-proofing's sake
         for (j = MAXSTATEARGS - 1; j >= bexptr_match->argcount; j--)
@@ -5132,12 +6058,16 @@ void D_PostProcessDeh(void)
                 I_Error("Action %s on state %i expects no more than %i non-zero args (%i found).\n"
                     "Check your DEHACKED lump.", bexptr_match->lookup, i, bexptr_match->argcount, j + 1);
 
-        // replace unset fields with default values
-        for (; j >= 0; j--)
-            if (!(defined_codeptr_args[i] & (1 << j)))
-                states[i].args[j] = bexptr_match->default_args[j];
+        if (states[i].dehacked || defined_codeptr_args[i] || states[i].patchedmisc)
+            deh_ResolveActionRefs(i);
+
+        if (!ID24_IsState(i))
+            for (; j >= 0; j--)
+                if (!(defined_codeptr_args[i] & (1 << j)))
+                    states[i].args[j] = bexptr_match->default_args[j];
     }
 
+    id24dehacked = id24compatible;
     nobloodsplats = (states[S_BLOOD3].nextstate != S_NULL);
 
     dsdh_FreeTables();
@@ -5149,6 +6079,7 @@ void dsdh_InitTables(void)
     InitSprites();
     InitSFX();
     InitMobjInfo();
+    D_InitItemInfo();
 }
 
 void dsdh_FreeTables(void)

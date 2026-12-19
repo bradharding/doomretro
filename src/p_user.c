@@ -35,9 +35,11 @@
 
 #include "c_cmds.h"
 #include "c_console.h"
+#include "d_deh.h"
 #include "doomstat.h"
 #include "g_game.h"
 #include "hu_stuff.h"
+#include "i_system.h"
 #include "i_timer.h"
 #include "m_config.h"
 #include "m_menu.h"
@@ -50,8 +52,8 @@
 bool        autousing = false;
 int         deadpitch = -1;
 
-static int  ammodiffspeed[NUMAMMO] = { 0 };
-static int  maxammodiffspeed[NUMAMMO] = { 0 };
+static int  *ammodiffspeed;
+static int  *maxammodiffspeed;
 static int  armordiffspeed = 0;
 static int  healthdiffspeed = 0;
 
@@ -471,9 +473,121 @@ void P_ResurrectPlayer(const int health)
     C_HideConsole();
 }
 
+static bool P_OwnsPickupItem(const int item)
+{
+    if (item >= PI_BLUEKEY && item <= PI_REDSKULL)
+        return (viewplayer->cards[it_bluecard + item - PI_BLUEKEY] > 0);
+
+    switch (item)
+    {
+        case PI_BACKPACK:
+            return viewplayer->backpack;
+
+        case PI_GREENARMOR:
+            return (viewplayer->armortype == green_armor_class);
+
+        case PI_BLUEARMOR:
+            return (viewplayer->armortype == blue_armor_class);
+
+        case PI_AREAMAP:
+            return (viewplayer->powers[pw_allmap] != 0);
+
+        case PI_LITEAMP:
+            return (viewplayer->powers[pw_infrared] != 0);
+
+        case PI_BERSERK:
+            return (viewplayer->powers[pw_strength] != 0);
+
+        case PI_BLURSPHERE:
+            return (viewplayer->powers[pw_invisibility] != 0);
+
+        case PI_RADSUIT:
+            return (viewplayer->powers[pw_ironfeet] != 0);
+
+        case PI_INVULNSPHERE:
+            return (viewplayer->powers[pw_invulnerability] != 0);
+
+        default:
+            return false;
+    }
+}
+
+bool P_WeaponSelectable(const weapontype_t weapon)
+{
+    const weaponinfo_t  *info;
+    bool                allowed;
+
+    if (weapon < 0 || weapon >= numweapons || !viewplayer->weaponowned[weapon])
+        return false;
+
+    info = &weaponinfo[weapon];
+    allowed = (info->noswitchweapon == wp_nochange || !viewplayer->weaponowned[info->noswitchweapon]);
+
+    if (info->allowswitchweapon != wp_nochange && viewplayer->weaponowned[info->allowswitchweapon])
+        allowed = true;
+
+    if (allowed && P_OwnsPickupItem(info->noswitchitem))
+        allowed = false;
+    if (!allowed && P_OwnsPickupItem(info->allowswitchitem))
+        allowed = true;
+
+    return (allowed && (infiniteammo || info->ammotype == am_noammo
+        || viewplayer->ammo[info->ammotype] >= info->ammopershot));
+}
+
+static bool P_WeaponBefore(const int a, const int b)
+{
+    const weaponinfo_t  *first = &weaponinfo[a];
+    const weaponinfo_t  *second = &weaponinfo[b];
+
+    if (first->slot != second->slot)
+        return (first->slot < second->slot);
+
+    if (first->slotpriority != second->slotpriority)
+        return (first->slotpriority > second->slotpriority);
+
+    return (a < b);
+}
+
+static weapontype_t P_FindWeapon(const int slot, const bool backwards)
+{
+    const weapontype_t  current = (viewplayer->pendingweapon == wp_nochange ? viewplayer->readyweapon : viewplayer->pendingweapon);
+    const bool          within = (slot < 0 || weaponinfo[current].slot == slot);
+    weapontype_t        first = wp_nochange;
+    weapontype_t        next = wp_nochange;
+
+    for (int i = 0; i < numweapons; i++)
+    {
+        if ((slot >= 0 && weaponinfo[i].slot != slot) || !P_WeaponSelectable(i))
+            continue;
+
+        if (first == wp_nochange || (backwards ? P_WeaponBefore(first, i) : P_WeaponBefore(i, first)))
+            first = i;
+
+        if (within && (backwards ? P_WeaponBefore(i, current) : P_WeaponBefore(current, i))
+            && (next == wp_nochange || (backwards ? P_WeaponBefore(next, i) : P_WeaponBefore(i, next))))
+            next = i;
+    }
+
+    return (next == wp_nochange ? first : next);
+}
+
+weapontype_t P_WeaponInSlot(const int slot)
+{
+    return P_FindWeapon(slot, false);
+}
+
+weapontype_t P_CycleWeapon(const bool backwards)
+{
+    return P_FindWeapon(-1, backwards);
+}
+
 void P_ChangeWeapon(weapontype_t newweapon, bool best)
 {
     const weapontype_t  readyweapon = viewplayer->readyweapon;
+
+    if (newweapon < 0 || newweapon >= numweapons || (id24dehacked && !P_WeaponSelectable(newweapon)))
+        return;
 
     if (newweapon == wp_fist && best)
     {
@@ -536,6 +650,14 @@ void P_ChangeWeapon(weapontype_t newweapon, bool best)
     }
 }
 
+void P_InitAmmoAnimation(void)
+{
+    ammodiff = I_Calloc(numammo, sizeof(*ammodiff));
+    maxammodiff = I_Calloc(numammo, sizeof(*maxammodiff));
+    ammodiffspeed = I_Calloc(numammo, sizeof(*ammodiffspeed));
+    maxammodiffspeed = I_Calloc(numammo, sizeof(*maxammodiffspeed));
+}
+
 void P_AnimateAllStatsFromStart(void)
 {
     const ammotype_t    ammotype = weaponinfo[viewplayer->readyweapon].ammotype;
@@ -546,8 +668,11 @@ void P_AnimateAllStatsFromStart(void)
     armordiffspeed = MIN(ABS(-viewplayer->armor) / 20 + 1, 20);
     armordiff = -viewplayer->armor - armordiffspeed;
 
-    ammodiffspeed[ammotype] = MIN(ABS(-viewplayer->ammo[ammotype]) / 20 + 1, 20);
-    ammodiff[ammotype] = -viewplayer->ammo[ammotype] - ammodiffspeed[ammotype];
+    if (ammotype != am_noammo)
+    {
+        ammodiffspeed[ammotype] = MIN(viewplayer->ammo[ammotype] / 20 + 1, 20);
+        ammodiff[ammotype] = -viewplayer->ammo[ammotype];
+    }
 }
 
 void P_AnimateHealth(const int diff)
@@ -639,7 +764,7 @@ void P_PlayerThink(void)
         if (armordiff)
             armorhighlight = I_GetTimeMS() + TICRATE;
 
-        for (ammotype_t i = 0; i < NUMAMMO; i++)
+        for (ammotype_t i = 0; i < numammo; i++)
         {
             if (ammodiff[i] < 0)
                 ammodiff[i] = MIN(ammodiff[i] + ammodiffspeed[i], 0);
@@ -783,12 +908,14 @@ void P_PlayerThink(void)
 
     if ((cmd->buttons & BT_CHANGE) && (!automapactive || am_followmode))
     {
-        // Check for weapon change.
-        const weapontype_t  newweapon = (cmd->buttons & BT_WEAPONMASK) >> BT_WEAPONSHIFT;
+        const int           request = ((cmd->buttons & BT_WEAPONSLOT) ? cmd->weapon : (cmd->buttons & BT_WEAPONMASK) >> BT_WEAPONSHIFT);
+        const bool          best = !(cmd->buttons & BT_NOBEST);
+        const bool          slotkey = (id24dehacked && best && !(cmd->buttons & BT_WEAPONSLOT));
+        const weapontype_t  newweapon = (slotkey ? P_WeaponInSlot(request < NUMWEAPONKEYS ? request + 1 : request - 1) : request);
 
-        P_ChangeWeapon(newweapon, !(cmd->buttons & BT_NOBEST));
+        P_ChangeWeapon(newweapon, best && !slotkey);
 
-        if ((cmd->buttons & BT_QUICKSWITCH) && viewplayer->pendingweapon == newweapon)
+        if (newweapon != wp_nochange && (cmd->buttons & BT_QUICKSWITCH) && viewplayer->pendingweapon == newweapon)
             P_QuickSwitchWeapon();
     }
 

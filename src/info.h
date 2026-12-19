@@ -340,6 +340,7 @@ typedef struct
 
     // ID24
     byte        *translation;
+    bool        explicitpickup;
 } mobjinfo_t;
 
 extern mobjinfo_t   original_mobjinfo[];

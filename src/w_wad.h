@@ -125,6 +125,7 @@ bool W_AddFile(char *filename, bool autoloaded);
 bool W_AutoloadFile(const char *filename, const char *folder, const bool noexpansions);
 bool W_AutoloadFiles(const char *folder, const bool noexpansions);
 int W_WadType(char *filename);
+void W_ProcessDehackedLumps(void);
 
 int W_CheckNumForName(const char *name);
 int W_CheckNumForNameInNamespace(const char *name, namespace_t namespace);

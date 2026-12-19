@@ -715,7 +715,7 @@ bool W_AutoloadFile(const char *filename, const char *folder, const bool noexpan
             else if (M_StringEndsWith(FindFileData.cFileName, ".deh")
                 || M_StringEndsWith(FindFileData.cFileName, ".bex"))
             {
-                D_ProcessDehFile(temp, 0, true);
+                D_QueueDehFile(temp, true);
                 result = true;
             }
             else if (M_StringEndsWith(FindFileData.cFileName, ".cfg"))
@@ -804,7 +804,7 @@ bool W_AutoloadFile(const char *filename, const char *folder, const bool noexpan
             else if (M_StringEndsWith(dir->d_name, ".deh")
                 || M_StringEndsWith(dir->d_name, ".bex"))
             {
-                D_ProcessDehFile(temp1, 0, true);
+                D_QueueDehFile(temp1, true);
                 result = true;
             }
             else if (M_StringEndsWith(dir->d_name, ".cfg"))
@@ -1527,6 +1527,26 @@ void *W_CacheLumpNum(int lumpnum)
 void W_ReleaseLumpNum(int lumpnum)
 {
     Z_ChangeTag(lumpinfo[lumpnum]->cache, PU_CACHE);
+}
+
+void W_ProcessDehackedLumps(void)
+{
+    for (int i = 0; i < numlumps; i++)
+    {
+        wadfile_t *const    wad = lumpinfo[i]->wadfile;
+
+        if (wad->type != LUMP && M_StringCompare(lumpinfo[i]->name, "DEHACKED") && !D_IsResourceWAD(wad->path))
+        {
+            int last = i;
+
+            for (int j = i + 1; j < numlumps; j++)
+                if (lumpinfo[j]->wadfile == wad && M_StringCompare(lumpinfo[j]->name, "DEHACKED"))
+                    last = j;
+
+            if (last == i)
+                D_ProcessDehFile(NULL, i, false);
+        }
+    }
 }
 
 bool W_NoPWADsLoaded(void)

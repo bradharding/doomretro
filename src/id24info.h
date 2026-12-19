@@ -55,6 +55,7 @@ bool ID24_IsPlaceable(const int type);
 int  ID24_StatType(const int type);
 const char *ID24_StatPlural(const int type);
 int  ID24_State(const int offset);
+bool ID24_IsState(int state);
 
 bool ID24_Active(void);
 void ID24_Activate(void);

@@ -46,6 +46,7 @@ typedef struct
     signed char     sidemove;       // * 2048 for move
     signed short    angleturn;      // << 16 for angle delta
     int             buttons;
+    int             weapon;
     int             pitch;
     bool            mouseviewangle;
     bool            mouseviewpitch;

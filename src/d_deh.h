@@ -624,12 +624,14 @@ extern const int    nummapnamesm;
 
 extern int          dehcount;
 extern int          dehmaptitlecount;
+extern bool         id24dehacked;
 extern bool         nobloodsplats;
-extern bool         spritebasedpickups;
 
 extern int          MT_TRAIL2;
 
 void D_ProcessDehFile(char *filename, int lumpnum, bool autoloaded);
+void D_QueueDehFile(const char *filename, bool autoloaded);
+void D_ProcessQueuedDehFiles(void);
 void D_BuildBEXTables(void);
 void D_TranslateDehStrings(void);
 
@@ -637,6 +639,23 @@ void D_TranslateDehStrings(void);
 void D_PostProcessDeh(void);
 
 // ID24
+#define DEH_ID24_BASE   -1879048192
+
+typedef enum
+{
+    DEH_THING,
+    DEH_FRAME,
+    DEH_SPRITE,
+    DEH_SOUND,
+    DEH_WEAPON,
+    DEH_AMMO,
+    NUMDEHTABLES
+} dehtable_t;
+
+void DEH_InitID24(void);
+void DEH_RegisterIDs(dehtable_t table, int firstid, int firstslot, int count);
+int DEH_ResolveID(dehtable_t table, int id, bool create);
+bool DEH_ParseID(const char *text, int *id);
 char *DEH_ResolveStringMnemonic(char *mnemonic);
 
 // DSDHacked

@@ -123,8 +123,8 @@ uint64_t                ammohighlight = 0;
 uint64_t                armorhighlight = 0;
 uint64_t                healthhighlight = 0;
 
-int                     ammodiff[NUMAMMO] = { 0 };
-int                     maxammodiff[NUMAMMO] = { 0 };
+int                     *ammodiff;
+int                     *maxammodiff;
 int                     armordiff = 0;
 int                     healthdiff = 0;
 
@@ -285,51 +285,34 @@ static int HU_BigHUDNumberWidth(int val)
     return width;
 }
 
+static patch_t *HU_WeaponSpritePatch(const spritenum_t sprite)
+{
+    const spritedef_t *def = &sprites[sprite];
+
+    if (!def->numframes)
+        return NULL;
+
+    for (int i = numstates - 1; i >= 0; i--)
+        if (states[i].sprite == sprite)
+        {
+            const int frame = states[i].frame & FF_FRAMEMASK;
+
+            if (frame < def->numframes)
+                return W_CacheLumpNum(firstspritelump + def->spriteframes[frame].lump[0]);
+        }
+
+    return W_CacheLumpNum(firstspritelump + def->spriteframes[0].lump[0]);
+}
+
 void HU_UpdateWeaponIcon(const int weapon)
 {
     const spritenum_t   ammosprite = weaponinfo[weapon].ammosprite;
     const spritenum_t   weaponsprite = weaponinfo[weapon].weaponsprite;
 
-    weaponinfo[weapon].ammopatch = NULL;
-    weaponinfo[weapon].ammowidth = 0;
-
-    if (ammosprite)
-    {
-        weaponinfo[weapon].ammopatch = W_CacheLumpNum(firstspritelump + ammosprite);
-
-        for (int j = numstates - 1; j >= 0; j--)
-        {
-            state_t *state = &states[j];
-
-            if (state->sprite == ammosprite)
-            {
-                spriteframe_t   *frame = &sprites[ammosprite].spriteframes[state->frame & FF_FRAMEMASK];
-
-                if (frame)
-                    weaponinfo[weapon].ammopatch = W_CacheLumpNum(firstspritelump + frame->lump[0]);
-
-                break;
-            }
-        }
-
-        weaponinfo[weapon].ammowidth = LITTLESHORT(weaponinfo[weapon].ammopatch->width);
-        widestammopatchwidth = MAX(widestammopatchwidth, weaponinfo[weapon].ammowidth);
-    }
-
-    weaponinfo[weapon].weaponpatch = NULL;
-
-    if (weaponsprite)
-        for (int j = numstates - 1; j >= 0; j--)
-        {
-            state_t *state = &states[j];
-
-            if (state->sprite == weaponsprite)
-            {
-                weaponinfo[weapon].weaponpatch = W_CacheLumpNum(firstspritelump
-                    + sprites[state->sprite].spriteframes[state->frame & FF_FRAMEMASK].lump[0]);
-                break;
-            }
-        }
+    weaponinfo[weapon].ammopatch = (ammosprite ? HU_WeaponSpritePatch(ammosprite) : NULL);
+    weaponinfo[weapon].ammowidth = (weaponinfo[weapon].ammopatch ? LITTLESHORT(weaponinfo[weapon].ammopatch->width) : 0);
+    widestammopatchwidth = MAX(widestammopatchwidth, weaponinfo[weapon].ammowidth);
+    weaponinfo[weapon].weaponpatch = (weaponsprite ? HU_WeaponSpritePatch(weaponsprite) : NULL);
 }
 
 void HU_Init(void)
@@ -395,26 +378,9 @@ void HU_Init(void)
             || (gamemode != commercial && i == wp_supershotgun))
             weaponinfo[i].ammopatch = NULL;
         else
-        {
-            weaponinfo[i].ammopatch = W_CacheLumpNum(firstspritelump + sprite);
+            weaponinfo[i].ammopatch = HU_WeaponSpritePatch(sprite);
 
-            for (int j = numstates - 1; j >= 0; j--)
-            {
-                state_t *state = &states[j];
-
-                if (state->sprite == sprite)
-                {
-                    spriteframe_t   *frame = &sprites[sprite].spriteframes[state->frame & FF_FRAMEMASK];
-
-                    if (frame)
-                        weaponinfo[i].ammopatch = W_CacheLumpNum(firstspritelump + frame->lump[0]);
-
-                    break;
-                }
-            }
-
-            weaponinfo[i].ammowidth = LITTLESHORT(weaponinfo[i].ammopatch->width);
-        }
+        weaponinfo[i].ammowidth = (weaponinfo[i].ammopatch ? LITTLESHORT(weaponinfo[i].ammopatch->width) : 0);
     }
 
     facewidth = LITTLESHORT(faces[ST_STRAIGHTFACE]->width);
@@ -1344,17 +1310,7 @@ static void HU_AltInit(void)
                 || (gamemode != commercial && i == wp_supershotgun))
                 weaponinfo[i].weaponpatch = NULL;
             else
-                for (int j = numstates - 1; j >= 0; j--)
-                {
-                    state_t *state = &states[j];
-
-                    if (state->sprite == sprite)
-                    {
-                        weaponinfo[i].weaponpatch = W_CacheLumpNum(firstspritelump
-                            + sprites[state->sprite].spriteframes[state->frame & FF_FRAMEMASK].lump[0]);
-                        break;
-                    }
-                }
+                weaponinfo[i].weaponpatch = HU_WeaponSpritePatch(sprite);
         }
     }
 

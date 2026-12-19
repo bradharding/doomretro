@@ -561,6 +561,7 @@ static void saveg_read_ticcmd_t(ticcmd_t *str)
     str->angleturn = saveg_read16();
     str->buttons = (!P_SaveGameVersionAtLeast(savegameversion_5_7_1) ? saveg_read8() : saveg_read32());
     str->pitch = saveg_read32();
+    str->weapon = (P_SaveGameVersionAtLeast(savegameversion_7_0) ? saveg_read32() : wp_nochange);
     str->mouseviewangle = false;
     str->mouseviewpitch = false;
 }
@@ -572,6 +573,7 @@ static void saveg_write_ticcmd_t(const ticcmd_t *str)
     saveg_write16(str->angleturn);
     saveg_write32(str->buttons);
     saveg_write32(str->pitch);
+    saveg_write32(str->weapon);
 }
 
 //
@@ -733,6 +735,8 @@ static void saveg_read_player_t(void)
         const bool  calamitybladeowned = saveg_read32();
         const int   fuel = saveg_read32();
         const int   maxfuel = saveg_read32();
+        const int   weapons = saveg_read32();
+        const int   ammo = saveg_read32();
 
         if (id24)
             ID24_Activate();
@@ -744,16 +748,35 @@ static void saveg_read_player_t(void)
             viewplayer->ammo[am_fuel] = fuel;
             viewplayer->maxammo[am_fuel] = maxfuel;
         }
+
+        if (weapons != numweapons || ammo != numammo)
+            I_Error("This savegame was created with different DeHackEd weapon or ammo tables.");
+
+        for (int i = NUMWEAPONS; i < numweapons; i++)
+            viewplayer->weaponowned[i] = saveg_read32();
+
+        for (int i = NUMAMMO; i < numammo; i++)
+        {
+            viewplayer->ammo[i] = saveg_read32();
+            viewplayer->maxammo[i] = saveg_read32();
+        }
     }
-
-    if (!ID24_Active())
+    else if (viewplayer->pendingweapon == NUMWEAPONS || viewplayer->pendingweapon == NUMBASEWEAPONS + 1)
     {
-        if (viewplayer->readyweapon >= NUMBASEWEAPONS)
-            viewplayer->readyweapon = wp_pistol;
-
-        if (viewplayer->pendingweapon >= NUMBASEWEAPONS && viewplayer->pendingweapon != wp_nochange)
+        if (!ID24_Active() || viewplayer->pendingweapon == NUMWEAPONS)
             viewplayer->pendingweapon = wp_nochange;
     }
+
+    if (viewplayer->readyweapon < 0 || viewplayer->readyweapon >= numweapons
+        || (!ID24_Active() && (viewplayer->readyweapon == wp_id24incinerator || viewplayer->readyweapon == wp_id24calamityblade)))
+        viewplayer->readyweapon = wp_pistol;
+
+    if (viewplayer->pendingweapon >= numweapons
+        || (!ID24_Active() && (viewplayer->pendingweapon == wp_id24incinerator || viewplayer->pendingweapon == wp_id24calamityblade)))
+        viewplayer->pendingweapon = wp_nochange;
+
+    if (viewplayer->lastweapon >= numweapons)
+        viewplayer->lastweapon = wp_nochange;
 
     G_ResetQuickMelee();
 }
@@ -872,6 +895,18 @@ static void saveg_write_player_t(void)
     saveg_write32(viewplayer->weaponowned[wp_id24calamityblade]);
     saveg_write32(viewplayer->ammo[am_fuel]);
     saveg_write32(viewplayer->maxammo[am_fuel]);
+
+    saveg_write32(numweapons);
+    saveg_write32(numammo);
+
+    for (int i = NUMWEAPONS; i < numweapons; i++)
+        saveg_write32(viewplayer->weaponowned[i]);
+
+    for (int i = NUMAMMO; i < numammo; i++)
+    {
+        saveg_write32(viewplayer->ammo[i]);
+        saveg_write32(viewplayer->maxammo[i]);
+    }
 }
 
 //

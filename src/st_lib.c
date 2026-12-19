@@ -119,17 +119,17 @@ static void STlib_DrawHighNum(int number, int color, int shadow, int x, int y, p
 
 void STlib_UpdateBigAmmoNum(st_number_t *n)
 {
-    // if non-number, do not draw it
-    if (*n->num == 1994)
+    const ammotype_t    ammotype = weaponinfo[viewplayer->readyweapon].ammotype;
+
+    if (ammotype == am_noammo)
         return;
     else
     {
-        const ammotype_t    ammotype = weaponinfo[viewplayer->readyweapon].ammotype;
-        int                 num = *n->num + ammodiff[ammotype];
-        int                 x = n->x + (num == 1);
-        const int           y = n->y;
-        const int           width = LITTLESHORT(n->p[0]->width);
-        const byte          *cr = HU_AmmoDigitsTranslation(num, ammotype);
+        int         num = MAX(0, *n->num + ammodiff[ammotype]);
+        int         x = n->x + (num == 1);
+        const int   y = n->y;
+        const int   width = LITTLESHORT(n->p[0]->width);
+        const byte  *cr = HU_AmmoDigitsTranslation(num, ammotype);
 
         // in the special case of 0, you draw 0
         if (!num)
