@@ -696,6 +696,7 @@ static void WI_DrawEL(void)
 {
     const int   enterheight = LITTLESHORT(wienter->height);
     int         y = WI_TITLEY;
+    int         byliney = -1;
     patch_t     *title = NULL;
 
     // draw "Entering"
@@ -733,14 +734,18 @@ static void WI_DrawEL(void)
         }
 
         V_DrawMenuPatch((VANILLAWIDTH - LITTLESHORT(title->width)) / 2 + 1, y + 1, title, false, SCREENWIDTH);
+
+        if (height == 12)
+            byliney = y + 1 - LITTLESHORT(title->topoffset) + height + 4;
     }
     else
     {
         WI_DrawWILV(y, nextmapname);
-
-        if (author && *nextmapbyline && enterheight < VANILLAHEIGHT && y + 33 <= VANILLAHEIGHT)
-            M_DrawCenteredSmallString(y + 17, nextmapbyline);
+        byliney = y + 17;
     }
+
+    if (author && *nextmapbyline && enterheight < VANILLAHEIGHT && byliney >= 0 && byliney + 16 <= VANILLAHEIGHT)
+        M_DrawCenteredSmallString(byliney, nextmapbyline);
 }
 
 static void WI_DrawOnLnode(int n, patch_t *c[])
