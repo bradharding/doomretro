@@ -3298,9 +3298,9 @@ void D_ProcessDehFile(char *filename, int lumpnum, bool autoloaded)
         if (!strncasecmp(inbuffer, "Doom version", 12))
         {
             char    key[DEH_MAXKEYLEN];
-            int     version;
+            int     ver;
 
-            if (deh_GetData(inbuffer, key, &version, NULL) == 1 && version == 2024)
+            if (deh_GetData(inbuffer, key, &ver, NULL) == 1 && ver == 2024)
             {
                 DEH_InitID24();
                 id24compatible = true;

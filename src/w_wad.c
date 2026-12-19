@@ -1533,14 +1533,14 @@ void W_ProcessDehackedLumps(void)
 {
     for (int i = 0; i < numlumps; i++)
     {
-        wadfile_t *const    wad = lumpinfo[i]->wadfile;
+        wadfile_t *const    wadfile = lumpinfo[i]->wadfile;
 
-        if (wad->type != LUMP && M_StringCompare(lumpinfo[i]->name, "DEHACKED") && !D_IsResourceWAD(wad->path))
+        if (wadfile->type != LUMP && M_StringCompare(lumpinfo[i]->name, "DEHACKED") && !D_IsResourceWAD(wadfile->path))
         {
             int last = i;
 
             for (int j = i + 1; j < numlumps; j++)
-                if (lumpinfo[j]->wadfile == wad && M_StringCompare(lumpinfo[j]->name, "DEHACKED"))
+                if (lumpinfo[j]->wadfile == wadfile && M_StringCompare(lumpinfo[j]->name, "DEHACKED"))
                     last = j;
 
             if (last == i)
