@@ -212,6 +212,13 @@ typedef struct
     const int       adjust;
 } kern_t;
 
+typedef struct
+{
+    int             x, y;
+    int             width;
+    int             height;
+} overlayrect_t;
+
 extern patch_t          *consolefont[CONSOLEFONTSIZE];
 extern patch_t          *lsquote;
 extern patch_t          *ldquote;

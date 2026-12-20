@@ -169,6 +169,7 @@ bool                    consoleignoreleftbutton;
 static int              suckswidth;
 static int              timerwidth;
 static int              timewidth;
+static int              maxnumberwidth;
 static int              zerowidth;
 
 static byte             *consoleautomapbevelcolor;
@@ -231,6 +232,7 @@ static char             historyindexberserk[64];
 uint64_t                fpsgraphlastupdate;
 static byte             overlaycleanframe[MAXSCREENAREA];
 static byte             overlaydrawnframe[MAXSCREENAREA];
+static overlayrect_t    overlayrect;
 static int              overlayframearea;
 static int              overlayconsolearea;
 static bool             overlayspresented;
@@ -1728,6 +1730,7 @@ void C_Init(void)
 
     suckswidth = C_OverlayWidth(s_STSTR_SUCKS, false);
     timewidth = C_OverlayWidth("00:00.00", true);
+    maxnumberwidth = C_OverlayWidth("-2,147,483,648", true);
 }
 
 void C_PlayConsoleSound(void)
@@ -3063,12 +3066,115 @@ void C_DrawOverlayBorder(const int x, const int y, const int width, const int he
     }
 }
 
+static overlayrect_t C_GetOverlayRect(void)
+{
+    const bool      fpsvisible = (vid_showfps && framespersecond);
+    int             left;
+    int             width = 0;
+    int             height = 0;
+    overlayrect_t   rect;
+
+    if (fpsvisible)
+    {
+        width = maxnumberwidth + 3 + fpswidth;
+        height = MAX(OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + 1,
+            2 * OVERLAYFPSGRAPHHEIGHT + 8 + MAX(OVERLAYLINEHEIGHT, LITTLESHORT(fps->height)) + 1);
+    }
+
+    if (showclock)
+    {
+        const int   clockwidth = timewidth + (timeformat == timeformat_standard ? ampmwidth : 0);
+        const int   clocky = (fpsvisible ? OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + OVERLAYSPACING : 0);
+        const int   clockheight = MAX(OVERLAYLINEHEIGHT, LITTLESHORT(ampm[0]->height)) + 1;
+
+        width = MAX(width, clockwidth);
+        height = MAX(height, clocky + clockheight);
+    }
+
+    left = MAX(0, SCREENWIDTH - OVERLAYTEXTX - width - 3);
+
+    rect.x = left;
+    rect.y = OVERLAYTEXTY;
+    rect.width = SCREENWIDTH - left;
+    rect.height = MIN(SCREENHEIGHT - rect.y, height);
+
+    return rect;
+}
+
+static void C_CopyOverlayArea(byte *dest, const overlayrect_t *rect)
+{
+    for (int y = rect->y; y < rect->y + rect->height; y++)
+        memcpy(dest + y * SCREENWIDTH + rect->x, screens[0] + y * SCREENWIDTH + rect->x, rect->width);
+}
+
+static void C_BeginOverlayUpdate(void)
+{
+    const overlayrect_t updated = C_GetOverlayRect();
+    const overlayrect_t previous = overlayrect;
+    int                 left;
+    int                 right;
+    int                 top;
+    int                 bottom;
+
+    if (!overlayframearea)
+    {
+        overlayrect = updated;
+        C_CopyOverlayArea(overlaycleanframe, &overlayrect);
+        return;
+    }
+
+    left = MIN(previous.x, updated.x);
+    right = MAX(previous.x + previous.width, updated.x + updated.width);
+    top = MIN(previous.y, updated.y);
+    bottom = MAX(previous.y + previous.height, updated.y + updated.height);
+
+    if (left != previous.x || right != previous.x + previous.width
+         || top != previous.y || bottom != previous.y + previous.height)
+    {
+        for (int y = top; y < bottom; y++)
+            for (int x = left; x < right; x++)
+                if (x < previous.x || x >= previous.x + previous.width
+                    || y < previous.y || y >= previous.y + previous.height)
+                {
+                    const int i = y * SCREENWIDTH + x;
+
+                    overlaycleanframe[i] = screens[0][i];
+                }
+
+        overlayrect.x = left;
+        overlayrect.y = top;
+        overlayrect.width = right - left;
+        overlayrect.height = bottom - top;
+    }
+}
+
+static void C_ApplyOverlayArea(const bool restore)
+{
+    for (int y = overlayrect.y; y < overlayrect.y + overlayrect.height; y++)
+    {
+        const int   row = y * SCREENWIDTH;
+        const int   start = MAX(overlayrect.x, overlayconsolearea - row);
+        const int   end = overlayrect.x + overlayrect.width;
+
+        for (int x = start; x < end; x++)
+        {
+            const int   i = row + x;
+
+            if (restore)
+            {
+                if (overlaycleanframe[i] != overlaydrawnframe[i] && screens[0][i] == overlaydrawnframe[i])
+                    screens[0][i] = overlaycleanframe[i];
+            }
+            else if (overlaycleanframe[i] != overlaydrawnframe[i] && screens[0][i] == overlaycleanframe[i])
+                screens[0][i] = overlaydrawnframe[i];
+        }
+    }
+}
+
 void C_RestoreOverlays(void)
 {
     if ((overlayspresented = (overlayframearea == SCREENAREA)))
-        for (int i = overlayconsolearea; i < overlayframearea; i++)
-            if (overlaycleanframe[i] != overlaydrawnframe[i] && screens[0][i] == overlaydrawnframe[i])
-                screens[0][i] = overlaycleanframe[i];
+        C_ApplyOverlayArea(true);
 
     overlayframearea = 0;
 }
@@ -3078,10 +3184,7 @@ void C_ReapplyOverlays(void)
     if (!overlayspresented || overlayframearea)
         return;
 
-    for (int i = overlayconsolearea; i < SCREENAREA; i++)
-        if (overlaycleanframe[i] != overlaydrawnframe[i] && screens[0][i] == overlaycleanframe[i])
-            screens[0][i] = overlaydrawnframe[i];
-
+    C_ApplyOverlayArea(false);
     overlayframearea = SCREENAREA;
 }
 
@@ -3099,6 +3202,14 @@ static void C_UpdateFPSOverlay(void)
     static int          fpshistorycount = 0;
     static int64_t      graphmin;
     static int64_t      graphmax;
+    static unsigned int fpshistorygeneration;
+    static unsigned int previousgraphgeneration;
+    static int          previousgraphx = -1;
+    static int          previousgraphwidth;
+    static int          previousscreenwidth;
+    static int          previousoverlaytextcolor = -1;
+    static int64_t      previousgraphmin;
+    static int64_t      previousgraphmax;
     uint64_t            now = I_GetTimeMS();
     int                 graphwidth;
     int                 graphx;
@@ -3145,6 +3256,7 @@ static void C_UpdateFPSOverlay(void)
         fpshistory[fpshistoryindex] = currentfps;
         fpshistoryindex = (fpshistoryindex + 1) % fpshistorycapacity;
         fpshistorycount = MIN(fpshistorycount + 1, fpshistorycapacity);
+        fpshistorygeneration++;
         fpsgraphlastupdate = now;
 
         visiblecount = MIN(fpshistorycount, graphwidth);
@@ -3178,77 +3290,90 @@ static void C_UpdateFPSOverlay(void)
         graphmax = MAX64(graphmax, value);
     }
 
-    for (int yy = graphy; yy < graphy + OVERLAYFPSGRAPHHEIGHT + 1; yy++)
-        for (int xx = graphx; xx < graphx + graphwidth; xx++)
-            tempscreen2[yy * SCREENWIDTH + xx] = PINK1;
-
-    for (int i = firstpoint; i < graphwidth; i++)
+    if (graphx != previousgraphx || graphwidth != previousgraphwidth || SCREENWIDTH != previousscreenwidth
+        || overlaytextcolor != previousoverlaytextcolor || fpshistorygeneration != previousgraphgeneration
+        || graphmin != previousgraphmin || graphmax != previousgraphmax)
     {
-        const int64_t   value = fpshistory[(fpshistoryindex + fpshistorycapacity - graphwidth + i) % fpshistorycapacity];
-        const int       offset = (int)(((value - graphmin) * (OVERLAYFPSGRAPHHEIGHT - 1)
-                            + (graphmax - graphmin) / 2) / (graphmax - graphmin));
-        const int       px = graphx + i;
-        const int       py = graphy + OVERLAYFPSGRAPHHEIGHT - 1 - offset;
-        byte            *dest = &tempscreen2[py * SCREENWIDTH + px];
+        for (int yy = graphy; yy < graphy + OVERLAYFPSGRAPHHEIGHT + 1; yy++)
+            for (int xx = graphx; xx < graphx + graphwidth; xx++)
+                tempscreen2[yy * SCREENWIDTH + xx] = PINK1;
 
-        *dest = overlaytextcolor;
-        dest += SCREENWIDTH;
-
-        if (*dest == PINK1)
-            *dest = BLUE1;
-
-        if (prevpx >= 0 && prevpy >= 0)
+        for (int i = firstpoint; i < graphwidth; i++)
         {
-            int dx = px - prevpx;
-            int dy = py - prevpy;
-            int sx = SIGN(dx);
-            int sy = SIGN(dy);
-            int err;
-            int x0 = prevpx;
-            int y0 = prevpy;
-            int n;
+            const int64_t   value = fpshistory[(fpshistoryindex + fpshistorycapacity - graphwidth + i) % fpshistorycapacity];
+            const int       offset = (int)(((value - graphmin) * (OVERLAYFPSGRAPHHEIGHT - 1)
+                                + (graphmax - graphmin) / 2) / (graphmax - graphmin));
+            const int       px = graphx + i;
+            const int       py = graphy + OVERLAYFPSGRAPHHEIGHT - 1 - offset;
+            byte            *dest = &tempscreen2[py * SCREENWIDTH + px];
 
-            dx = ABS(dx);
-            dy = ABS(dy);
+            *dest = overlaytextcolor;
+            dest += SCREENWIDTH;
 
-            if (dx > dy)
+            if (*dest == PINK1)
+                *dest = BLUE1;
+
+            if (prevpx >= 0 && prevpy >= 0)
             {
-                err = dx / 2;
-                n = dx;
-            }
-            else
-            {
-                err = -dy / 2;
-                n = dy;
-            }
+                int dx = px - prevpx;
+                int dy = py - prevpy;
+                int sx = SIGN(dx);
+                int sy = SIGN(dy);
+                int err;
+                int x0 = prevpx;
+                int y0 = prevpy;
+                int n;
 
-            for (int j = 0; j < n; j++)
-            {
-                int e2 = err;
+                dx = ABS(dx);
+                dy = ABS(dy);
 
-                dest = &tempscreen2[y0 * SCREENWIDTH + x0];
-                *dest = overlaytextcolor;
-                dest += SCREENWIDTH;
-
-                if (*dest == PINK1)
-                    *dest = BLUE1;
-
-                if (e2 > -dx)
+                if (dx > dy)
                 {
-                    err -= dy;
-                    x0 += sx;
+                    err = dx / 2;
+                    n = dx;
+                }
+                else
+                {
+                    err = -dy / 2;
+                    n = dy;
                 }
 
-                if (e2 < dy)
+                for (int j = 0; j < n; j++)
                 {
-                    err += dx;
-                    y0 += sy;
+                    int e2 = err;
+
+                    dest = &tempscreen2[y0 * SCREENWIDTH + x0];
+                    *dest = overlaytextcolor;
+                    dest += SCREENWIDTH;
+
+                    if (*dest == PINK1)
+                        *dest = BLUE1;
+
+                    if (e2 > -dx)
+                    {
+                        err -= dy;
+                        x0 += sx;
+                    }
+
+                    if (e2 < dy)
+                    {
+                        err += dx;
+                        y0 += sy;
+                    }
                 }
             }
+
+            prevpx = px;
+            prevpy = py;
         }
 
-        prevpx = px;
-        prevpy = py;
+        previousgraphx = graphx;
+        previousgraphwidth = graphwidth;
+        previousscreenwidth = SCREENWIDTH;
+        previousoverlaytextcolor = overlaytextcolor;
+        previousgraphgeneration = fpshistorygeneration;
+        previousgraphmin = graphmin;
+        previousgraphmax = graphmax;
     }
 
     if (overlaytexttinttab)
@@ -3341,9 +3466,7 @@ void C_UpdateOverlays(void)
         return;
 
     overlayconsolearea = 0;
-
-    if (!overlayframearea)
-        memcpy(overlaycleanframe, screens[0], SCREENAREA);
+    C_BeginOverlayUpdate();
 
     if (showclock)
         C_UpdateClockOverlay();
@@ -3351,7 +3474,7 @@ void C_UpdateOverlays(void)
     if (vid_showfps && framespersecond)
         C_UpdateFPSOverlay();
 
-    memcpy(overlaydrawnframe, screens[0], SCREENAREA);
+    C_CopyOverlayArea(overlaydrawnframe, &overlayrect);
     overlayframearea = SCREENAREA;
 }
 
