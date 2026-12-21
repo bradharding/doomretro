@@ -70,8 +70,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '1',
         /* carouselicon       */ "SMFIST",
         /* carouselpickupicon */ "DRHUDWP0",
-        /* carouselyoffset    */ -3,
-        /* carouselorder      */ 0
+        /* carouselyoffset    */ -3
     },
 
     // pistol
@@ -99,8 +98,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '2',
         /* carouselicon       */ "SMPISG",
         /* carouselpickupicon */ "DRHUDWP1",
-        /* carouselyoffset    */ 0,
-        /* carouselorder      */ 2
+        /* carouselyoffset    */ 0
     },
 
     // shotgun
@@ -128,8 +126,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '3',
         /* carouselicon       */ "SMSHOT",
         /* carouselpickupicon */ "SHOTA0",
-        /* carouselyoffset    */ 0,
-        /* carouselorder      */ 3
+        /* carouselyoffset    */ 0
     },
 
     // chaingun
@@ -157,8 +154,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '4',
         /* carouselicon       */ "SMMGUN",
         /* carouselpickupicon */ "MGUNA0",
-        /* carouselyoffset    */ 0,
-        /* carouselorder      */ 5
+        /* carouselyoffset    */ 0
     },
 
     // rocket launcher
@@ -186,8 +182,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '5',
         /* carouselicon       */ "SMLAUN",
         /* carouselpickupicon */ "LAUNA0",
-        /* carouselyoffset    */ 0,
-        /* carouselorder      */ 6
+        /* carouselyoffset    */ 0
     },
 
     // plasma rifle
@@ -215,8 +210,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '6',
         /* carouselicon       */ "SMPLAS",
         /* carouselpickupicon */ "PLASA0",
-        /* carouselyoffset    */ 0,
-        /* carouselorder      */ 7
+        /* carouselyoffset    */ 0
     },
 
     // BFG-9000
@@ -244,8 +238,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '7',
         /* carouselicon       */ "SMBFGG",
         /* carouselpickupicon */ "BFUGA0",
-        /* carouselyoffset    */ -7,
-        /* carouselorder      */ 8
+        /* carouselyoffset    */ -7
     },
 
     // chainsaw
@@ -273,8 +266,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '1',
         /* carouselicon       */ "SMCSAW",
         /* carouselpickupicon */ "CSAWA0",
-        /* carouselyoffset    */ -3,
-        /* carouselorder      */ 1
+        /* carouselyoffset    */ -3
     },
 
     // super shotgun
@@ -302,8 +294,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '3',
         /* carouselicon       */ "SMSGN2",
         /* carouselpickupicon */ "SGN2A0",
-        /* carouselyoffset    */ 0,
-        /* carouselorder      */ 4
+        /* carouselyoffset    */ 0
     },
 
     // ID24 incinerator
@@ -331,8 +322,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '8',
         /* carouselicon       */ "SMFLAM",
         /* carouselpickupicon */ "INCNA0",
-        /* carouselyoffset    */ 0,
-        /* carouselorder      */ 9
+        /* carouselyoffset    */ 0
     },
 
     // ID24 calamity blade
@@ -360,8 +350,7 @@ static weaponinfo_t builtinweapons[NUMWEAPONS] =
         /* key                */ '9',
         /* carouselicon       */ "SMHEAT",
         /* carouselpickupicon */ "CBLDA0",
-        /* carouselyoffset    */ -7,
-        /* carouselorder      */ 10
+        /* carouselyoffset    */ -7
     }
 };
 
@@ -417,7 +406,6 @@ void D_EnsureWeaponInfoCapacity(const int index)
         weapon->name = "custom weapon";
         weapon->ammotype = am_noammo;
         weapon->carouselicon = "SMUNKN";
-        weapon->carouselorder = -1;
         weapon->slot = -1;
         weapon->slotpriority = -1;
         weapon->switchpriority = -1;

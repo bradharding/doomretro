@@ -83,7 +83,6 @@ typedef struct
     char            *carouselicon;
     char            *carouselpickupicon;
     int             carouselyoffset;
-    int             carouselorder;
     bool            altered;
     patch_t         *weaponpatch;
     patch_t         *ammopatch;

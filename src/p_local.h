@@ -126,6 +126,7 @@ void P_PlayerThink(void);
 void P_ResurrectPlayer(const int health);
 void P_ChangeWeapon(weapontype_t newweapon, bool best);
 bool P_WeaponSelectable(weapontype_t weapon);
+bool P_WeaponBefore(int a, int b);
 weapontype_t P_WeaponInSlot(int slot);
 weapontype_t P_CycleWeapon(bool backwards);
 

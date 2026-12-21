@@ -535,7 +535,7 @@ bool P_WeaponSelectable(const weapontype_t weapon)
         || viewplayer->ammo[info->ammotype] >= info->ammopershot));
 }
 
-static bool P_WeaponBefore(const int a, const int b)
+bool P_WeaponBefore(const int a, const int b)
 {
     const weaponinfo_t  *first = &weaponinfo[a];
     const weaponinfo_t  *second = &weaponinfo[b];

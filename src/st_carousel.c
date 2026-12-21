@@ -34,6 +34,7 @@
 */
 
 #include "c_console.h"
+#include "d_deh.h"
 #include "d_items.h"
 #include "d_main.h"
 #include "d_options.h"
@@ -47,6 +48,7 @@
 #include "m_array.h"
 #include "m_config.h"
 #include "m_misc.h"
+#include "p_local.h"
 #include "r_defs.h"
 #include "v_screenshots.h"
 #include "v_video.h"
@@ -163,11 +165,36 @@ void ST_SetCarouselColors(void)
     ST_SetCarouselBorderColors(carouselcolor);
 }
 
+static void ST_SetCarouselOrder(void)
+{
+    if (id24dehacked)
+        for (int i = 0; i < NUMWEAPONS; i++)
+        {
+            int j = i;
+
+            for (; j > 0 && P_WeaponBefore(i, carouselweapons[j - 1]); j--)
+                carouselweapons[j] = carouselweapons[j - 1];
+
+            carouselweapons[j] = (weapontype_t)i;
+        }
+    else
+    {
+        weapontype_t    weapon = wp_fist;
+
+        for (int i = 0; i < NUMWEAPONS; i++)
+        {
+            carouselweapons[i] = weapon;
+            weapon = weaponinfo[weapon].nextweapon;
+        }
+    }
+}
+
 void ST_InitCarousel(void)
 {
+    ST_SetCarouselOrder();
+
     for (int i = 0; i < NUMWEAPONS; i++)
     {
-        carouselweapons[i] = wp_nochange;
         carouselpatches[i][0] = NULL;
         carouselpatches[i][1] = NULL;
         pickuppatches[i] = NULL;
@@ -177,12 +204,6 @@ void ST_InitCarousel(void)
     usingcarouselicons = false;
 
     for (int i = 0; i < NUMWEAPONS; i++)
-    {
-        const int   order = weaponinfo[i].carouselorder;
-
-        if (order >= 0 && order < NUMWEAPONS)
-            carouselweapons[order] = (weapontype_t)i;
-
         if (weaponinfo[i].carouselicon)
             for (int selected = 0; selected <= 1; selected++)
             {
@@ -205,7 +226,6 @@ void ST_InitCarousel(void)
                         carouselpatches[i][selected] = W_CacheLumpName(lump);
                 }
             }
-    }
 
     ST_SetCarouselColors();
 
@@ -270,9 +290,8 @@ void ST_ResetCarousel(void)
 
 static void BuildWeaponIcons(void)
 {
-    weapontype_t    selectedweapon = (viewplayer->pendingweapon == wp_nochange ?
-                        viewplayer->readyweapon : viewplayer->pendingweapon);
-    const bool      nofist = (viewplayer->weaponowned[wp_chainsaw] && !viewplayer->powers[pw_strength]);
+    const weapontype_t  selectedweapon = (viewplayer->pendingweapon == wp_nochange ?
+                            viewplayer->readyweapon : viewplayer->pendingweapon);
 
     array_clear(weaponicons);
 
@@ -282,22 +301,14 @@ static void BuildWeaponIcons(void)
     {
         const weapontype_t  weapon = carouselweapons[i];
 
-        if (weapon != wp_nochange && viewplayer->weaponowned[weapon])
+        if (viewplayer->weaponowned[weapon])
         {
-            const bool      selected = (selectedweapon == weapon);
-            weaponicon_t    icon = { weapon, selected, true };
-
-            if (weapon == wp_fist && nofist)
-                icon.available = false;
-
-            if (weaponinfo[weapon].ammotype != am_noammo && !infiniteammo
-                && !viewplayer->ammo[weaponinfo[weapon].ammotype])
-                icon.available = false;
+            const weaponicon_t  icon = { weapon, (selectedweapon == weapon), P_WeaponSelectable(weapon) };
 
             if (lastindex == -1 && weapon == viewplayer->readyweapon)
                 lastindex = array_size(weaponicons);
 
-            if (selected)
+            if (icon.selected)
                 selectedindex = array_size(weaponicons);
 
             array_push(weaponicons, icon);
