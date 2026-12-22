@@ -2183,44 +2183,41 @@ static void AM_DrawAntialiasedThickWall(const fixed_t x0, const fixed_t y0, cons
     const int       size = (r_detail == r_detail_low ? 2 : 1);
     const int       width = ((steep ? MAPHEIGHT : MAPWIDTH) + size - 1) / size;
     const int       height = ((steep ? MAPWIDTH : MAPHEIGHT) + size - 1) / size;
-    const int64_t   start = (int64_t)x0 + FRACUNIT / 2;
-    const int64_t   end = (int64_t)x1 + FRACUNIT / 2;
     const fixed_t   gradient = (fixed_t)(((int64_t)y1 - y0) * FRACUNIT / ((int64_t)x1 - x0));
-    const fixed_t   feather = ABS(gradient) / 8;
+    const fixed_t   halfwidth = (fixed_t)(sqrt((double)FRACUNIT * FRACUNIT + (double)gradient * gradient)
+                                * 1.25 + 0.5);
+    const int64_t   start = (int64_t)x0 + FRACUNIT / 2;
+    const int64_t   end = (int64_t)x1 + FRACUNIT + FRACUNIT / 2;
     const int       first = MAX(0, (int)(start >> FRACBITS));
-    const int       last = MIN(width, (int)((end + FRACMASK) >> FRACBITS) + 1);
+    const int       last = MIN(width, (int)((end + FRACMASK) >> FRACBITS));
 
     for (int x = first; x < last; x++)
     {
         const int64_t   column = (int64_t)x * FRACUNIT;
-        const int64_t   y = y0 + (((column - x0) * gradient) >> FRACBITS);
-        const int64_t   prevy = y - gradient;
-        const int       base = (int)(MIN64(y, prevy) >> FRACBITS) - 2;
-        fixed_t         coverage[8] = { 0 };
+        const int64_t   left = MAX64(column, start);
+        const int64_t   right = MIN64(column + FRACUNIT, end);
+        const fixed_t   span = (fixed_t)(right - left);
+        const int64_t   center = (int64_t)y0 + FRACUNIT
+                            + (((left + span / 2 - x0 - FRACUNIT) * gradient) >> FRACBITS);
+        const fixed_t   offset = FixedMul(ABS(gradient), span / 4);
+        const int64_t   top = center - offset - halfwidth;
+        const int64_t   bottom = center - offset + halfwidth;
+        const int       firstrow = MAX(0, (int)(top >> FRACBITS));
+        const int       lastrow = MIN(height, (int)((bottom + 2 * offset + FRACMASK) >> FRACBITS));
 
-        for (int stamp = 0; stamp < 2; stamp++)
+        for (int y = firstrow; y < lastrow; y++)
         {
-            const int64_t   left = column - stamp * FRACUNIT;
-            const fixed_t   gap = (fixed_t)MAX64(0, MIN64(left + FRACUNIT, end) - MAX64(left, start));
-            const int64_t   sy = (stamp ? prevy : y);
-            const int       row = (int)(sy >> FRACBITS) - base;
-            const fixed_t   lower = FixedMul((fixed_t)(sy & FRACMASK), gap);
-
-            coverage[row] = MAX(coverage[row], gap - lower);
-            coverage[row + 1] = MAX(coverage[row + 1], gap);
-            coverage[row + 2] = MAX(coverage[row + 2], lower);
-        }
-
-        for (int i = MAX(1, -base); i < MIN(7, height - base); i++)
-        {
-            const fixed_t   edge = coverage[i] + FixedMul(feather,
-                                coverage[i - 1] + coverage[i + 1] - 2 * coverage[i]);
-            const int       level = (edge * 20 + FRACUNIT / 2) >> FRACBITS;
+            const int64_t   rowtop = (int64_t)y * FRACUNIT;
+            const int64_t   rowbottom = rowtop + FRACUNIT;
+            const int64_t   cover1 = MAX64(0, MIN64(rowbottom, bottom) - MAX64(rowtop, top));
+            const int64_t   cover2 = MAX64(0, MIN64(rowbottom, bottom + 2 * offset) - MAX64(rowtop, top + 2 * offset));
+            const fixed_t   coverage = FixedMul((fixed_t)((cover1 + cover2) / 2), span);
+            const int       level = (coverage * 20 + FRACUNIT / 2) >> FRACBITS;
 
             if (level)
             {
-                const int   px = (steep ? base + i : x) * size;
-                const int   py = (steep ? x : base + i) * size;
+                const int   px = (steep ? y : x) * size;
+                const int   py = (steep ? x : y) * size;
 
                 for (int row = py; row < MIN(py + size, MAPHEIGHT); row++)
                     for (int col = px; col < MIN(px + size, MAPWIDTH); col++)
@@ -2280,7 +2277,7 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
             SWAP(y0, y1);
         }
 
-        if (thick && y0 != y1)
+        if (thick)
         {
             AM_DrawAntialiasedThickWall(x0, y0, x1, y1, steep, *color);
             return;
