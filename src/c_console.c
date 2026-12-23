@@ -1742,6 +1742,9 @@ void C_ShowConsole(bool reset)
 {
     const bool  wasopen = (consoleactive && consoledirection != -1);
 
+    if (!wasopen)
+        stat_consoleopened = SafeAdd(stat_consoleopened, 1);
+
     if (!menuactive && !messagetoprint)
         consoleoverlaymenu = false;
 

@@ -8501,6 +8501,10 @@ static void C_PlayerStats_Game(void)
     C_TabbedOutput(tabs, "Automap opened\t%s\t%s", temp1, temp2);
     free(temp1);
     free(temp2);
+
+    temp1 = commify(stat_consoleopened);
+    C_TabbedOutput(tabs, "Console opened\tx96\t%s", temp1);
+    free(temp1);
 }
 
 static void ShowMonsterKillStat_NoGame(const int tabs[MAXTABS], const mobjtype_t type)
@@ -8953,6 +8957,10 @@ static void C_PlayerStats_NoGame(void)
 
     temp1 = commify(stat_automapopened);
     C_TabbedOutput(tabs, "Automap opened\t\x96\t%s", temp1);
+    free(temp1);
+
+    temp1 = commify(stat_consoleopened);
+    C_TabbedOutput(tabs, "Console opened\t\x96\t%s", temp1);
     free(temp1);
 }
 

@@ -290,6 +290,7 @@ bool        weapontilt = weapontilt_default;
 uint64_t    stat_automapopened = 0;
 uint64_t    stat_barrelsexploded = 0;
 uint64_t    stat_cheatsentered = 0;
+uint64_t    stat_consoleopened = 0;
 uint64_t    stat_damageinflicted = 0;
 uint64_t    stat_damagereceived = 0;
 uint64_t    stat_deaths = 0;
@@ -582,6 +583,7 @@ static default_t cvars[] =
     STAT_INT_UNSIGNED (automapopened,                    stat_automapopened,                    stat_automapopened,                    0                      ),
     STAT_INT_UNSIGNED (barrelsexploded,                  stat_barrelsexploded,                  stat_barrelsexploded,                  0                      ),
     STAT_INT_UNSIGNED (cheatsentered,                    stat_cheats,                           stat_cheatsentered,                    0                      ),
+    STAT_INT_UNSIGNED (consoleopened,                    stat_consoleopened,                    stat_consoleopened,                    0                      ),
     STAT_INT_UNSIGNED (damageinflicted,                  stat_damageinflicted,                  stat_damageinflicted,                  0                      ),
     STAT_INT_UNSIGNED (damagereceived,                   stat_damagereceived,                   stat_damagereceived,                   0                      ),
     STAT_INT_UNSIGNED (deaths,                           stat_deaths,                           stat_deaths,                           0                      ),
