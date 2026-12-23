@@ -2655,6 +2655,8 @@ static void AM_DrawWalls_AllMap(void)
                 mpoint_t                b = { line->v2->x >> FRACTOMAPBITS, line->v2->y >> FRACTOMAPBITS };
                 const unsigned short    special = line->special;
                 byte                    doorcolor;
+                const sector_t          *front = line->frontsector;
+                const sector_t          *back = line->backsector;
 
                 if (am_rotatemode)
                 {
@@ -2668,12 +2670,13 @@ static void AM_DrawWalls_AllMap(void)
                     AM_CorrectAspectRatio(&b);
                 }
 
-                if (special && AM_DoorColor(special, &doorcolor))
+                if (AM_OPTION_COLOR(am_secretcolor) != am_secretcolor_none
+                    && ((front && front->secretdiscovered) || (back && back->secretdiscovered)))
+                    AM_QueueWallLine(a, b, secretcolor, (!back ? putbigwalldot : putbigdot), SECRETPRIORITY);
+                else if (special && AM_DoorColor(special, &doorcolor))
                     AM_QueueWallLine(a, b, doorcolor, putbigdot, DOORPRIORITY);
                 else
                 {
-                    const sector_t  *back = line->backsector;
-
                     if (!back || (flags & ML_SECRET))
                         AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? wallcolor : allmapwallcolor),
                             putbigwalldot, ((flags & ML_MAPPED) ? WALLPRIORITY : ALLMAPWALLPRIORITY));
@@ -2681,17 +2684,12 @@ static void AM_DrawWalls_AllMap(void)
                         && ((flags & ML_TELEPORTTRIGGERED) || isteleport[back->floorpic]))
                         AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? teleportercolor : allmapfdwallcolor),
                             putbigdot, ((flags & ML_MAPPED) ? TELEPORTERPRIORITY : ALLMAPFDWALLPRIORITY));
-                    else
-                    {
-                        const sector_t  *front = line->frontsector;
-
-                        if (back->floorheight != front->floorheight)
-                            AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? fdwallcolor : allmapfdwallcolor),
-                                putbigdot, ((flags & ML_MAPPED) ? FDWALLPRIORITY : ALLMAPFDWALLPRIORITY));
-                        else if (back->ceilingheight != front->ceilingheight)
-                            AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? cdwallcolor : allmapcdwallcolor),
-                                putbigdot, ((flags & ML_MAPPED) ? CDWALLPRIORITY : ALLMAPCDWALLPRIORITY));
-                    }
+                    else if (back->floorheight != front->floorheight)
+                        AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? fdwallcolor : allmapfdwallcolor),
+                            putbigdot, ((flags & ML_MAPPED) ? FDWALLPRIORITY : ALLMAPFDWALLPRIORITY));
+                    else if (back->ceilingheight != front->ceilingheight)
+                        AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? cdwallcolor : allmapcdwallcolor),
+                            putbigdot, ((flags & ML_MAPPED) ? CDWALLPRIORITY : ALLMAPCDWALLPRIORITY));
                 }
             }
         }
