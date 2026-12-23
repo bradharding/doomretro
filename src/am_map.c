@@ -3092,20 +3092,22 @@ static byte AM_BlendMarkPixel(const byte background, const byte foreground, cons
     return (level == 10 ? foreground : tables[level][(background << 8) + foreground]);
 }
 
-static void AM_DrawMarkBitmap(const char *bitmap, const int width, const int height,
+static bool AM_DrawMarkBitmap(const char *bitmap, const int width, const int height,
     const int x, const int y, const fixed_t fracx, const fixed_t fracy)
 {
-    const fixed_t   weights[] =
+    const fixed_t weights[] =
     {
         FixedMul(FRACUNIT - fracx, FRACUNIT - fracy),
         FixedMul(fracx, FRACUNIT - fracy),
         FixedMul(FRACUNIT - fracx, fracy),
         FixedMul(fracx, fracy)
     };
-    const int       startx = MAX(0, -x);
-    const int       starty = MAX(0, -y);
-    const int       endx = MIN(width + !!fracx, MAPWIDTH - x);
-    const int       endy = MIN(height + !!fracy, MAPHEIGHT - y);
+
+    const int   startx = MAX(0, -x);
+    const int   starty = MAX(0, -y);
+    const int   endx = MIN(width + !!fracx, MAPWIDTH - x);
+    const int   endy = MIN(height + !!fracy, MAPHEIGHT - y);
+    bool        visible = false;
 
     for (int row = starty; row < endy; row++)
         for (int col = startx; col < endx; col++)
@@ -3140,54 +3142,61 @@ static void AM_DrawMarkBitmap(const char *bitmap, const int width, const int hei
                         FixedDiv(shadow, FRACUNIT - coverage));
 
                 *dest = AM_BlendMarkPixel(*dest, markcolor, coverage);
+                visible = true;
             }
         }
+
+    return visible;
+}
+
+static bool AM_DrawNumberedMark(const int i, const char *nums[])
+{
+    int     number = i + 1;
+    int     temp = number;
+    int     digits = 1;
+    int     x, y;
+    fixed_t fracx, fracy;
+    bool    visible = false;
+
+    AM_MarkPosition(&mark[i], &x, &y, &fracx, &fracy);
+    x -= MARKWIDTH / 2 - 1;
+    y -= MARKHEIGHT / 2 + 1;
+
+    while ((temp /= 10))
+        digits++;
+
+    x += (digits - 1) * MARKWIDTH / 2;
+    x -= (number % 10 == 1);
+    x -= (number / 10 == 1);
+
+    do
+    {
+        const int   digit = number % 10;
+
+        x += (i > 0 && digit == 1);
+
+        if (r_detail == r_detail_low)
+        {
+            x += (x & 1);
+            y += (y & 1);
+        }
+
+        visible |= AM_DrawMarkBitmap(nums[digit], MARKWIDTH, MARKHEIGHT, x, y, fracx, fracy);
+
+        x -= MARKWIDTH - 2;
+
+        if (r_detail == r_detail_low)
+            x--;
+    } while ((number /= 10) > 0);
+
+    return visible;
 }
 
 static void AM_DrawMarks(const char *nums[])
 {
     for (int i = 0; i < nummarks; i++)
-    {
-        int         number = i + 1;
-        int         temp = number;
-        int         digits = 1;
-        int         x, y;
-        fixed_t     fracx, fracy;
-
-        if (*mark[i].text)
-            continue;
-
-        AM_MarkPosition(&mark[i], &x, &y, &fracx, &fracy);
-        x -= MARKWIDTH / 2 - 1;
-        y -= MARKHEIGHT / 2 + 1;
-
-        while ((temp /= 10))
-            digits++;
-
-        x += (digits - 1) * MARKWIDTH / 2;
-        x -= (number % 10 == 1);
-        x -= (number / 10 == 1);
-
-        do
-        {
-            const int   digit = number % 10;
-
-            x += (i > 0 && digit == 1);
-
-            if (r_detail == r_detail_low)
-            {
-                x += (x & 1);
-                y += (y & 1);
-            }
-
-            AM_DrawMarkBitmap(nums[digit], MARKWIDTH, MARKHEIGHT, x, y, fracx, fracy);
-
-            x -= MARKWIDTH - 2;
-
-            if (r_detail == r_detail_low)
-                x--;
-        } while ((number /= 10) > 0);
-    }
+        if (!*mark[i].text)
+            AM_DrawNumberedMark(i, nums);
 }
 
 static struct
@@ -3267,7 +3276,7 @@ static void AM_OutlineMarkBitmap(char *bitmap, const int width, const int height
                     }
 }
 
-static void AM_DrawTextMark(const am_mark_t *textmark, const bool caret)
+static bool AM_DrawTextMark(const am_mark_t *textmark, const bool caret)
 {
     static char     *bitmap;
     static size_t   bitmapcapacity;
@@ -3290,7 +3299,7 @@ static void AM_DrawTextMark(const am_mark_t *textmark, const bool caret)
     }
 
     if (markbitmap.right == markbitmap.left)
-        return;
+        return false;
 
     markbitmap.left--;
     markbitmap.right++;
@@ -3302,7 +3311,9 @@ static void AM_DrawTextMark(const am_mark_t *textmark, const bool caret)
         bitmap = I_Realloc(bitmap, (bitmapcapacity = bitmapsize));
 
     memset(bitmap, '0', bitmapsize);
+
     markbitmap.pixels = bitmap;
+
     AM_LayoutMarkText(textmark->text, caret, &caretx);
 
     if (showcaret)
@@ -3311,11 +3322,12 @@ static void AM_DrawTextMark(const am_mark_t *textmark, const bool caret)
                 bitmap[(size_t)(row + 1) * markbitmap.width + caretx - markbitmap.left + col] = '1';
 
     AM_OutlineMarkBitmap(bitmap, markbitmap.width, markbitmap.height);
-
     AM_MarkPosition(textmark, &x, &y, &fracx, &fracy);
+
     x += markbitmap.left - width / 2;
     y -= CONSOLELINEHEIGHT / 2 + 1;
-    AM_DrawMarkBitmap(bitmap, markbitmap.width, markbitmap.height, x, y, fracx, fracy);
+
+    return AM_DrawMarkBitmap(bitmap, markbitmap.width, markbitmap.height, x, y, fracx, fracy);
 }
 
 static void AM_DrawTextMarks(void)
@@ -3720,51 +3732,47 @@ int AM_MinimapOverlayOffset(void)
     return (AM_MinimapVisible() ? MINIMAPHEIGHT + OVERLAYSPACING : 0);
 }
 
-static void AM_DrawMinimapMarkIndicators(const int originx, const int originy)
+static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int originx, const int originy)
 {
     const int   halfwidth = MAPWIDTH / 2 + MINIMAPBORDER + 2;
     const int   halfheight = MAPHEIGHT / 2 + MINIMAPBORDER + 2;
+    int         x, y;
+    int         dx, dy;
+    fixed_t     fracx, fracy;
 
-    for (int i = 0; i < nummarks; i++)
+    AM_MarkPosition(point, &x, &y, &fracx, &fracy);
+
+    if (x >= 0 && x < MAPWIDTH && y >= 0 && y < MAPHEIGHT)
+        return;
+
+    dx = x - MAPWIDTH / 2;
+    dy = y - MAPHEIGHT / 2;
+
+    if ((int64_t)ABS(dx) * halfheight >= (int64_t)ABS(dy) * halfwidth)
     {
-        int     x, y;
-        int     dx, dy;
-        fixed_t fracx, fracy;
-
-        AM_MarkPosition(&mark[i], &x, &y, &fracx, &fracy);
-
-        if (x >= 0 && x < MAPWIDTH && y >= 0 && y < MAPHEIGHT)
-            continue;
-
-        dx = x - MAPWIDTH / 2;
-        dy = y - MAPHEIGHT / 2;
-
-        if ((int64_t)ABS(dx) * halfheight >= (int64_t)ABS(dy) * halfwidth)
-        {
-            x = (dx < 0 ? -MINIMAPBORDER - 3 : MAPWIDTH + MINIMAPBORDER + 1);
-            y = MAPHEIGHT / 2 - 1 + (int)((int64_t)dy * halfwidth / ABS(dx));
-        }
-        else
-        {
-            x = MAPWIDTH / 2 - 1 + (int)((int64_t)dx * halfheight / ABS(dy));
-            y = (dy < 0 ? -MINIMAPBORDER - 3 : MAPHEIGHT + MINIMAPBORDER + 1);
-        }
-
-        for (int row = 0; row < 2; row++)
-            for (int col = 0; col < 2; col++)
-            {
-                const int   sx = originx + x + col;
-                const int   sy = originy + y + row;
-
-                if ((unsigned int)sx < (unsigned int)SCREENWIDTH
-                    && (unsigned int)sy < (unsigned int)SCREENHEIGHT)
-                {
-                    byte    *dot = &screens[0][sy * SCREENWIDTH + sx];
-
-                    *dot = (r_hud_translucency ? tinttab70[(markcolor << 8) + *dot] : markcolor);
-                }
-            }
+        x = (dx < 0 ? -MINIMAPBORDER - 3 : MAPWIDTH + MINIMAPBORDER + 1);
+        y = MAPHEIGHT / 2 - 1 + (int)((int64_t)dy * halfwidth / ABS(dx));
     }
+    else
+    {
+        x = MAPWIDTH / 2 - 1 + (int)((int64_t)dx * halfheight / ABS(dy));
+        y = (dy < 0 ? -MINIMAPBORDER - 3 : MAPHEIGHT + MINIMAPBORDER + 1);
+    }
+
+    for (int row = 0; row < 2; row++)
+        for (int col = 0; col < 2; col++)
+        {
+            const int   sx = originx + x + col;
+            const int   sy = originy + y + row;
+
+            if ((unsigned int)sx < (unsigned int)SCREENWIDTH
+                && (unsigned int)sy < (unsigned int)SCREENHEIGHT)
+            {
+                byte    *dot = &screens[0][sy * SCREENWIDTH + sx];
+
+                *dot = (r_hud_translucency ? tinttab70[(markcolor << 8) + *dot] : markcolor);
+            }
+        }
 }
 
 void AM_DrawMinimap(void)
@@ -3776,6 +3784,8 @@ void AM_DrawMinimap(void)
     const int   y = OVERLAYTEXTY + (vid_showfps && framespersecond ?
                     OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + OVERLAYSPACING : 0)
                     + (showclock ? OVERLAYLINEHEIGHT + OVERLAYSPACING : 0);
+    const char  **nums = (r_detail == r_detail_low ? bigmarknums : marknums);
+
     const struct
     {
         int         width, height;
@@ -3823,11 +3833,13 @@ void AM_DrawMinimap(void)
     AM_DrawMap();
     AM_DrawPlayer();
 
-    if (nummarks)
-    {
-        AM_DrawMarks(r_detail == r_detail_low ? bigmarknums : marknums);
-        AM_DrawTextMarks();
-    }
+    for (int i = 0; i < nummarks; i++)
+        if (!*mark[i].text && !AM_DrawNumberedMark(i, nums))
+            AM_DrawMinimapMarkIndicator(&mark[i], x, y);
+
+    for (int i = 0; i < nummarks; i++)
+        if (*mark[i].text && !AM_DrawTextMark(&mark[i], false))
+            AM_DrawMinimapMarkIndicator(&mark[i], x, y);
 
     if (r_hud_translucency)
     {
@@ -3853,7 +3865,6 @@ void AM_DrawMinimap(void)
 
     C_DrawOverlayBorder(x - MINIMAPBORDER, y - MINIMAPBORDER,
         width + MINIMAPBORDER * 2, height + MINIMAPBORDER * 2, MINIMAPBORDER);
-    AM_DrawMinimapMarkIndicators(x, y);
 
     MAPWIDTH = saved.width;
     MAPHEIGHT = saved.height;
