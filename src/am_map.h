@@ -100,6 +100,7 @@ typedef struct
     double      cos;
     fixed_t     bbox[4];
     int         angle;
+    bool        correctaspectratio;
 } am_frame_t;
 
 extern int          lastlevel;
