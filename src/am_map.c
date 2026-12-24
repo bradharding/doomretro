@@ -2674,7 +2674,8 @@ static void AM_DrawWalls_AllMap(void)
                     && ((front && front->secretdiscovered) || (back && back->secretdiscovered)))
                     AM_QueueWallLine(a, b, secretcolor, (!back ? putbigwalldot : putbigdot), SECRETPRIORITY);
                 else if (special && AM_DoorColor(special, &doorcolor))
-                    AM_QueueWallLine(a, b, doorcolor, putbigdot, DOORPRIORITY);
+                    AM_QueueWallLine(a, b, ((flags & ML_MAPPED) ? doorcolor : allmapcdwallcolor),
+                        putbigdot, ((flags & ML_MAPPED) ? DOORPRIORITY : ALLMAPCDWALLPRIORITY));
                 else
                 {
                     if (!back || (flags & ML_SECRET))
