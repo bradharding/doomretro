@@ -98,6 +98,7 @@ extern bool     colorednumbers;
 extern bool     compresssavegames;
 extern bool     compressscreenshots;
 extern int      con_edgecolor;
+extern bool     con_liquidglass;
 extern bool     con_timestamps;
 extern int      con_warninglevel;
 extern int      crosshair;
@@ -647,6 +648,8 @@ enum
 #define con_edgecolor_min                       con_edgecolor_auto
 #define con_edgecolor_default                   con_edgecolor_auto
 #define con_edgecolor_max                       255
+
+#define con_liquidglass_default                 true
 
 #define con_timestamps_default                  true
 

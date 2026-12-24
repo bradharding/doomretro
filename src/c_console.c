@@ -2330,30 +2330,19 @@ void C_BuildDither(byte *map)
     }
 }
 
-static void C_RenderBackground(const int backgroundheight)
+static void C_RenderGlassBackground(const int rows, const int brandx, const int brandtop,
+    const int tintcolor, const bool inverted, const byte *dither)
 {
-    const bool      inverted = ((viewplayer->fixedcolormap == INVERSECOLORMAP) != !r_textures);
-    const int       rows = backgroundheight + 5;
     const int       height = rows * SCREENWIDTH;
     static float    *blurrgb;
     static int      blurrgbsize;
     static float    linergb[MAXWIDTH * 3];
     static byte     levels[MAXWIDTH];
     static int      lensx[MAXWIDTH];
-    static byte     dither[1024];
-    static bool     ditherready;
     const float     tintamount = (inverted ? 0.6f : 0.5f);
-    const int       glassrows = backgroundheight + 4;
-    const int       brandx = SCREENWIDTH - MAXWIDESCREENDELTA - brandwidth + (vid_widescreen ? 19 : 44);
-    const int       brandtop = backgroundheight - brandheight + 2;
+    const int       glassrows = rows - 1;
     const int       white = nearestwhite << 8;
     const byte      *rim[6] = { &tinttab10[white], &tinttab10[white], &tinttab5[white], &tinttab5[white], &tinttab4[white], &tinttab4[white] };
-
-    if (!ditherready)
-    {
-        C_BuildDither(dither);
-        ditherready = true;
-    }
 
     C_InitBlur();
 
@@ -2363,8 +2352,7 @@ static void C_RenderBackground(const int backgroundheight)
         blurrgb = I_Realloc(blurrgb, blurrgbsize * sizeof(float));
     }
 
-    C_BlurBackground(blurrgb, rows, blurpalette[inverted ? nearestblack : nearestcolors[CONSOLEBACKCOLOR]], tintamount,
-        blurkernel, BLURRADIUS);
+    C_BlurBackground(blurrgb, rows, blurpalette[tintcolor], tintamount, blurkernel, BLURRADIUS);
 
     for (int x = 0; x < SCREENWIDTH; x++)
         lensx[x] = (smoothtransitions ? LENSOFFSET(x) - LENSOFFSET(SCREENWIDTH - 1 - x) : 0);
@@ -2446,6 +2434,35 @@ static void C_RenderBackground(const int backgroundheight)
                 if (levels[x] < 6)
                     dest[x] = rim[levels[x]][dest[x]];
     }
+}
+
+static void C_RenderBackground(const int backgroundheight)
+{
+    const bool  inverted = ((viewplayer->fixedcolormap == INVERSECOLORMAP) != !r_textures);
+    const int   rows = backgroundheight + 5;
+    const int   height = rows * SCREENWIDTH;
+    const int   tintcolor = (inverted ? nearestblack : nearestcolors[CONSOLEBACKCOLOR]);
+    const int   brandx = SCREENWIDTH - MAXWIDESCREENDELTA - brandwidth + (vid_widescreen ? 19 : 44);
+    const int   brandtop = backgroundheight - brandheight + 2;
+    const int   white = nearestwhite << 8;
+    static byte dither[1024];
+    static bool ditherready;
+
+    if (!ditherready)
+    {
+        C_BuildDither(dither);
+        ditherready = true;
+    }
+
+    if (con_liquidglass)
+        C_RenderGlassBackground(rows, brandx, brandtop, tintcolor, inverted, dither);
+    else
+    {
+        const byte *tint = &(inverted ? tinttab80 : tinttab70)[tintcolor << 8];
+
+        for (int i = 0; i < height; i++)
+            screens[0][i] = tint[screens[0][i]];
+    }
 
     // draw bottom edge
     if (con_edgecolor == con_edgecolor_auto)
@@ -2526,6 +2543,7 @@ typedef struct
     int     edgecolor1;
     int     edgecolor2;
     bool    inverted;
+    bool    liquidglass;
     bool    smoothtransitions;
     bool    widescreen;
     bool    automapbevel;
@@ -2552,6 +2570,7 @@ static void C_DrawBackground(const int backgroundheight)
     key.edgecolor1 = consoleedgecolor1;
     key.edgecolor2 = consoleedgecolor2;
     key.inverted = ((viewplayer->fixedcolormap == INVERSECOLORMAP) != !r_textures);
+    key.liquidglass = con_liquidglass;
     key.smoothtransitions = smoothtransitions;
     key.widescreen = vid_widescreen;
     key.automapbevel = (automapactive && am_backcolor == am_backcolor_default);

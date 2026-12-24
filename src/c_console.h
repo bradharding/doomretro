@@ -51,7 +51,7 @@
 #define CONSOLEFONTSIZE                     (CONSOLEFONTEND - CONSOLEFONTSTART + 1)
 
 #define CONSOLEAUTOMAPBEVELCOLOR            6
-#define CONSOLEBACKCOLOR                    12
+#define CONSOLEBACKCOLOR                    1
 #define CONSOLEBEVELCOLOR                   0
 #define CONSOLEBOLDCOLOR                    80
 #define CONSOLEBOLDITALICSCOLOR             93

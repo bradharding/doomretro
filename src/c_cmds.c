@@ -867,6 +867,8 @@ consolecmd_t consolecmds[] =
         "Dumps the contents of the console to a file."),
     INTCVAR(con_edgecolor, con_edgecolour, "", intfunc1, intfunc2, CF_COLOR, EDGECOLORVALUEALIAS,
         "The color of the console's bottom edge (" BOLD("auto") ", or "BOLD("0") " to " BOLD("255") ")."),
+    BOOLCVAR(con_liquidglass, "", "", boolfunc1, boolfunc2, 0,
+        "Toggles the liquid glass effect on the console's background."),
     BOOLCVAR(con_timestamps, "", "", boolfunc1, boolfunc2, 0,
         "Toggles timestamps in the console."),
     INTCVAR(con_warninglevel, "", "", intfunc1, intfunc2, 0, WARNINGLEVELVALUEALIAS,
