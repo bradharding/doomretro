@@ -1816,13 +1816,13 @@ bool I_CreateExternalAutomap(void)
         I_SDLError("SDL_CreateWindow", -3);
 
     MAPHEIGHT = VANILLAHEIGHT * 2;
-    MAPWIDTH = MIN(((displays[am_display - 1].w * MAPHEIGHT / displays[am_display - 1].h + 1) & ~3), MAXWIDTH);
+    MAPWIDTH = MIN(((displays[am_display - 1].w * ACTUALHEIGHT / displays[am_display - 1].h + 1) & ~3), MAXWIDTH);
     MAPAREA = MAPWIDTH * MAPHEIGHT;
 
     if (!(maprenderer = SDL_CreateRenderer(mapwindow, -1, SDL_RENDERER_TARGETTEXTURE)))
         I_SDLError("SDL_CreateRenderer", -1);
 
-    if (SDL_RenderSetLogicalSize(maprenderer, MAPWIDTH, MAPHEIGHT) < 0)
+    if (SDL_RenderSetLogicalSize(maprenderer, MAPWIDTH, ACTUALHEIGHT) < 0)
         I_SDLError("SDL_RenderSetLogicalSize", -1);
 
     if (!(mapsurface = SDL_CreateRGBSurface(0, MAPWIDTH, MAPHEIGHT, 8, 0, 0, 0, 0)))

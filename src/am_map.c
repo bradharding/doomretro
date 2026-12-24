@@ -2495,7 +2495,7 @@ static void AM_DrawGrid(void)
             AM_RotatePoint(&b);
         }
 
-        if (am_frame.correctaspectratio)
+        if (am_correctaspectratio)
         {
             AM_CorrectAspectRatio(&a);
             AM_CorrectAspectRatio(&b);
@@ -2516,7 +2516,7 @@ static void AM_DrawGrid(void)
             AM_RotatePoint(&b);
         }
 
-        if (am_frame.correctaspectratio)
+        if (am_correctaspectratio)
         {
             AM_CorrectAspectRatio(&a);
             AM_CorrectAspectRatio(&b);
@@ -2619,7 +2619,7 @@ static void AM_DrawWalls(void)
                     AM_RotatePoint(&b);
                 }
 
-                if (am_frame.correctaspectratio)
+                if (am_correctaspectratio)
                 {
                     AM_CorrectAspectRatio(&a);
                     AM_CorrectAspectRatio(&b);
@@ -2674,7 +2674,7 @@ static void AM_DrawWalls_AllMap(void)
                     AM_RotatePoint(&b);
                 }
 
-                if (am_frame.correctaspectratio)
+                if (am_correctaspectratio)
                 {
                     AM_CorrectAspectRatio(&a);
                     AM_CorrectAspectRatio(&b);
@@ -2737,7 +2737,7 @@ static void AM_DrawWalls_Cheating(void)
                 AM_RotatePoint(&b);
             }
 
-            if (am_frame.correctaspectratio)
+            if (am_correctaspectratio)
             {
                 AM_CorrectAspectRatio(&a);
                 AM_CorrectAspectRatio(&b);
@@ -2814,7 +2814,7 @@ static void AM_DrawPlayerArrow(const mline_t *lineguy, const int lineguylines, c
         AM_Rotate(&x1, &y1, angle);
         AM_Rotate(&x2, &y2, angle);
 
-        if (am_frame.correctaspectratio)
+        if (am_correctaspectratio)
         {
             y1 = y1 * 5 / 6;
             y2 = y2 * 5 / 6;
@@ -2839,7 +2839,7 @@ static void AM_DrawThingTriangle(const mline_t *lineguy, const int lineguylines,
         AM_Rotate(&x1, &y1, angle);
         AM_Rotate(&x2, &y2, angle);
 
-        if (am_frame.correctaspectratio)
+        if (am_correctaspectratio)
         {
             y1 = y1 * 5 / 6;
             y2 = y2 * 5 / 6;
@@ -2907,7 +2907,7 @@ static void AM_DrawPlayer(void)
     else
         angle = viewangle >> ANGLETOFINESHIFT;
 
-    if (am_frame.correctaspectratio)
+    if (am_correctaspectratio)
         AM_CorrectAspectRatio(&point);
 
     if (am_playerarrow == am_playerarrow_vanilla)
@@ -2964,7 +2964,7 @@ static void AM_DrawThings(void)
                 if (am_rotatemode)
                     AM_RotatePoint(&point);
 
-                if (am_frame.correctaspectratio)
+                if (am_correctaspectratio)
                     AM_CorrectAspectRatio(&point);
 
                 if (!(flags & MF_SHOOTABLE) && !(flags & MF_CORPSE))
@@ -2999,7 +2999,7 @@ static void AM_DrawBloodSplats(void)
             if (am_rotatemode)
                 AM_RotatePoint(&point);
 
-            if (am_frame.correctaspectratio)
+            if (am_correctaspectratio)
                 AM_CorrectAspectRatio(&point);
 
             if ((fx = CXMTOF(point.x)) >= -BLOODSPLATWIDTH && fx <= MAPWIDTH + BLOODSPLATWIDTH
@@ -3068,7 +3068,7 @@ static void AM_MarkPosition(const am_mark_t *textmark, int *x, int *y, fixed_t *
     if (am_rotatemode)
         AM_RotatePoint(&point);
 
-    if (am_frame.correctaspectratio)
+    if (am_correctaspectratio)
         AM_CorrectAspectRatio(&point);
 
     if (am_antialiasing && r_detail != r_detail_low)
@@ -3419,7 +3419,7 @@ static void AM_DrawPath(void)
                 AM_RotatePoint(&end);
             }
 
-            if (am_frame.correctaspectratio)
+            if (am_correctaspectratio)
             {
                 AM_CorrectAspectRatio(&start);
                 AM_CorrectAspectRatio(&end);
@@ -3441,7 +3441,7 @@ static void AM_DrawPath(void)
             AM_RotatePoint(&player);
         }
 
-        if (am_frame.correctaspectratio)
+        if (am_correctaspectratio)
         {
             AM_CorrectAspectRatio(&end);
             AM_CorrectAspectRatio(&player);
@@ -3646,19 +3646,17 @@ static fixed_t AM_ShiftToMapFracSaturated(const fixed_t value)
     return (fixed_t)shifted;
 }
 
-static void AM_SetFrameVariables(const bool external)
+static void AM_SetFrameVariables(void)
 {
-    const bool      correctaspectratio = (am_correctaspectratio && !external);
     const fixed_t   dx = m_w / 2;
     const fixed_t   dy = m_h / 2;
     const fixed_t   x = m_x + dx;
     const fixed_t   y = m_y + dy;
-    const double    ry = (correctaspectratio ? (double)dy * 6 / 5 : (double)dy);
+    const double    ry = (am_correctaspectratio ? (double)dy * 6 / 5 : (double)dy);
     const fixed_t   r = (fixed_t)sqrt((double)dx * dx + ry * ry) + FTOM(4);
 
     am_frame.center.x = x;
     am_frame.center.y = y;
-    am_frame.correctaspectratio = correctaspectratio;
 
     am_frame.bbox[BOXLEFT] = AM_ShiftToMapFracSaturated(x - r);
     am_frame.bbox[BOXRIGHT] = AM_ShiftToMapFracSaturated(x + r);
@@ -3694,7 +3692,7 @@ static void AM_DrawMap(void)
 
 void AM_Drawer(void)
 {
-    AM_SetFrameVariables(mapwindow != NULL);
+    AM_SetFrameVariables();
     AM_ClearFB();
 
     skippsprinterp = 1;
@@ -3839,7 +3837,7 @@ void AM_DrawMinimap(void)
     m_y = (viewy >> FRACTOMAPBITS) - m_h / 2;
 
     AM_InitPixelSize();
-    AM_SetFrameVariables(false);
+    AM_SetFrameVariables();
     AM_ClearFB();
     AM_DrawMap();
     AM_DrawPlayer();
