@@ -2301,6 +2301,16 @@ static void AM_DrawWuLine(fixed_t x0, fixed_t y0, fixed_t x1, fixed_t y1, const 
         yend2 = y1 + FixedMul(gradient, xend - x1);
         xpxl2 = (xend >> FRACBITS);
 
+        if (xpxl1 == xpxl2)
+        {
+            const fixed_t   startgap = (fullstart ? FRACUNIT : FRACUNIT - ((x0 + (FRACUNIT >> 1)) & FRACMASK));
+            const fixed_t   endgap = (fullend ? FRACUNIT : ((x1 + (FRACUNIT >> 1)) & FRACMASK));
+
+            AM_DrawWuEndpoint(xpxl1, yend1, MAX(0, startgap + endgap - FRACUNIT),
+                steep, color, thick, translucent);
+            return;
+        }
+
         AM_DrawWuEndpoint(xpxl1, yend1, (fullstart ? FRACUNIT :
             FRACUNIT - ((x0 + (FRACUNIT >> 1)) & FRACMASK)), steep, color, thick, translucent);
 
