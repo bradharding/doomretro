@@ -13748,7 +13748,7 @@ static void vid_displayfunc2(char *cmd, char *parms)
     intfunc2(cmd, parms);
 
     if (vid_display != vid_display_old)
-        I_RestartGraphics(false);
+        I_RestartGraphics(true);
 }
 
 //

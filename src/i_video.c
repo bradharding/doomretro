@@ -1786,7 +1786,7 @@ bool I_CreateExternalAutomap(void)
 
     GetDisplays();
 
-    if (am_display == vid_display)
+    if (am_display == displayindex + 1)
     {
         if (!togglingvanilla)
             C_Warning(1, "The external automap can't be shown on display %i.", am_display);
@@ -2039,14 +2039,14 @@ void I_SetMotionBlur(const int percent)
     }
 }
 
-static void SetVideoMode(const bool createwindow, const bool output)
+static void SetVideoMode(const bool createwindow, const bool output, const bool centerwindow)
 {
     int                 rendererflags = SDL_RENDERER_TARGETTEXTURE;
     int                 windowflags = SDL_WINDOW_RESIZABLE;
     int                 width, height;
     SDL_RendererInfo    rendererinfo;
-    const char          *displayname = SDL_GetDisplayName((displayindex = vid_display - 1));
-    bool                instead = false;
+    const char          *displayname = SDL_GetDisplayName(displayindex);
+    const bool          instead = (displayindex != vid_display - 1);
     uint32_t            rmask;
     uint32_t            gmask;
     uint32_t            bmask;
@@ -2054,14 +2054,8 @@ static void SetVideoMode(const bool createwindow, const bool output)
     uint32_t            pixelformat;
     int                 bpp = 0;
 
-    if (displayindex >= numdisplays)
-    {
-        if (output)
-            C_Warning(1, "Display %i wasn't found.", vid_display);
-
-        displayname = SDL_GetDisplayName((displayindex = vid_display_default - 1));
-        instead = true;
-    }
+    if (instead && (output || createwindow))
+        C_Warning(1, "Display %i wasn't found.", vid_display);
 
     if (output)
     {
@@ -2122,7 +2116,6 @@ static void SetVideoMode(const bool createwindow, const bool output)
         windowflags |= SDL_WINDOW_OPENGL;
 
     GetWindowPosition();
-    GetWindowSize();
     GetScreenResolution();
 
     if (vid_fullscreen)
@@ -2184,17 +2177,10 @@ static void SetVideoMode(const bool createwindow, const bool output)
     }
     else
     {
-        if (windowheight > displays[displayindex].h)
-        {
-            windowheight = displays[displayindex].h - windowborderheight;
-            windowwidth = windowheight * 4 / 3;
-            M_SaveCVARs();
-        }
-
         width = windowwidth;
         height = windowheight;
 
-        if (!windowx && !windowy)
+        if (centerwindow || (!windowx && !windowy))
         {
             if (createwindow)
                 if (!(window = SDL_CreateWindow(DOOMRETRO_NAME, SDL_WINDOWPOS_CENTERED_DISPLAY(displayindex),
@@ -2617,6 +2603,8 @@ static void I_GetScreenDimensions(void)
     int width;
     int height;
 
+    displayindex = (vid_display > 0 && vid_display <= numdisplays ? vid_display - 1 : vid_display_default - 1);
+
     if (vid_fullscreen)
     {
         width = displays[displayindex].w;
@@ -2625,6 +2613,13 @@ static void I_GetScreenDimensions(void)
     else
     {
         GetWindowSize();
+
+        if (windowheight > displays[displayindex].h)
+        {
+            windowheight = displays[displayindex].h - windowborderheight;
+            windowwidth = windowheight * 4 / 3;
+            M_SaveCVARs();
+        }
 
         width = windowwidth;
         height = windowheight;
@@ -2764,12 +2759,32 @@ void I_RestartGraphics(const bool recreatewindow)
         SDL_StopTextInput();
     }
 
-    if (recreatewindow)
-        SDL_DestroyWindow(window);
+    const int olddisplay = (recreatewindow ? SDL_GetWindowDisplayIndex(window) : displayindex);
 
     I_GetScreenDimensions();
 
-    SetVideoMode(recreatewindow, false);
+    const bool changedisplay = (recreatewindow && olddisplay != displayindex);
+
+    if (changedisplay && mapwindow && am_display == displayindex + 1)
+    {
+        I_DestroyExternalAutomap();
+        C_Warning(1, "The external automap can't be shown on display %i.", am_display);
+    }
+
+    if (recreatewindow)
+        SDL_DestroyWindow(window);
+
+    SetVideoMode(recreatewindow, false, changedisplay && !vid_fullscreen);
+
+#if defined(_WIN32)
+    if (recreatewindow)
+        I_InitWindows();
+#endif
+
+    if (changedisplay && !mapwindow && am_external && am_display == olddisplay + 1
+        && I_CreateExternalAutomap() && gamestate == GS_LEVEL)
+        AM_Start(false);
+
     I_UpdateBlitFunc(false);
 
     AM_SetAutomapSize(r_screensize);
@@ -2937,7 +2952,7 @@ void I_InitGraphics(void)
     I_BeginStartupFade();
 #endif
 
-    SetVideoMode(true, true);
+    SetVideoMode(true, true, false);
 
     I_CreateExternalAutomap();
 
