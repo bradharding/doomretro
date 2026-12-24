@@ -691,7 +691,7 @@ void C_WriteObituary(mobj_t *target, mobj_t *inflicter, mobj_t *source,
     obituaryinfo_t  obituary = { 0 };
     mobj_t          *obituarysource = source;
 
-    if (source && (source->flags & MF_MISSILE) && source->target)
+    if (source && ((source->flags | source->info->flags) & MF_MISSILE) && source->target)
         obituarysource = source->target;
 
     if (target)
@@ -732,8 +732,8 @@ void C_WriteObituary(mobj_t *target, mobj_t *inflicter, mobj_t *source,
         {
             obituary.barrelinflicter = inflicter->inflicter;
 
-            if (source && (source->flags & MF_MISSILE) && source->target)
-                obituary.barrelinflicter = (source->target->player ? MT_PLAYER : source->target->type);
+            if (obituarysource != source)
+                obituary.barrelinflicter = (obituarysource->player ? MT_PLAYER : obituarysource->type);
         }
         else
             obituary.barrelinflicter = MT_NULL;

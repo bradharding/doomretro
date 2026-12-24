@@ -2046,7 +2046,7 @@ mobjinfo_t original_mobjinfo[NUMMOBJTYPES] =
         /* pickupbonuscount     */ 0,
         /* pickupsound          */ sfx_none,
         /* pickupstringmnemonic */ "",
-        /* name1                */ "imp projectile ",
+        /* name1                */ "imp projectile",
         /* plural1              */ "imp projectiles",
         /* name2                */ "doomimpball",
         /* plural2              */ "",
