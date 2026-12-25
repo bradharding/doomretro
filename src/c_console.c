@@ -3795,7 +3795,7 @@ static bool IsCheatSequence(char *string)
     else if (M_StringCompare(string, cheat_mypos.sequence))
         return true;
     else if (M_StringCompare(string, cheat_amap.sequence))
-        return (gameskill != sk_nightmare && (automapactive || mapwindow));
+        return (gameskill != sk_nightmare && AM_MapVisible());
 
     for (int i = 0; i < 6; i++)
         if (M_StringCompare(string, cheat_powerup[i].sequence))

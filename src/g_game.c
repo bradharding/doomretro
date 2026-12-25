@@ -1259,6 +1259,8 @@ void G_DoLoadLevel(void)
 
     M_SetWindowCaption();
 
+    AM_ResetMinimap();
+
     if (automapactive || mapwindow)
         AM_Start(automapactive);
 

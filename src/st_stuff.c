@@ -941,7 +941,7 @@ bool ST_Responder(const event_t *ev)
                 message_dontfuckwithme = true;
             }
 
-            else if ((automapactive || mapwindow) && cht_CheckCheat(&cheat_amap, ev->data2))
+            else if (AM_MapVisible() && cht_CheckCheat(&cheat_amap, ev->data2))
             {
                 S_StartSound(NULL, sfx_getpow);
 
@@ -1123,7 +1123,7 @@ static void ST_UpdateFaceWidget(void)
     int         painoffset;
     int         powerup;
 
-    if (paused || menuactive)
+    if (paused || menuactive || AM_MinimapEditingMark())
         return;
 
     // invulnerability

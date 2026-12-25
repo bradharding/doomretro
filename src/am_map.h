@@ -65,8 +65,11 @@ void AM_Ticker(void);
 void AM_Drawer(void);
 void AM_ClearFB(void);
 bool AM_MinimapVisible(void);
+bool AM_MinimapEditingMark(void);
+bool AM_MapVisible(void);
 int AM_MinimapOverlayOffset(void);
 void AM_DrawMinimap(void);
+void AM_ResetMinimap(void);
 void AM_ResetPathBounds(void);
 
 void AM_InitPixelSize(void);

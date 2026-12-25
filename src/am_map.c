@@ -120,6 +120,9 @@ static int              walltails[SECRETPRIORITY + 1];
 #define MINIMAPHEIGHT           90
 #define MINIMAPWIDTH            (MINIMAPHEIGHT * 6 / 5)
 #define MINIMAPBORDER           2
+#define MINIMAPSCALE            ((fixed_t)((int64_t)INITSCALEMTOF * FRACUNIT / (FRACUNIT * 7 / 10)))
+#define MINIMAPMINSCALE         (MINIMAPSCALE / 4)
+#define MINIMAPMAXSCALE         (MINIMAPSCALE * 2)
 
 // minimum scale needed to use big dots for solid walls
 #define USEHIGHBIGDOTS          (FRACUNIT * 3 / 2)
@@ -212,6 +215,11 @@ static fixed_t      scale_mtof;
 
 // used by FTOM to scale from frame-buffer-to-map coords (=1/scale_mtof)
 static fixed_t      scale_ftom;
+
+static fixed_t      minimapscale = MINIMAPSCALE;
+static fixed_t      minimaprestorescale;
+static mpoint_t     minimapcenter;
+static bool         minimapcentervalid;
 
 static fixed_t      panvel_x;
 static fixed_t      panvel_y;
@@ -619,8 +627,20 @@ static bool AM_GetSpeedToggle(void)
         || (controllerbuttons & controllerrun)) ^ alwaysrun);
 }
 
+static void AM_ZoomMinimap(const bool in)
+{
+    minimapscale = (in ? MIN(MINIMAPMAXSCALE, minimapscale * 5 / 4) : MAX(MINIMAPMINSCALE, minimapscale * 4 / 5));
+    minimaprestorescale = 0;
+}
+
 void AM_ToggleZoomOut(void)
 {
+    if (AM_MinimapVisible())
+    {
+        AM_ZoomMinimap(false);
+        return;
+    }
+
     speedtoggle = AM_GetSpeedToggle();
     mtof_zoommul = M_ZOOMOUT;
     ftom_zoommul = M_ZOOMIN;
@@ -628,6 +648,12 @@ void AM_ToggleZoomOut(void)
 
 void AM_ToggleZoomIn(void)
 {
+    if (AM_MinimapVisible())
+    {
+        AM_ZoomMinimap(true);
+        return;
+    }
+
     speedtoggle = AM_GetSpeedToggle();
     mtof_zoommul = M_ZOOMIN;
     ftom_zoommul = M_ZOOMOUT;
@@ -636,6 +662,22 @@ void AM_ToggleZoomIn(void)
 
 void AM_ToggleFullzoom(void)
 {
+    if (AM_MinimapVisible())
+    {
+        if (minimaprestorescale)
+        {
+            minimapscale = minimaprestorescale;
+            minimaprestorescale = 0;
+        }
+        else if (minimapscale != MINIMAPMINSCALE)
+        {
+            minimaprestorescale = minimapscale;
+            minimapscale = MINIMAPMINSCALE;
+        }
+
+        return;
+    }
+
     if (bigstate)
     {
         bigstate = false;
@@ -747,6 +789,20 @@ static void AM_CapitalizeMarkText(char *text)
         }
 }
 
+static bool AM_MarkTextFitsMinimap(const char *text);
+
+static bool AM_SetPendingMarkText(char *text, const int caret)
+{
+    AM_CapitalizeMarkText(text);
+
+    if (AM_MinimapVisible() && !AM_MarkTextFitsMinimap(text))
+        return false;
+
+    M_StringCopy(pendingmark.text, text, sizeof(pendingmark.text));
+    markcaret = caret;
+    return true;
+}
+
 static void AM_NormalizeMarkText(char *text)
 {
     size_t  end = strlen(text);
@@ -764,7 +820,7 @@ static void AM_NormalizeMarkText(char *text)
 
 bool AM_TextMarkResponder(const event_t *ev)
 {
-    if (r_detail == r_detail_low)
+    if (r_detail == r_detail_low || (!automapactive && !mapwindow && !AM_MinimapVisible()))
         AM_CancelTextMark();
 
     if (!editingmark)
@@ -783,10 +839,14 @@ bool AM_TextMarkResponder(const event_t *ev)
         if (ch >= CONSOLEFONTSTART && (markcaret || !isspace(ch))
             && len < sizeof(pendingmark.text) - 1)
         {
-            memmove(pendingmark.text + markcaret + 1, pendingmark.text + markcaret, len - markcaret + 1);
-            pendingmark.text[markcaret++] = (char)ch;
-            AM_CapitalizeMarkText(pendingmark.text);
-            markcarettime = I_GetTimeMS();
+            char    text[AM_MARKTEXTSIZE];
+
+            memcpy(text, pendingmark.text, markcaret);
+            text[markcaret] = (char)ch;
+            memcpy(text + markcaret + 1, pendingmark.text + markcaret, len - markcaret + 1);
+
+            if (AM_SetPendingMarkText(text, markcaret + 1))
+                markcarettime = I_GetTimeMS();
         }
     }
     else if (ev->type == ev_keydown)
@@ -815,19 +875,26 @@ bool AM_TextMarkResponder(const event_t *ev)
                 break;
 
             case KEY_BACKSPACE:
-                if (markcaret > 0)
+            case KEY_DELETE:
+            {
+                const int   index = markcaret - (ev->data1 == KEY_BACKSPACE);
+
+                if (index >= 0 && (size_t)index < len)
                 {
-                    memmove(pendingmark.text + markcaret - 1, pendingmark.text + markcaret, len - markcaret + 1);
-                    markcaret--;
+                    char    text[AM_MARKTEXTSIZE];
+                    int     leading = 0;
+
+                    memcpy(text, pendingmark.text, index);
+                    memcpy(text + index, pendingmark.text + index + 1, len - index);
+
+                    while (isspace((unsigned char)text[leading]))
+                        leading++;
+
+                    AM_SetPendingMarkText(text + leading, MAX(0, index - leading));
                 }
 
                 break;
-
-            case KEY_DELETE:
-                if ((size_t)markcaret < len)
-                    memmove(pendingmark.text + markcaret, pendingmark.text + markcaret + 1, len - markcaret);
-
-                break;
+            }
 
             case KEY_LEFTARROW:
                 if (markcaret > 0)
@@ -850,22 +917,6 @@ bool AM_TextMarkResponder(const event_t *ev)
                 break;
         }
 
-        if (editingmark && (ev->data1 == KEY_BACKSPACE || ev->data1 == KEY_DELETE))
-        {
-            size_t  leading = 0;
-
-            while (isspace((unsigned char)pendingmark.text[leading]))
-                leading++;
-
-            if (leading)
-            {
-                memmove(pendingmark.text, pendingmark.text + leading, strlen(pendingmark.text + leading) + 1);
-                markcaret = MAX(0, markcaret - (int)leading);
-            }
-
-            AM_CapitalizeMarkText(pendingmark.text);
-        }
-
         markcarettime = I_GetTimeMS();
     }
 
@@ -875,9 +926,22 @@ bool AM_TextMarkResponder(const event_t *ev)
 //
 // adds a mark at the current location
 //
+static mpoint_t AM_MinimapCenter(void)
+{
+    if (am_followmode || !minimapcentervalid)
+    {
+        minimapcenter.x = viewx >> FRACTOMAPBITS;
+        minimapcenter.y = viewy >> FRACTOMAPBITS;
+        minimapcentervalid = true;
+    }
+
+    return minimapcenter;
+}
+
 void AM_AddMark(void)
 {
-    am_mark_t   newmark = { am_frame.center.x, am_frame.center.y, "" };
+    const mpoint_t  center = (AM_MinimapVisible() ? AM_MinimapCenter() : am_frame.center);
+    am_mark_t       newmark = { center.x, center.y, "" };
 
     for (int i = 0; i < nummarks; i++)
         if (mark[i].x == newmark.x && mark[i].y == newmark.y)
@@ -887,6 +951,10 @@ void AM_AddMark(void)
     {
         pendingmark = newmark;
         M_snprintf(pendingmark.text, sizeof(pendingmark.text), "%i", nummarks + 1);
+
+        if (AM_MinimapVisible() && !AM_MarkTextFitsMinimap(pendingmark.text))
+            *pendingmark.text = '\0';
+
         markcaret = (int)strlen(pendingmark.text);
         markcarettime = I_GetTimeMS();
         editingmark = true;
@@ -1274,12 +1342,104 @@ static void AM_ApplyZoom(void)
 //
 // Handle events (user inputs) in automap mode
 //
+static bool AM_MinimapControl(const controltype_t type, const int control)
+{
+    if (IsControlBound(type, control, false))
+        return false;
+
+    for (const action_t *action = actions; *action->action; action++)
+        if (action->automaponly && action->func)
+        {
+            const int *first = (type == keyboardcontrol ? action->keyboard1 :
+                                type == mousecontrol ? action->mouse1 : action->controller1);
+            const int *second = (type == keyboardcontrol ? action->keyboard2 :
+                                 type == controllercontrol ? action->controller2 : NULL);
+
+            if ((first && control == *first) || (second && control == *second))
+            {
+                if (type != keyboardcontrol || keydown != control || M_StringCompare(action->action, "+clearmark"))
+                    action->func();
+
+                if (type == keyboardcontrol)
+                    keydown = control;
+
+                return true;
+            }
+        }
+
+    if (type == mousecontrol && (control == MOUSE_WHEELUP || control == MOUSE_WHEELDOWN))
+        AM_ZoomMinimap(control == MOUSE_WHEELUP);
+
+    return false;
+}
+
+static bool AM_MinimapResponder(const event_t *ev, const int pressed)
+{
+    switch (ev->type)
+    {
+        case ev_keydown:
+            if (ev->data1 > 0 && ev->data1 < NUMKEYS && ev->data1 != KEY_PAUSE
+                && (viewplayer->playerstate != PST_DEAD || (ev->data1 != KEY_SPACE && ev->data1 != KEY_ENTER)))
+                return AM_MinimapControl(keyboardcontrol, ev->data1);
+
+            break;
+
+        case ev_keyup:
+            if (ev->data1 == keyboardclearmark || ev->data1 == keyboardclearmark2)
+                markpress = 0;
+
+            break;
+
+        case ev_mouse:
+            for (int i = 0; i < MAXMOUSEBUTTONS; i++)
+                if ((ev->data1 & (1 << i)) && !mousebuttons[i])
+                    AM_MinimapControl(mousecontrol, i);
+
+            break;
+
+        case ev_mousewheel:
+            if (ev->data2)
+                AM_MinimapControl(mousecontrol, (ev->data2 > 0 ? MOUSE_WHEELUP : MOUSE_WHEELDOWN));
+
+            if (ev->data1)
+                AM_MinimapControl(mousecontrol, (ev->data1 > 0 ? MOUSE_WHEELRIGHT : MOUSE_WHEELLEFT));
+
+            break;
+
+        case ev_controller:
+            for (unsigned int button = 1; button && button <= (unsigned int)pressed; button <<= 1)
+                if (pressed & button)
+                    AM_MinimapControl(controllercontrol, (int)button);
+
+            break;
+
+        default:
+            break;
+    }
+
+    return false;
+}
+
 bool AM_Responder(const event_t *ev)
 {
-    bool    result = false;
+    static int  previousbuttons;
+    const int   pressed = (controllerbuttons & ~previousbuttons);
+    bool        result = false;
+
+    if (ev->type == ev_controller)
+        previousbuttons = controllerbuttons;
 
     am_frame.angle = 0;
     modstate = SDL_GetModState();
+
+    if (AM_MinimapVisible() && !consoleactive)
+    {
+        if (AM_MinimapResponder(ev, pressed))
+            return true;
+
+        if (mapwindow)
+            return false;
+    }
 
     if (!menuactive && !paused)
     {
@@ -1871,7 +2031,7 @@ void AM_Ticker(void)
     {
         AM_DoFollowPlayer();
 
-        if (editingmark)
+        if (editingmark && !AM_MinimapVisible())
         {
             pendingmark.x = m_x + m_w / 2;
             pendingmark.y = m_y + m_h / 2;
@@ -3010,8 +3170,9 @@ static void AM_DrawBloodSplats(void)
         }
 }
 
-#define MARKWIDTH   10
-#define MARKHEIGHT  14
+#define MARKWIDTH       10
+#define MARKHEIGHT      14
+#define MARKCARETWIDTH  2
 
 const char *marknums[] =
 {
@@ -3249,25 +3410,71 @@ static void AM_LayoutMarkGlyph(const int x, const int y, const patch_t *patch, c
     }
 }
 
-static int AM_LayoutMarkText(const char *text, const bool caret, int *caretx)
+static int AM_LayoutMarkText(const char *text, const int caret, int *caretx)
 {
-    if (caret)
+    if (caret >= 0)
     {
         char    prefix[AM_MARKTEXTSIZE];
 
-        memcpy(prefix, text, markcaret);
-        prefix[markcaret] = '\0';
+        memcpy(prefix, text, caret);
+        prefix[caret] = '\0';
         *caretx = C_LayoutText(0, prefix, '\0', '\0', AM_LayoutMarkGlyph);
 
-        if (text[markcaret])
-            return *caretx + 3 + C_LayoutText(*caretx + 3, text + markcaret,
-                (markcaret ? text[markcaret - 1] : '\0'),
-                (markcaret > 1 ? text[markcaret - 2] : '\0'), AM_LayoutMarkGlyph);
+        if (text[caret])
+        {
+            const int   suffixx = *caretx + MARKCARETWIDTH + 1;
+
+            return suffixx + C_LayoutText(suffixx, text + caret,
+                (caret ? text[caret - 1] : '\0'),
+                (caret > 1 ? text[caret - 2] : '\0'), AM_LayoutMarkGlyph);
+        }
 
         return *caretx;
     }
 
     return C_LayoutText(0, text, '\0', '\0', AM_LayoutMarkGlyph);
+}
+
+static int AM_MeasureMarkText(const char *text, const int caret, int *caretx)
+{
+    markbitmap.pixels = NULL;
+    markbitmap.left = markbitmap.right = 0;
+    markbitmap.height = CONSOLELINEHEIGHT;
+
+    const int   advance = AM_LayoutMarkText(text, caret, caretx);
+
+    if (caret >= 0)
+    {
+        markbitmap.left = MIN(markbitmap.left, *caretx);
+        markbitmap.right = MAX(markbitmap.right, *caretx + MARKCARETWIDTH);
+    }
+
+    if (markbitmap.right > markbitmap.left)
+    {
+        markbitmap.left--;
+        markbitmap.right++;
+        markbitmap.height += 2;
+    }
+
+    markbitmap.width = markbitmap.right - markbitmap.left;
+    return advance;
+}
+
+static bool AM_MarkTextFitsMinimap(const char *text)
+{
+    const int   len = (int)strlen(text);
+
+    for (int caret = 0; caret <= len; caret++)
+    {
+        int caretx;
+
+        AM_MeasureMarkText(text, caret, &caretx);
+
+        if (markbitmap.width > MINIMAPWIDTH)
+            return false;
+    }
+
+    return true;
 }
 
 static void AM_OutlineMarkBitmap(char *bitmap, const int width, const int height)
@@ -3285,36 +3492,19 @@ static void AM_OutlineMarkBitmap(char *bitmap, const int width, const int height
                     }
 }
 
-static bool AM_DrawTextMark(const am_mark_t *textmark, const bool caret)
+static bool AM_DrawTextMark(const am_mark_t *textmark, const int caret, const bool fitwidth)
 {
     static char     *bitmap;
     static size_t   bitmapcapacity;
-    const bool      showcaret = (caret && !(((I_GetTimeMS() - markcarettime) / CARETBLINKTIME) % 2));
+    const bool      showcaret = (caret >= 0 && !(((I_GetTimeMS() - markcarettime) / CARETBLINKTIME) % 2));
     int             caretx = 0;
     int             x, y;
-    int             width;
-    size_t          bitmapsize;
+    const int       advance = AM_MeasureMarkText(textmark->text, caret, &caretx);
+    const size_t    bitmapsize = (size_t)markbitmap.width * markbitmap.height;
     fixed_t         fracx, fracy;
 
-    markbitmap.pixels = NULL;
-    markbitmap.left = markbitmap.right = 0;
-    markbitmap.height = CONSOLELINEHEIGHT;
-    width = AM_LayoutMarkText(textmark->text, caret, &caretx);
-
-    if (caret)
-    {
-        markbitmap.left = MIN(markbitmap.left, caretx);
-        markbitmap.right = MAX(markbitmap.right, caretx + 2);
-    }
-
-    if (markbitmap.right == markbitmap.left)
+    if (!markbitmap.width)
         return false;
-
-    markbitmap.left--;
-    markbitmap.right++;
-    markbitmap.height += 2;
-    markbitmap.width = markbitmap.right - markbitmap.left;
-    bitmapsize = (size_t)markbitmap.width * markbitmap.height;
 
     if (bitmapsize > bitmapcapacity)
         bitmap = I_Realloc(bitmap, (bitmapcapacity = bitmapsize));
@@ -3327,14 +3517,25 @@ static bool AM_DrawTextMark(const am_mark_t *textmark, const bool caret)
 
     if (showcaret)
         for (int row = 0; row < CONSOLELINEHEIGHT; row++)
-            for (int col = 0; col < 2; col++)
+            for (int col = 0; col < MARKCARETWIDTH; col++)
                 bitmap[(size_t)(row + 1) * markbitmap.width + caretx - markbitmap.left + col] = '1';
 
     AM_OutlineMarkBitmap(bitmap, markbitmap.width, markbitmap.height);
     AM_MarkPosition(textmark, &x, &y, &fracx, &fracy);
 
-    x += markbitmap.left - width / 2;
+    x += markbitmap.left - advance / 2;
     y -= CONSOLELINEHEIGHT / 2 + 1;
+
+    if (fitwidth)
+    {
+        const int   maxx = MAX(0, MAPWIDTH - markbitmap.width);
+
+        if (x < 0 || x >= maxx)
+        {
+            x = MAX(0, MIN(x, maxx));
+            fracx = 0;
+        }
+    }
 
     return AM_DrawMarkBitmap(bitmap, markbitmap.width, markbitmap.height, x, y, fracx, fracy);
 }
@@ -3343,7 +3544,7 @@ static void AM_DrawTextMarks(void)
 {
     for (int i = 0; i < nummarks; i++)
         if (*mark[i].text)
-            AM_DrawTextMark(&mark[i], false);
+            AM_DrawTextMark(&mark[i], -1, false);
 }
 
 const int lengths[] =
@@ -3717,7 +3918,7 @@ void AM_Drawer(void)
         AM_DrawTextMarks();
 
         if (editingmark)
-            AM_DrawTextMark(&pendingmark, true);
+            AM_DrawTextMark(&pendingmark, markcaret, false);
 
         if (r_screensize < r_screensize_max && am_backcolor == nearestblack && !vanilla)
             AM_StatusBarShadow();
@@ -3734,6 +3935,24 @@ bool AM_MinimapVisible(void)
 {
     return (am_minimap && gamestate == GS_LEVEL && !automapactive && !menuactive
         && !paused && !takingcleancreenshot);
+}
+
+bool AM_MinimapEditingMark(void)
+{
+    return (editingmark && AM_MinimapVisible());
+}
+
+bool AM_MapVisible(void)
+{
+    return (automapactive || mapwindow || AM_MinimapVisible());
+}
+
+void AM_ResetMinimap(void)
+{
+    AM_CancelTextMark();
+    minimapcentervalid = false;
+    minimapscale = MINIMAPSCALE;
+    minimaprestorescale = 0;
 }
 
 int AM_MinimapOverlayOffset(void)
@@ -3829,12 +4048,15 @@ void AM_DrawMinimap(void)
     MAPAREA = width * height;
     MAPBOTTOM = MAPAREA - width;
     mapscreen = minimapscreen;
-    scale_mtof = FixedDiv(INITSCALEMTOF, FRACUNIT * 7 / 10);
+    scale_mtof = minimapscale;
     scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
     m_w = FTOM(width);
     m_h = FTOM(height);
-    m_x = (viewx >> FRACTOMAPBITS) - m_w / 2;
-    m_y = (viewy >> FRACTOMAPBITS) - m_h / 2;
+
+    const mpoint_t center = AM_MinimapCenter();
+
+    m_x = center.x - m_w / 2;
+    m_y = center.y - m_h / 2;
 
     AM_InitPixelSize();
     AM_SetFrameVariables();
@@ -3847,8 +4069,11 @@ void AM_DrawMinimap(void)
             AM_DrawMinimapMarkIndicator(&mark[i], x, y);
 
     for (int i = 0; i < nummarks; i++)
-        if (*mark[i].text && !AM_DrawTextMark(&mark[i], false))
+        if (*mark[i].text && !AM_DrawTextMark(&mark[i], -1, false))
             AM_DrawMinimapMarkIndicator(&mark[i], x, y);
+
+    if (editingmark)
+        AM_DrawTextMark(&pendingmark, markcaret, true);
 
     if (r_hud_translucency)
     {

@@ -1445,7 +1445,7 @@ static void chainsawactionfunc(void)
 
 static void clearmarkactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_ClearMarks();
 }
 
@@ -1471,7 +1471,7 @@ static void fistsactionfunc(void)
 
 static void followmodeactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_ToggleFollowMode(!am_followmode);
 }
 
@@ -1519,13 +1519,13 @@ static void lookupactionfunc(void)
 
 static void fullzoomactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_ToggleFullzoom();
 }
 
 static void gridactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_ToggleGrid();
 }
 
@@ -1560,7 +1560,7 @@ static void leftactionfunc(void)
 
 static void markactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_AddMark();
 }
 
@@ -1578,7 +1578,7 @@ static void nextweaponactionfunc(void)
 
 static void pathactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_TogglePath(!am_path);
 }
 
@@ -1619,7 +1619,7 @@ static void rocketlauncheractionfunc(void)
 
 static void rotatemodeactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_ToggleRotateMode(!am_rotatemode);
 }
 
@@ -1759,13 +1759,13 @@ static void weapon9actionfunc(void)
 
 static void zoominactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_ToggleZoomIn();
 }
 
 static void zoomoutactionfunc(void)
 {
-    if (gamestate == GS_LEVEL && (automapactive || mapwindow))
+    if (gamestate == GS_LEVEL && AM_MapVisible())
         AM_ToggleZoomOut();
 }
 
@@ -2039,7 +2039,7 @@ static bool cheatfunc1(char *cmd, char *parms)
     else if (M_StringCompare(cmd, cheat_mypos.sequence))
         return true;
     else if (M_StringCompare(cmd, cheat_amap.sequence))
-        return (gameskill != sk_nightmare && (automapactive || mapwindow));
+        return (gameskill != sk_nightmare && AM_MapVisible());
 
     return false;
 }
