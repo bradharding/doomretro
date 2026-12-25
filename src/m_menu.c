@@ -68,17 +68,6 @@
 #include "version.h"
 #include "w_wad.h"
 
-#define SPACEWIDTH                  7
-#define LINEHEIGHT                 17
-#define AUTOSAVEGAP                 4
-#define MENUPITCH                 128
-#define OFFSET                     17
-#define SKULLANIMCOUNT             10
-#define CARETANIMCOUNT             15
-#define MENUHIGHLIGHTFADESTEP      10
-#define MENUELEMFADECOUNT           8
-#define MENUCLOSEHOLDTHRESHOLD    500
-
 // -1 = no quicksave slot picked!
 int             quicksaveslot;
 
@@ -95,110 +84,113 @@ static bool     messageneedsinput;
 
 static void (*messageroutine)(int);
 
-static bool     quitmessagebuttons;
-static int      quitmessagebuttonhover = -1;
-static int      previousquitmessagebuttonhover = -1;
-static bool     quitmessagebuttonhighlightfading;
-static int      quitmessagebuttonhighlightfade = 100;
-static int      quitmessagebuttoncount;
-static int      quitmessagebuttonx[2];
-static int      quitmessagebuttony;
-static int      quitmessagebuttonwidth[2];
-static char     *quitmessagebuttontext[2];
-static int      quitmessagebuttonkey[2];
-static int      pressedmessagebutton = -1;
-static bool     pressedmessagebuttoninside;
-bool            messagebuttonsactive;
-static bool     messagebuttonsusedosprompt;
-static bool     messagebuttonswaitforrelease;
-static bool     menuitemactivatedwithmouse;
-static bool     menuitemactivatedonrelease;
-static menu_t   *pressedmenu;
-static int      pressedmenuitem = -1;
-static bool     pressedmenuiteminside;
-static bool     pendingactivation;
-static bool     pendingactivationdrawn;
-static bool     pendingactivationfiring;
-static bool     pendingactivationwithmouse;
-static bool     pendingactivationmessage;
-static event_t  pendingactivationevent;
-static int      pendingactivationkey;
-static menu_t   *pendingactivationmenu;
-static int      pendingactivationitem;
-static uint64_t pendingactivationtic;
-static menu_t   *pressedslider;
-static int      pressedslideritem;
-static int      sliderinput;
-static int      slidercontrol;
-static int      pressinput;
-static int      presscontrol;
-static int      presskey;
-static bool     pressmessage;
-static bool     presscancelled;
-static char     quitmessage[160];
-static char     quitmessagestring[320];
+static bool             quitmessagebuttons;
+static int              quitmessagebuttonhover = -1;
+static int              previousquitmessagebuttonhover = -1;
+static bool             quitmessagebuttonhighlightfading;
+static int              quitmessagebuttonhighlightfade = 100;
+static int              quitmessagebuttoncount;
+static int              quitmessagebuttonx[2];
+static int              quitmessagebuttony;
+static int              quitmessagebuttonwidth[2];
+static char             *quitmessagebuttontext[2];
+static int              quitmessagebuttonkey[2];
+static int              pressedmessagebutton = -1;
+static bool             pressedmessagebuttoninside;
+bool                    messagebuttonsactive;
+static bool             messagebuttonsusedosprompt;
+static bool             messagebuttonswaitforrelease;
+static bool             menuitemactivatedwithmouse;
+static bool             menuitemactivatedonrelease;
+static menu_t           *pressedmenu;
+static int              pressedmenuitem = -1;
+static bool             pressedmenuiteminside;
+static bool             pendingactivation;
+static bool             pendingactivationdrawn;
+static bool             pendingactivationfiring;
+static bool             pendingactivationwithmouse;
+static bool             pendingactivationmessage;
+static event_t          pendingactivationevent;
+static int              pendingactivationkey;
+static menu_t           *pendingactivationmenu;
+static int              pendingactivationitem;
+static uint64_t         pendingactivationtic;
+static menu_t           *pressedslider;
+static int              pressedslideritem;
+static int              sliderinput;
+static int              slidercontrol;
+static int              pressinput;
+static int              presscontrol;
+static int              presskey;
+static bool             pressmessage;
+static bool             presscancelled;
+static menupressfade_t  menuitempressfade;
+static menupressfade_t  menusliderpressfade;
+static menupressfade_t  messagebuttonpressfade;
+static char             quitmessage[160];
+static char             quitmessagestring[320];
 
 // we are going to be entering a savegame string
-static bool     savestringenter;
-static int      savecharindex;                      // which char we're editing
-static int      savepointerx = -1;
+static bool             savestringenter;
+static int              savecharindex;                      // which char we're editing
+static int              savepointerx = -1;
 
 // old save description before edit
-static char     saveoldstring[SAVESTRINGSIZE];
+static char             saveoldstring[SAVESTRINGSIZE];
 
-bool            helpscreen = false;
-bool            palettescreen = false;
-bool            menuactive;
-bool            savegames;
-bool            quitting;
+bool                    helpscreen = false;
+bool                    palettescreen = false;
+bool                    menuactive;
+bool                    savegames;
+bool                    quitting;
 
-static bool     menucloseheld;
-static uint64_t menuclosekeydowntime;
+static bool             menucloseheld;
+static uint64_t         menuclosekeydowntime;
 
-bool            reopenautomap = false;
+bool                    reopenautomap = false;
 
-char            savegamestrings[SAVESLOTCOUNT][SAVESTRINGSIZE];
+char                    savegamestrings[SAVESLOTCOUNT][SAVESTRINGSIZE];
 
-static short    itemon;                             // menu item skull is on
-static short    skullanimcounter = SKULLANIMCOUNT;  // skull animation counter
-static short    whichskull;                         // which skull to draw
-static short    previousitem = -1;
-static menu_t   *previousmenu;
-static int      menuhighlightfade = 100;
+static short            itemon;                             // menu item skull is on
+static short            skullanimcounter = SKULLANIMCOUNT;  // skull animation counter
+static short            whichskull;                         // which skull to draw
+static short            previousitem = -1;
+static menu_t           *previousmenu;
+static int              menuhighlightfade = 100;
 
-int             menuitemfadecount = 0;
-static byte     menuelemsnapshot[MAXSCREENAREA];
-static byte     menubgsnapshot[MAXSCREENAREA];
-static byte     menublurscreen[MAXSCREENAREA];
+int                     menuitemfadecount = 0;
+static byte             menuelemsnapshot[MAXSCREENAREA];
+static byte             menubgsnapshot[MAXSCREENAREA];
+static byte             menublurscreen[MAXSCREENAREA];
 
-static bool     showcaret;
-static short    caretwait = CARETANIMCOUNT;
-int             caretcolor;
-static int      caretbordercolor;
+static bool             showcaret;
+static short            caretwait = CARETANIMCOUNT;
+int                     caretcolor;
+static int              caretbordercolor;
 
-int             menublurtic = -1;
-static uint64_t menublurtime;
-static int      functionkey;
-static int      openconsoleedgewait = -1;
-static int      openconsoleedgey = -CONSOLEEDGEHEIGHT;
-static uint64_t openconsoleedgeanimtic;
-static bool     showconsoleedgeonclose;
-bool            draggingconsole;
+int                     menublurtic = -1;
+static uint64_t         menublurtime;
+static int              functionkey;
+static int              openconsoleedgewait = -1;
+static int              openconsoleedgey = -CONSOLEEDGEHEIGHT;
+static uint64_t         openconsoleedgeanimtic;
+static bool             showconsoleedgeonclose;
+bool                    draggingconsole;
 
 // current menudef
-menu_t          *currentmenu;
+menu_t                  *currentmenu;
 
-int             menuspindirection;
-int             menuspinspeed;
-static angle_t  playerangle;
-static int      playerpitch;
-static fixed_t  playerviewz;
+int                     menuspindirection;
+int                     menuspinspeed;
+static angle_t          playerangle;
+static int              playerpitch;
+static fixed_t          playerviewz;
 
-patch_t         *menuborder;
-static short    titleheight;
-static bool     useresourcetitle;
+patch_t                 *menuborder;
+static short            titleheight;
+static bool             useresourcetitle;
 
-int             *maptoepisode;
+int                     *maptoepisode;
 
 //
 // PROTOTYPES
@@ -573,6 +565,8 @@ static void M_ResetHighlightFade(void)
     previousitem = -1;
     previousmenu = NULL;
     menuhighlightfade = 100;
+    memset(&menuitempressfade, 0, sizeof(menuitempressfade));
+    memset(&menusliderpressfade, 0, sizeof(menusliderpressfade));
 
     V_SetMenuHighlightFade(100);
 }
@@ -665,12 +659,75 @@ static int M_GetMenuItemHighlightFade(const menu_t *menu, int index)
     return fade;
 }
 
+static void M_UpdatePressFade(menupressfade_t *fade, int item, int elapsed)
+{
+    if (!smoothtransitions)
+        fade->amount = (item >= 0 ? MENUPRESSFADETIME : 0);
+    else
+    {
+        fade->amount = BETWEEN(0, fade->amount + (fade->held ? elapsed : -elapsed), MENUPRESSFADETIME);
+
+        if (item >= 0)
+        {
+            if (fade->item != item)
+                fade->amount = 0;
+
+            fade->amount = MAX(fade->amount, MENUPRESSFADETIME / 5);
+        }
+    }
+
+    if (item >= 0)
+        fade->item = item;
+
+    fade->held = (item >= 0);
+}
+
+static void M_UpdateMenuPressFades(void)
+{
+    static const menu_t *fademenu;
+    static uint64_t     lasttime;
+    const bool          enabled = (menuhighlight && !vanilla && windowfocused && !consoleactive
+                            && !(consoleoverlaymenu && consoleheight));
+    const menu_t        *menu = (enabled && menuactive && !messagetoprint ? currentmenu : NULL);
+    const bool          buttons = (enabled && messagetoprint && quitmessagebuttons);
+
+    if (menu != fademenu)
+    {
+        fademenu = menu;
+        memset(&menuitempressfade, 0, sizeof(menuitempressfade));
+        memset(&menusliderpressfade, 0, sizeof(menusliderpressfade));
+    }
+
+    if (!buttons)
+        memset(&messagebuttonpressfade, 0, sizeof(messagebuttonpressfade));
+
+    if (menu || buttons)
+    {
+        const uint64_t  now = I_GetTimeMS();
+        const uint64_t  delta = now - lasttime;
+        const int       elapsed = (delta > MENUPRESSFADETIME ? MENUPRESSFADETIME : (int)delta);
+
+        lasttime = now;
+
+        if (menu)
+        {
+            M_UpdatePressFade(&menuitempressfade,
+                (pressedmenu == menu && pressedmenuiteminside ? pressedmenuitem : -1), elapsed);
+            M_UpdatePressFade(&menusliderpressfade, (pressedslider == menu ? pressedslideritem : -1), elapsed);
+        }
+        else
+            M_UpdatePressFade(&messagebuttonpressfade, (pressedmessagebuttoninside ? pressedmessagebutton : -1), elapsed);
+    }
+}
+
 static void M_SetMenuItemHighlight(const menu_t *menu, int index, int fade)
 {
+    const int   itempress = (menuitempressfade.item == index ? menuitempressfade.amount : 0);
+    const int   sliderpress = (M_IsHighlightedMenuItem(menu, index, menusliderpressfade.item) ?
+                    menusliderpressfade.amount : 0);
+
     V_SetMenuHighlightFade(fade);
-    V_SetMenuItemFlash(menuhighlight && !vanilla && windowfocused
-        && ((pressedmenu == menu && pressedmenuitem == index && pressedmenuiteminside)
-            || (pressedslider == menu && M_IsHighlightedMenuItem(menu, index, pressedslideritem))));
+    V_SetMenuPressFade(MAX(itempress, sliderpress) * 100 / MENUPRESSFADETIME);
 }
 
 static int M_GetMessageButtonHighlightFade(int index)
@@ -3051,7 +3108,7 @@ static void M_DrawSlider(int x, int y, int width, int shadowwidth, float dot, fl
 {
     int xx = x;
 
-    V_SetMenuSliderFlash(pressedslider != NULL);
+    V_SetMenuSliderHighlight(true);
 
     if (chex || hacx)
     {
@@ -3071,7 +3128,7 @@ static void M_DrawSlider(int x, int y, int width, int shadowwidth, float dot, fl
     M_DrawPatchWithShadow(xx, y, W_CacheLumpName("M_THERMR"), highlight);
     V_DrawMenuPatch(x + offset + (int)(dot * factor), y, W_CacheLumpName("M_THERMO"), highlight, 0);
 
-    V_SetMenuSliderFlash(false);
+    V_SetMenuSliderHighlight(false);
 }
 
 void M_StartMessage(char *string, void (*routine)(int), bool input)
@@ -3092,6 +3149,7 @@ void M_StartMessage(char *string, void (*routine)(int), bool input)
     quitmessagebuttonhover = -1;
     pressedmessagebutton = -1;
     M_ResetMessageButtonHighlightFade();
+    memset(&messagebuttonpressfade, 0, sizeof(messagebuttonpressfade));
     quitmessagebuttoncount = 0;
     messagebuttonswaitforrelease = false;
 
@@ -3361,8 +3419,10 @@ static void M_DrawQuitMessageButtons(void)
         const int   fade = M_GetMessageButtonHighlightFade(i);
 
         V_SetMenuHighlightFade(fade);
-        V_SetMenuItemFlash(menuhighlight && !vanilla && windowfocused
-            && pressedmessagebutton == i && pressedmessagebuttoninside);
+
+        if (messagebuttonpressfade.item == i)
+            V_SetMenuPressFade(messagebuttonpressfade.amount * 100 / MENUPRESSFADETIME);
+
         M_WriteText(quitmessagebuttonx[i] + 6, quitmessagebuttony + 4,
             quitmessagebuttontext[i], (fade > 0), true, '\0');
     }
@@ -3670,7 +3730,7 @@ static void M_DeferMenuItemActivation(const event_t *ev, const int key, const bo
     pendingactivationtic = I_GetTime() + 1;
 }
 
-bool M_Responder(event_t *ev)
+static bool M_HandleInput(event_t *ev)
 {
     int             key = -1;
     bool            newmenupress = false;
@@ -5606,6 +5666,14 @@ handlekey:
     return false;
 }
 
+bool M_Responder(event_t *ev)
+{
+    const bool  handled = M_HandleInput(ev);
+
+    M_UpdateMenuPressFades();
+    return handled;
+}
+
 //
 // M_OpenMainMenu
 //
@@ -5723,11 +5791,13 @@ void M_Drawer(void)
     bool            drawopenconsolehint;
     int             targetopenconsoleedgey = (M_CanDrawOpenConsoleEdge() ? 0 : -CONSOLEEDGEHEIGHT);
     const uint64_t  tics = I_GetTime();
+    const bool      pendingskill = (pendingactivation && !pendingactivationmessage
+        && pendingactivationmenu == &NewDef && currentmenu == &NewDef);
 
     if (!windowfocused || !menuactive || messagetoprint || consoleactive)
         pressedmenu = NULL;
 
-    if (pendingactivation)
+    if (pendingactivation && !pendingskill)
         pendingactivationdrawn = true;
 
     if (!menuhighlight || vanilla || !windowfocused || !menuactive || messagetoprint || consoleactive
@@ -5736,6 +5806,8 @@ void M_Drawer(void)
 
     if (!windowfocused || !messagetoprint || !quitmessagebuttons || consoleactive)
         pressedmessagebutton = -1;
+
+    M_UpdateMenuPressFades();
 
     if (prevconsoleheight > 0 && !consoleheight && !consoledirection && M_CanDrawOpenConsoleEdge())
     {
@@ -6119,6 +6191,8 @@ void M_Drawer(void)
 
     if (menuitemfadecount > 0 && smoothtransitions)
         M_DrawMenuElementFade();
+    else if (pendingskill && !menuitempressfade.amount && !fadecount)
+        pendingactivationdrawn = true;
 
     if (drawopenconsolehint)
         C_DrawConsoleEdge(openconsoleedgey);

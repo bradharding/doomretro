@@ -66,8 +66,8 @@ int                 lowpixelrows;
 int                 consoleoutputclipy = INT_MAX;
 
 static int          menuhighlightfade = 100;
-static bool         menuitemflash;
-static bool         menusliderflash;
+static int          menupressfade;
+static bool         menusliderhighlight;
 
 static bool         drawingmenuelements;
 static byte         menushadowmask[MAXSCREENAREA];
@@ -2858,7 +2858,7 @@ void V_DrawPixel(int x, int y, byte color, bool highlight, bool shadow)
     }
 }
 
-byte V_GetMenuHighlightColor(byte color, bool highlight)
+static byte V_BlendMenuHighlight(byte from, byte to, int fade)
 {
     struct
     {
@@ -2880,46 +2880,56 @@ byte V_GetMenuHighlightColor(byte color, bool highlight)
         { 20, tinttab20 },
         { 15, tinttab15 },
         { 10, tinttab10 },
-        {  5, tinttab5  },
-        {  0, tinttab4  }
+        {  5, tinttab5  }
     };
 
-    const byte  *tinttab = tinttab4;
+    const int   index = from + (to << 8);
 
-    if (menuitemflash)
-        return (menuhighlight && highlight ? (menusliderflash ? white10[color] : gold11[color]) : gold4[color]);
+    for (int i = 0; i < arrlen(menuhighlighttinttabs); i++)
+        if (fade >= menuhighlighttinttabs[i].threshold)
+            return menuhighlighttinttabs[i].tinttab[index];
+
+    return tinttab4[index];
+}
+
+byte V_GetMenuHighlightColor(byte color, bool highlight)
+{
+    byte    base;
 
     if (!menuhighlight)
         return color;
-    else if (!highlight || menuhighlightfade <= 0)
-        return colormaps[0][6 * 256 + color];
+
+    if (!highlight || menuhighlightfade <= 0)
+        base = colormaps[0][6 * 256 + color];
     else if (menuhighlightfade >= 100)
-        return gold4[color];
+        base = gold4[color];
+    else
+        base = V_BlendMenuHighlight(colormaps[0][6 * 256 + color], gold4[color], menuhighlightfade);
 
-    for (int i = 0; i < arrlen(menuhighlighttinttabs); i++)
-        if (menuhighlightfade >= menuhighlighttinttabs[i].threshold)
-        {
-            tinttab = menuhighlighttinttabs[i].tinttab;
-            break;
-        }
+    if (menupressfade > 0)
+    {
+        const byte  pressed = (highlight ? (menusliderhighlight ? white10[color] : gold11[color]) : gold4[color]);
 
-    return tinttab[colormaps[0][6 * 256 + color] + (gold4[color] << 8)];
+        return (menupressfade >= 100 ? pressed : V_BlendMenuHighlight(base, pressed, menupressfade));
+    }
+
+    return base;
 }
 
 void V_SetMenuHighlightFade(int fade)
 {
     menuhighlightfade = BETWEEN(0, fade, 100);
-    menuitemflash = false;
+    menupressfade = 0;
 }
 
-void V_SetMenuItemFlash(bool flash)
+void V_SetMenuPressFade(int fade)
 {
-    menuitemflash = flash;
+    menupressfade = BETWEEN(0, fade, 100);
 }
 
-void V_SetMenuSliderFlash(bool flash)
+void V_SetMenuSliderHighlight(bool slider)
 {
-    menusliderflash = flash;
+    menusliderhighlight = slider;
 }
 
 static void V_LowGraphicDetail(byte *screen, int screenwidth, int left,

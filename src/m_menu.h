@@ -37,6 +37,18 @@
 
 #include "p_saveg.h"
 
+#define SPACEWIDTH                  7
+#define LINEHEIGHT                 17
+#define AUTOSAVEGAP                 4
+#define MENUPITCH                 128
+#define OFFSET                     17
+#define SKULLANIMCOUNT             10
+#define CARETANIMCOUNT             15
+#define MENUHIGHLIGHTFADESTEP      10
+#define MENUPRESSFADETIME         100
+#define MENUELEMFADECOUNT           8
+#define MENUCLOSEHOLDTHRESHOLD    500
+
 typedef struct
 {
     short           status;
@@ -61,6 +73,13 @@ typedef struct menu_s
     int             laston;
     bool            change;
 } menu_t;
+
+typedef struct
+{
+    int             item;
+    int             amount;
+    bool            held;
+} menupressfade_t;
 
 //
 // MENUS
