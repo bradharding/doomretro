@@ -2959,10 +2959,8 @@ static void AM_DrawWallLayers(void)
 }
 
 static void AM_DrawPlayerArrow(const mline_t *lineguy, const int lineguylines, const angle_t angle,
-    const fixed_t x, const fixed_t y, const int pathanchor, void (*putdot)(int, int, const byte *))
+    const fixed_t x, const fixed_t y, const int offset, void (*putdot)(int, int, const byte *))
 {
-    const int   offset = (am_path ? pathanchor : 0);
-
     for (int i = 0; i < lineguylines; i++)
     {
         const mline_t   line = lineguy[i];
@@ -3072,12 +3070,14 @@ static void AM_DrawPlayer(void)
 
     if (am_playerarrow == am_playerarrow_vanilla)
     {
+        const int   offset = (am_path ? VANILLAARROWPATHANCHOR : 0);
+
         if (viewplayer->cheats & (CF_ALLMAP | CF_ALLMAP_THINGS))
             AM_DrawPlayerArrow(cheatplayerarrow, CHEATPLAYERARROWLINES, angle, point.x, point.y,
-                VANILLAARROWPATHANCHOR, putdot);
+                offset, putdot);
         else
             AM_DrawPlayerArrow(vanillaplayerarrow, VANILLAPLAYERARROWLINES, angle, point.x, point.y,
-                VANILLAARROWPATHANCHOR, putdot);
+                offset, putdot);
     }
     else
         AM_DrawPlayerArrow(modernplayerarrow, MODERNPLAYERARROWLINES, angle, point.x, point.y,
