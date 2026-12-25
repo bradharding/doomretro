@@ -91,6 +91,8 @@ static void C_BuildThingName(char *dest, const int destsize, const mobjtype_t ty
 
 static const char *C_GetDEHObituaryRawString(const obituaryinfo_t *obituary)
 {
+    const mobjtype_t    source = obituary->source;
+
     if (obituary->telefragged)
         return s_OB_MONTELEFRAG;
 
@@ -125,8 +127,6 @@ static const char *C_GetDEHObituaryRawString(const obituaryinfo_t *obituary)
 
         return s_OB_KILLEDSELF;
     }
-
-    const mobjtype_t    source = obituary->source;
 
     if ((int)source > MT_NULL && (int)source < nummobjtypes)
     {

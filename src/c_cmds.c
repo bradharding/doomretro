@@ -8505,7 +8505,7 @@ static void C_PlayerStats_Game(void)
     free(temp2);
 
     temp1 = commify(stat_consoleopened);
-    C_TabbedOutput(tabs, "Console opened\tx96\t%s", temp1);
+    C_TabbedOutput(tabs, "Console opened\t\x96\t%s", temp1);
     free(temp1);
 }
 

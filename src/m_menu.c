@@ -69,20 +69,18 @@
 #include "w_wad.h"
 
 // -1 = no quicksave slot picked!
-int             quicksaveslot;
+int                     quicksaveslot;
 
 // true = message to be printed
-bool            messagetoprint = false;
+bool                    messagetoprint = false;
 
 // ...and here is the message string!
-static char     *messagestring;
+static char             *messagestring;
 
-static int      messagelastmenuactive;
+static int              messagelastmenuactive;
 
 // timed message = no input from user
-static bool     messageneedsinput;
-
-static void (*messageroutine)(int);
+static bool             messageneedsinput;
 
 static bool             quitmessagebuttons;
 static int              quitmessagebuttonhover = -1;
@@ -191,6 +189,8 @@ static short            titleheight;
 static bool             useresourcetitle;
 
 int                     *maptoepisode;
+
+static void (*messageroutine)(int);
 
 //
 // PROTOTYPES
@@ -5792,7 +5792,7 @@ void M_Drawer(void)
     int             targetopenconsoleedgey = (M_CanDrawOpenConsoleEdge() ? 0 : -CONSOLEEDGEHEIGHT);
     const uint64_t  tics = I_GetTime();
     const bool      pendingskill = (pendingactivation && !pendingactivationmessage
-        && pendingactivationmenu == &NewDef && currentmenu == &NewDef);
+                        && pendingactivationmenu == &NewDef && currentmenu == &NewDef);
 
     if (!windowfocused || !menuactive || messagetoprint || consoleactive)
         pressedmenu = NULL;
@@ -5902,7 +5902,7 @@ void M_Drawer(void)
     V_BeginMenuElements();
 
     if (currentmenu->routine)
-        currentmenu->routine();         // call draw routine
+        currentmenu->routine(); // call draw routine
 
     // DRAW MENU
     x = currentmenu->x;

@@ -3231,8 +3231,8 @@ patch_t *V_LinearToTransPatch(const byte *data, int width, int height, int color
     numcolumns = array_size(columns);
 
     // Calculate needed memory size to allocate patch buffer
-    size += 4 * sizeof(int16_t);                                // 4 header shorts
-    size += (size_t)numcolumns * sizeof(int32_t);               // offsets table
+    size += 4 * sizeof(int16_t);                        // 4 header shorts
+    size += (size_t)numcolumns * sizeof(int32_t);       // offsets table
 
     if (columns)
     {
@@ -3243,7 +3243,7 @@ patch_t *V_LinearToTransPatch(const byte *data, int width, int height, int color
 
             if (!column->posts)
             {
-                size++;                                             // room for 0xFF cap byte
+                size++;                                 // room for 0xFF cap byte
                 continue;
             }
 
@@ -3252,15 +3252,15 @@ patch_t *V_LinearToTransPatch(const byte *data, int width, int height, int color
                 vpost_t *post = &column->posts[p];
                 size_t  post_len = 0;
 
-                post_len += 2;                                      // two bytes for post header
-                post_len++;                                         // dummy byte
-                post_len += array_size(post->pixels);               // pixels
-                post_len++;                                         // dummy byte
+                post_len += 2;                          // two bytes for post header
+                post_len++;                             // dummy byte
+                post_len += array_size(post->pixels);   // pixels
+                post_len++;                             // dummy byte
 
                 size += post_len;
             }
 
-            size++;                                                 // room for 0xFF cap byte
+            size++;                                     // room for 0xFF cap byte
         }
     }
 
