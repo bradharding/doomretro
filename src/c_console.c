@@ -1495,8 +1495,7 @@ static void C_DrawScrollbar(const bool topanchored)
         scrollbardrawn = false;
     else
     {
-        const int   gripstart = MIN(scrollbarfacestart + (scrollbarfaceend - scrollbarfacestart) / 2 - 2,
-                        scrollbarfaceend - 7) * SCREENWIDTH;
+        const int   gripstart = (scrollbarfaceend - faceheight + faceheight / 2 - 2) * SCREENWIDTH;
         const int   gripmin = MAX(0, scrollbarfacestart * SCREENWIDTH);
         const int   gripend = gripstart + 6 * SCREENWIDTH;
         const int   trackend = scrollbarheight * SCREENWIDTH;
@@ -1504,9 +1503,10 @@ static void C_DrawScrollbar(const bool topanchored)
         byte        *dot;
 
         // init scrollbar grip
-        for (int y = MAX(gripmin, gripstart); y < gripend; y += 2 * SCREENWIDTH)
-            for (int x = CONSOLESCROLLBARX + 1; x < CONSOLESCROLLBARRIGHT - 1; x++)
-                tempscreen[y + x] = screens[0][y + x];
+        for (int y = gripstart; y < gripend; y += 2 * SCREENWIDTH)
+            if (y >= gripmin)
+                for (int x = CONSOLESCROLLBARX + 1; x < CONSOLESCROLLBARRIGHT - 1; x++)
+                    tempscreen[y + x] = screens[0][y + x];
 
         // draw scrollbar track
         for (int y = 0; y <= trackend; y += SCREENWIDTH)
@@ -1553,9 +1553,10 @@ static void C_DrawScrollbar(const bool topanchored)
             }
 
         // draw scrollbar grip
-        for (int y = MAX(gripmin, gripstart); y < gripend; y += 2 * SCREENWIDTH)
-            for (int x = CONSOLESCROLLBARX + 1; x < CONSOLESCROLLBARRIGHT - 1; x++)
-                screens[0][y + x] = tempscreen[y + x];
+        for (int y = gripstart; y < gripend; y += 2 * SCREENWIDTH)
+            if (y >= gripmin)
+                for (int x = CONSOLESCROLLBARX + 1; x < CONSOLESCROLLBARRIGHT - 1; x++)
+                    screens[0][y + x] = tempscreen[y + x];
 
         // draw scrollbar face highlight
         for (int y = scrollbarfacestart + 1; y < scrollbarfaceend - 1; y++)
