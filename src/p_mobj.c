@@ -753,8 +753,8 @@ void P_MobjThinker(mobj_t *mobj)
 
             if (!onmo)
             {
-                P_ZMovement(mobj);
                 mobj->flags2 &= ~MF2_ONMOBJ;
+                P_ZMovement(mobj);
             }
             else if (player)
             {
@@ -775,6 +775,9 @@ void P_MobjThinker(mobj_t *mobj)
                     player->deltaviewheight = (VIEWHEIGHT - player->viewheight) >> 3;
                     mobj->z = onmo->z + onmo->height;
                     mobj->flags2 |= MF2_ONMOBJ;
+
+                    if (!P_IsInLiquid(mobj))
+                        mobj->flags2 &= ~MF2_FEETARECLIPPED;
                 }
 
                 mobj->momz = 0;

@@ -586,22 +586,21 @@ void P_CheckTerrainType(sector_t *sector)
                 next = splat->next;
                 P_UnsetBloodSplatPosition(splat);
             }
-
-            for (msecnode_t *node = sector->touching_thinglist; node; node = node->m_snext)
-            {
-                mobj_t  *thing = node->m_thing;
-
-                if (!(thing->flags & MF_SPAWNCEILING) && (thing->flags2 & MF2_FOOTCLIP))
-                    thing->flags2 |= MF2_FEETARECLIPPED;
-            }
         }
         else
         {
             sector->floorxoffset = 0;
             sector->flooryoffset = 0;
+        }
 
-            for (msecnode_t *node = sector->touching_thinglist; node; node = node->m_snext)
-                node->m_thing->flags2 &= ~MF2_FEETARECLIPPED;
+        for (msecnode_t *node = sector->touching_thinglist; node; node = node->m_snext)
+        {
+            mobj_t  *thing = node->m_thing;
+
+            if ((thing->flags2 & MF2_FOOTCLIP) && P_IsInLiquid(thing))
+                thing->flags2 |= MF2_FEETARECLIPPED;
+            else
+                thing->flags2 &= ~MF2_FEETARECLIPPED;
         }
     }
 }

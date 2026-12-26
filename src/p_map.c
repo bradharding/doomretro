@@ -1096,21 +1096,24 @@ bool P_CanStand(const mobj_t *thing)
 //
 bool P_IsInLiquid(mobj_t *thing)
 {
-    sector_t    *highestsector = thing->subsector->sector;
+    const sector_t  *highestsector = thing->subsector->sector;
+    const fixed_t   tolerance = (thing->player ? FOOTCLIPSIZE / 2 : 2 * FRACUNIT);
 
-    if (thing->player || (thing->flags & MF_SHOOTABLE))
+    if ((thing->flags & MF_SPAWNCEILING) || ((thing->flags2 & MF2_ONMOBJ) && thing->z > thing->floorz))
+        return false;
+
+    if (thing->player || (thing->flags & MF_SHOOTABLE) || thing->floorz > highestsector->floorheight)
         for (const struct msecnode_s *seclist = thing->touching_sectorlist; seclist; seclist = seclist->m_tnext)
         {
-            sector_t    *sector = seclist->m_sector;
+            const sector_t  *sector = seclist->m_sector;
 
-            if (sector->floorheight > highestsector->floorheight)
+            if (sector->floorheight > highestsector->floorheight
+                || (sector->floorheight == highestsector->floorheight && sector->isselfreferencing))
                 highestsector = sector;
         }
 
-    if (!thing->player && thing->z > highestsector->floorheight + 2 * FRACUNIT)
-        return false;
-
-    return (highestsector->terraintype >= LIQUID && !(thing->flags & MF_SPAWNCEILING));
+    return (!highestsector->isselfreferencing && highestsector->terraintype >= LIQUID
+        && (int64_t)thing->z - highestsector->floorheight <= tolerance);
 }
 
 //
