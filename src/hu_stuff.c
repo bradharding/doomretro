@@ -78,6 +78,7 @@ static bool             message_external;
 static bool             message_nottobefuckedwith;
 
 char                    prevmessage[133];
+static bool             prevmessage_secret;
 
 bool                    idbehold = false;
 bool                    s_STSTR_BEHOLD2;
@@ -2266,7 +2267,7 @@ void HU_Ticker(void)
     viewplayer->message = NULL;
 }
 
-void HU_SetPlayerMessage(char *message, bool group, bool external)
+static void HU_SetMessage(char *message, bool group, bool external, const bool secret)
 {
     if (message_secret || message_warning || !viewplayer || togglingvanilla)
         return;
@@ -2304,7 +2305,23 @@ void HU_SetPlayerMessage(char *message, bool group, bool external)
     }
 
     M_StringCopy(prevmessage, viewplayer->message, sizeof(prevmessage));
+    prevmessage_secret = message_secret = secret;
     message_external = (external && mapwindow);
+}
+
+void HU_SetPlayerMessage(char *message, bool group, bool external)
+{
+    HU_SetMessage(message, group, external, false);
+}
+
+void HU_SetPlayerSecretMessage(char *message)
+{
+    HU_SetMessage(message, false, false, true);
+}
+
+void HU_RecallPlayerMessage(void)
+{
+    HU_SetMessage(prevmessage, false, false, prevmessage_secret);
 }
 
 static void HU_AddPlayerMessage(char *message, bool group, bool external, const bool capitalize)

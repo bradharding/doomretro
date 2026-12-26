@@ -95,6 +95,8 @@ void HU_Drawer(void);
 void HU_Erase(void);
 
 void HU_SetPlayerMessage(char *message, bool group, bool external);
+void HU_SetPlayerSecretMessage(char *message);
+void HU_RecallPlayerMessage(void);
 void HU_PlayerMessage(char *message, bool group, bool external);
 void HU_PlayerMessageAsIs(char *message, bool group, bool external);
 

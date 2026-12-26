@@ -2549,9 +2549,8 @@ static void P_SecretFound(void)
 
     if (secretmessages)
     {
-        HU_SetPlayerMessage(buffer, false, false);
+        HU_SetPlayerSecretMessage(buffer);
         message_dontfuckwithme = true;
-        message_secret = true;
         S_StartSound(NULL, sfx_secret);
     }
 }
@@ -2569,9 +2568,8 @@ static void P_ShowMilestone(const char *format)
 
     M_snprintf(buffer, sizeof(buffer), format, C_GetPlayerName());
     C_PlayerMessage("%s", buffer);
-    HU_SetPlayerMessage(buffer, false, false);
+    HU_SetPlayerSecretMessage(buffer);
     message_dontfuckwithme = true;
-    message_secret = true;
     S_StartSound(NULL, sfx_secret);
 }
 

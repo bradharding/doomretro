@@ -4966,15 +4966,7 @@ handlekey:
         if (message_on)
             message_counter = 4;
         else
-        {
-            char    buffer[133] = "";
-
-            HU_SetPlayerMessage(prevmessage, false, false);
-            M_snprintf(buffer, sizeof(buffer), s_HUSTR_SECRETFOUND, C_GetPlayerName());
-
-            if (M_StringCompare(prevmessage, buffer))
-                message_secret = true;
-        }
+            HU_RecallPlayerMessage();
     }
     else if (key && (key == keyboardsizedown || key == keyboardsizedown2))
     {
