@@ -2767,10 +2767,9 @@ void bindfunc2(char *cmd, char *parms)
                             if (!*p || (*p == ';' && !inquotes))
                             {
                                 const char  end = *p;
-                                char *trimmed;
+                                char        *trimmed = trimleadingwhitespace(command);
 
                                 *p = '\0';
-                                trimmed = trimleadingwhitespace(command);
 
                                 if (*trimmed && !C_ValidateInput(trimmed))
                                     valid = false;

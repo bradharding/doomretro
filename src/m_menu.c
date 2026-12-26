@@ -685,7 +685,6 @@ static void M_UpdatePressFade(menupressfade_t *fade, int item, int elapsed)
 static void M_UpdateMenuPressFades(void)
 {
     static const menu_t *fademenu;
-    static uint64_t     lasttime;
     const bool          enabled = (menuhighlight && !vanilla && windowfocused && !consoleactive
                             && !(consoleoverlaymenu && consoleheight));
     const menu_t        *menu = (enabled && menuactive && !messagetoprint ? currentmenu : NULL);
@@ -703,6 +702,7 @@ static void M_UpdateMenuPressFades(void)
 
     if (menu || buttons)
     {
+        static uint64_t lasttime;
         const uint64_t  now = I_GetTimeMS();
         const uint64_t  delta = now - lasttime;
         const int       elapsed = (delta > MENUPRESSFADETIME ? MENUPRESSFADETIME : (int)delta);

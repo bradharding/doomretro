@@ -258,6 +258,7 @@ static int          numpathblocks;
 static int          maxpathblocks;
 static int          pathblocksbreadcrumbs = -1;
 static byte         *pathcoverage;
+static byte         *antialiasingtables[101];
 static int          *pathpixels;
 static int          maxpathpixels;
 static int          numpathpixels;
@@ -456,8 +457,34 @@ void AM_GetGridSize(void)
     }
 }
 
+static void AM_InitAntialiasingTables(void)
+{
+    for (int coverage = 0; coverage <= 100; coverage++)
+        if (coverage >= 95)
+            antialiasingtables[coverage] = NULL;
+        else if (coverage >= 82)
+            antialiasingtables[coverage] = tinttab5;
+        else if (coverage >= 70)
+            antialiasingtables[coverage] = tinttab10;
+        else if (coverage >= 58)
+            antialiasingtables[coverage] = tinttab20;
+        else if (coverage >= 46)
+            antialiasingtables[coverage] = tinttab30;
+        else if (coverage >= 34)
+            antialiasingtables[coverage] = tinttab40;
+        else if (coverage >= 24)
+            antialiasingtables[coverage] = tinttab50;
+        else if (coverage >= 16)
+            antialiasingtables[coverage] = tinttab60;
+        else if (coverage >= 8)
+            antialiasingtables[coverage] = tinttab70;
+        else
+            antialiasingtables[coverage] = tinttab80;
+}
+
 void AM_Init(void)
 {
+    AM_InitAntialiasingTables();
     AM_SetColors();
     AM_GetGridSize();
     AM_SetAutomapSize(r_screensize);
@@ -2193,7 +2220,7 @@ static inline int LOWDOTY(const int y)
 
 static inline void PUTLOWDOT(int x, int y, const byte *color)
 {
-    PUTBIGDOT(x & ~1, LOWDOTY(y), color);
+    PUTBIGDOT((x & ~1), LOWDOTY(y), color);
 }
 
 static inline void PUTBIGDOT(int x, int y, const byte *color)
@@ -2226,37 +2253,13 @@ static inline void PUTBIGDOT(int x, int y, const byte *color)
 
 static inline void PUTLOWBIGDOT(int x, int y, const byte *color)
 {
-    const int   lowx = x & ~1;
+    const int   lowx = (x & ~1);
     const int   lowy = LOWDOTY(y);
 
     PUTBIGDOT(lowx, lowy, color);
     PUTBIGDOT(lowx + 2, lowy, color);
     PUTBIGDOT(lowx, lowy + MAPWIDTH * 2, color);
     PUTBIGDOT(lowx + 2, lowy + MAPWIDTH * 2, color);
-}
-
-static inline byte *AM_AntialiasingTable(const int coverage)
-{
-    if (coverage >= 95)
-        return NULL;
-    else if (coverage >= 82)
-        return tinttab5;
-    else if (coverage >= 70)
-        return tinttab10;
-    else if (coverage >= 58)
-        return tinttab20;
-    else if (coverage >= 46)
-        return tinttab30;
-    else if (coverage >= 34)
-        return tinttab40;
-    else if (coverage >= 24)
-        return tinttab50;
-    else if (coverage >= 16)
-        return tinttab60;
-    else if (coverage >= 8)
-        return tinttab70;
-    else
-        return tinttab80;
 }
 
 static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *color,
@@ -2281,6 +2284,7 @@ static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *co
                 const int   index = py * MAPWIDTH + px;
                 byte        *dot = mapscreen + index;
                 byte        *table;
+                byte        foreground;
 
                 if (collectingpath)
                 {
@@ -2291,9 +2295,9 @@ static inline void AM_PutAntialiasedDot(const int x, const int y, const byte *co
                     continue;
                 }
 
-                const byte  foreground = (translucent ? tinttab50[(*dot << 8) + *color] : *color);
+                foreground = (translucent ? tinttab50[(*dot << 8) + *color] : *color);
 
-                if ((table = AM_AntialiasingTable(coverage)))
+                if ((table = antialiasingtables[coverage]))
                     *dot = table[(*dot << 8) + foreground];
                 else
                     *dot = foreground;
@@ -3658,7 +3662,7 @@ static void AM_DrawPath(void)
     {
         const int   index = pathpixels[i];
         byte        *dot = mapscreen + index;
-        byte        *table = AM_AntialiasingTable(pathcoverage[index]);
+        byte        *table = antialiasingtables[pathcoverage[index]];
 
         *dot = (table ? table[(*dot << 8) + pathcolor] : pathcolor);
         pathcoverage[index] = 0;
@@ -3809,7 +3813,7 @@ static void AM_StatusBarShadow(void)
 {
     for (int i = 24 * 256, y = 1; y < 7; i -= 4 * 256, y++)
     {
-        byte    *colormap = &colormaps[0][i];
+        const byte  *colormap = &colormaps[0][i];
 
         for (int x = 0; x < MAPWIDTH; x++)
         {
@@ -3824,7 +3828,7 @@ static void AM_BigStatusBarShadow(void)
 {
     for (int i = 24 * 256, y = 2; y < 8; i -= 8 * 256, y += 2)
     {
-        byte    *colormap = &colormaps[0][i];
+        const byte  *colormap = &colormaps[0][i];
 
         for (int x = 0; x < MAPWIDTH * 2; x++)
         {
