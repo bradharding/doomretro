@@ -7,11 +7,11 @@
 * The splash screen now features a widescreen background and holds the final logo frame a little longer.
 * Several improvements have been made to the blur and scanline effects in the menu’s background.
 * Improvements have been made to the shadows cast by items in the menu when the `menushadow` CVAR is `on`.
-* When the `menuhighlight` CVAR is `on`, clicking the mouse or pressing <kbd><b>ENTER</b></kbd> on an item in the menu now causes that item to be highlighted slightly more.
+* When the `menuhighlight` CVAR is `on`, clicking the mouse or pressing <kbd><b>ENTER</b></kbd> on an item in the menu now causes that item to be slightly brighter.
 * These changes have been made to the console:
-  * The corrugated glass effect of the console’s background has been replaced by a dithered, Gaussian blur.
-  * A liquid glass effect is also applied when the `smoothtransitions` CVAR is `on`.
+  * The corrugated glass effect of the console’s background has been replaced by a liquid glass effect. This can be disabled using the new `con_liquidglass` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
   * Headers, dividers, color swatches and the scroll bar have been redesigned.
+  * The scroll bar’s grip stays in place on the thumb as it slides off the top of the screen.
   * Scrolling around the console, using either the <kbd><b>PAGEUP</b></kbd> and <kbd><b>PAGEDOWN</b></kbd> keys, the mouse wheel, dragging the scroll bar using the mouse, or as new text is added to the console, is now smooth when the `smoothtransitions` CVAR is `on`.
   * When opening the console using the <kbd><b>~</b></kbd> key while playing a game, you may now hold the key down slightly longer for the console to open to cover the entire screen. Also, when the `m_pointer` CVAR is `on` and the console is open halfway, you may now click and drag the console’s edge downwards with the mouse to cover the entire screen.
   * Several changes have been made to text that is output to the console.
@@ -33,6 +33,7 @@
   * The crosshair that is displayed when the `crosshair` CVAR is a value other than `none`, now moves smoothly up and down when switching between the status bar and widescreen HUD using the <kbd><b>+</b></kbd> and <kbd><b>&ndash;</b></kbd> keys.
   * Any text displayed in the top right corner of the screen (such as while the `vid_showfps` CVAR is `on`) now moves smoothly when toggling widescreen using the <kbd><b>+</b></kbd> and <kbd><b>&ndash;</b></kbd> keys.
   * If the player has a berserk power-up, the red effect now fades in and out when switching to and from their fists, and when closing and opening the menu and console while their fists are equipped.
+* Elements in the menu and on the intermission and finale screens now cast smoother shadows on the background when the `r_detail` CVAR is `high`.
 * The spin of the player’s view in the menu’s background no longer decelerates when the `smoothtransitions` CVAR is `off`.
 * Animated flats visible in the menu’s background no longer stop animating when the console is open over the menu, nor as the screen fades to black when quitting.
 * The following actions are now available:
@@ -55,7 +56,9 @@
 * Minor visual anomalies no longer appear along the right edges of the player’s weapon as they move.
 * More blood is now spawned when the player hurts a monster with their chainsaw.
 * Blood is now always green when the `r_blood` CVAR is `green` and a custom palette is being used.
+* Custom palettes no longer affect the border of the menu’s background.
 * A bug is fixed whereby toggling widescreen using the <kbd><b>+</b></kbd> and <kbd><b>&ndash;</b></kbd> keys in the menu would corrupt the player’s view in some rare instances.
+* If `author` is specified in a `MAPINFO` lump, the map’s author is now displayed on the intermission screen.
 * These changes have been made to the automap:
   * Antialiasing in the automap when the `am_antialiasing` CVAR is `on` has improved. This CVAR is now also `on` by default.
   * These changes have been made to marks in the automap:
@@ -67,8 +70,11 @@
     * Secrets now also appear in that color once they have been found.
     * The number of secrets found, displayed when the `am_playerstats` CVAR is `on`, is now affected when the `IDDT` cheat is entered.
   * Improvements have been made to panning around the automap using the mouse when the `m_pointer` CVAR is `on`.
-  * Thick walls ican now be disabled using the new `am_thickwalls` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
+  * Thick walls can now be disabled using the new `am_thickwalls` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
   * Thick walls are now displayed when the `r_detail` CVAR is `low`.
+  * The aspect ratio of the external automap when the `am_external` CVAR is `on` is now consistent with the main display, and is corrected in the same way as the regular automap when the `am_correctaspectratio` CVAR is `on`.
+  * A more modern player arrow is now displayed. This can be disabled using the new `am_playerarrow` CVAR, which is `modern` by default and `vanilla` when vanilla mode is enabled.
+  * The `am_author` CVAR has been renamed `author`, and can be used to disable the display of the author’s name in the automap, console and intermission screen.
 * A minimap can now be displayed in the top right corner of the screen while playing a game using the new `am_minimap` CVAR, which is `off` by default and when vanilla mode is enabled.
 * The help screen can no longer be opened by pressing the <kbd><b>F1</b></kbd> key while the console is open.
 * Further improvements have been made to the support of [*Freedoom: Phase 1*](https://freedoom.github.io/), [*Freedoom: Phase 2*](https://freedoom.github.io/), [*Chex Quest*](https://doomwiki.org/wiki/Chex_Quest), [*Chex Quest 2*](https://doomwiki.org/wiki/Chex_Quest#Chex_Quest_2) and [*HacX: Twitch ’n Kill*](http://www.drnostromo.com/hacx/).
@@ -99,6 +105,7 @@
   * Blood splats no longer use the wrong sprites when sprite 144 is renamed.
   * Weapons that use the [*MBF21*](https://doomwiki.org/wiki/MBF21)-compatible `A_CheckAmmo` codepointer now behave correctly if the `infiniteammo` CCMD is in use.
   * The ammo count now lights up in the widescreen HUD when weapons that use the [*MBF21*](https://doomwiki.org/wiki/MBF21)-compatible `A_ConsumeAmmo` codepointer are fired.
+  * The `IDDT` cheat can now be overridden.
 * The swirling effect applied to liquid sectors when the `r_liquid_swirl` CVAR is `on` has improved slightly.
 * Things now also rock slightly from side to side, as they bob up and down in liquid sectors, when the new `r_liquid_rocksprites` CVAR is `on`, which is `on` by default and `off` when vanilla mode is enabled. The player’s view will also rock slightly when they die in a liquid sector and this CVAR is `on`.
 * Visual anomalies no longer appear when a sprite is on the boundary between two liquid sectors of the same height and the `r_liquid_clipsprites` CVAR is `on`.
@@ -197,6 +204,8 @@
 * The `animatedstats` CVAR has been renamed `animatednumbers`.
 * Your health, armor and ammo in the status bar and widescreen heads-up display can be colored dynamically, a feature from the original [*BOOM*](https://doomwiki.org/wiki/Boom) source port, by enabling the new `colorednumbers` CVAR, which is `off` by default and when vanilla mode is enabled.
 * Improvements have been made to the FPS graph displayed when the `vid_showfps` CVAR is `on`.
+* The number of times the console has been opened is now displayed by the `playerstats` CCMD.
+* Milestones are now displayed when the player kills all monsters, picks up all items or finds all secrets in the current map. This can be disabled using the new `milestones` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
 
 ![](https://github.com/bradharding/www.doomretro.com/raw/master/wiki/bigdivider.png)
 
