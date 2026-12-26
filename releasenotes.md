@@ -4,7 +4,7 @@
 
 * *DOOM Retro* is now distributed as a statically linked executable, and is therefore no longer accompanied by any DLLs.
 * Extensive changes have been made to further improve the overall performance and stability of *DOOM Retro*.
-* The splash screen now features a widescreen background and holds the final logo frame a little longer.
+* Minor changes have been made to the splash screen.
 * Several improvements have been made to the blur and scanline effects in the menu’s background.
 * Improvements have been made to the shadows cast by items in the menu when the `menushadow` CVAR is `on`.
 * When the `menuhighlight` CVAR is `on`, clicking the mouse or pressing <kbd><b>ENTER</b></kbd> on an item in the menu now causes that item to be slightly brighter.
@@ -12,7 +12,7 @@
   * The corrugated glass effect of the console’s background has been replaced by a liquid glass effect. This can be disabled using the new `con_liquidglass` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
   * Headers, dividers, color swatches and the scroll bar have been redesigned.
   * The scroll bar’s grip stays in place on the thumb as it slides off the top of the screen.
-  * Scrolling around the console, using either the <kbd><b>PAGEUP</b></kbd> and <kbd><b>PAGEDOWN</b></kbd> keys, the mouse wheel, dragging the scroll bar using the mouse, or as new text is added to the console, is now smooth when the `smoothtransitions` CVAR is `on`.
+  * Scrolling up and down in the console, whether using the <kbd><b>PAGEUP</b></kbd> and <kbd><b>PAGEDOWN</b></kbd> keys, the mouse wheel, dragging the scroll bar using the mouse, or as new lines of text are added, is now smooth when the `smoothtransitions` CVAR is `on`.
   * When opening the console using the <kbd><b>~</b></kbd> key while playing a game, you may now hold the key down slightly longer for the console to open to cover the entire screen. Also, when the `m_pointer` CVAR is `on` and the console is open halfway, you may now click and drag the console’s edge downwards with the mouse to cover the entire screen.
   * Several changes have been made to text that is output to the console.
   * Improvements have been made to wrapping and truncating text, and the display of nested pairs of quotes.
@@ -46,7 +46,7 @@
 * When selecting a savegame description in the save game menu with the mouse, the text caret is now positioned at the end of the description if it is updated to the name of the current map.
 * A bug is fixed whereby a savegame description wouldn’t be updated to the name of the current map when selecting it in the save game menu in some instances.
 * Autosaving a game has changed. There is now a dedicated autosave slot at the top of the save and load game menus. When the `autosave` CVAR is `on` and the player exits a map, the game automatically saves to this slot once the next map has started, regardless of any manual saves that may have also been made. When the player dies and the `autoload` CVAR is also `on`, either this autosave, or a more recent quicksave, will automatically load. This autosave slot can’t be overwritten by a manual save.
-* These changes have been made to taking screenshots by pressing the <kbd><b>PRINTSCREEN</b></kbd> key:
+* These changes have been made when taking screenshots by pressing the <kbd><b>PRINTSCREEN</b></kbd> key:
   * A bug is fixed whereby two screenshots would be created if taken while the console was open.
   * The white flash when taking a screenshot no longer interferes when taking multiple screenshots in quick succession.
   * The compression of screenshots can now be disabled using the new `compressscreenshots` CVAR, which is `on` by default.
@@ -75,6 +75,7 @@
   * The aspect ratio of the external automap when the `am_external` CVAR is `on` is now consistent with the main display, and is corrected in the same way as the regular automap when the `am_correctaspectratio` CVAR is `on`.
   * A more modern player arrow is now displayed. This can be disabled using the new `am_playerarrow` CVAR, which is `modern` by default and `vanilla` when vanilla mode is enabled.
   * The `am_author` CVAR has been renamed `author`, and can be used to disable the display of the author’s name in the automap, console and intermission screen.
+  * A bug is fixed whereby the effects of changing the `am_forcepalette` CVAR in the console wouldn’t be immediate unless the automap was open.
 * A minimap can now be displayed in the top right corner of the screen while playing a game using the new `am_minimap` CVAR, which is `off` by default and when vanilla mode is enabled.
 * The help screen can no longer be opened by pressing the <kbd><b>F1</b></kbd> key while the console is open.
 * Further improvements have been made to the support of [*Freedoom: Phase 1*](https://freedoom.github.io/), [*Freedoom: Phase 2*](https://freedoom.github.io/), [*Chex Quest*](https://doomwiki.org/wiki/Chex_Quest), [*Chex Quest 2*](https://doomwiki.org/wiki/Chex_Quest#Chex_Quest_2) and [*HacX: Twitch ’n Kill*](http://www.drnostromo.com/hacx/).
@@ -198,14 +199,13 @@
 * The current time can be displayed in the top right corner of the screen using the new `clock` CVAR. This CVAR is `off` by default and when vanilla mode is enabled.
 * The `con_timestampformat` CVAR has been renamed `timeformat` and affects both the clock displayed by the new `clock` CVAR and the timestamps of console messages.
 * The nodes of all maps from the official IWADs are now rebuilt using the built-in [*NanoBSP*](https://doomwiki.org/wiki/NanoBSP) node builder, eliminating many [slime trails](https://doomwiki.org/wiki/Slime_trail).
-* A bug is fixed whereby the effects of changing the `am_forcepalette` CVAR in the console wouldn’t be immediate unless the automap was open.
 * When the `r_brightmaps` CVAR is `on`, brightmaps are no longer applied to textures, flats or sprites that have been replaced in a PWAD, unless that PWAD has defined the brightmaps itself in a `BRGHTMPS` lump.
 * An arch-vile’s fire can no longer appear on a different target than the one that was damaged and thrown by its attack, if the arch-vile’s target changed after it began the attack.
 * The `animatedstats` CVAR has been renamed `animatednumbers`.
 * Your health, armor and ammo in the status bar and widescreen heads-up display can be colored dynamically, a feature from the original [*BOOM*](https://doomwiki.org/wiki/Boom) source port, by enabling the new `colorednumbers` CVAR, which is `off` by default and when vanilla mode is enabled.
 * Improvements have been made to the FPS graph displayed when the `vid_showfps` CVAR is `on`.
 * The number of times the console has been opened is now displayed by the `playerstats` CCMD.
-* Milestones are now displayed when the player kills all monsters, picks up all items or finds all secrets in the current map. This can be disabled using the new `milestones` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
+* Milestones can now be displayed when the player kills all monsters, picks up all items or finds all secrets in the current map. This can be disabled using the new `milestones` CVAR, which is `off` by default and when vanilla mode is enabled.
 
 ![](https://github.com/bradharding/www.doomretro.com/raw/master/wiki/bigdivider.png)
 
