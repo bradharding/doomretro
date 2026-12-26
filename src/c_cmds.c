@@ -11164,7 +11164,6 @@ static void togglefunc2(char *cmd, char *parms)
             temp2 = M_StringJoin(parms, " ", temp1, NULL);
 
             C_ExecuteInput(temp2);
-            C_Output("The " BOLD("%s") " CVAR has been toggled " BOLD("%s") ".", parms, temp1);
             free(temp1);
             free(temp2);
             M_SaveCVARs();
@@ -11352,7 +11351,7 @@ static void boolfunc2(char *cmd, char *parms)
                 {
                     char    *temp2 = C_LookupAliasFromValue(value, consolecmds[i].aliases);
 
-                    if (!resettingcvar && !togglingvanilla && !togglingcvar)
+                    if (!resettingcvar && !togglingvanilla)
                     {
                         if (*(bool *)consolecmds[i].variable == (bool)consolecmds[i].defaultnumber)
                             C_Output(CVARCHANGEDFROMDEFAULT,
@@ -11596,7 +11595,7 @@ static void intfunc2(char *cmd, char *parms)
                     {
                         char    *temp2 = C_LookupAliasFromValue(value, consolecmds[i].aliases);
 
-                        if (!resettingcvar && !togglingvanilla && !togglingcvar)
+                        if (!resettingcvar && !togglingvanilla)
                         {
                             if (consolecmds[i].flags & CF_PERCENT)
                             {
