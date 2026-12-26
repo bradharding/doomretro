@@ -4435,7 +4435,7 @@ void C_Drawer(void)
         if (stringtype == dividerstring)
         {
             const int   y = CONSOLELINEHEIGHT * (len - toprow) - CONSOLELINEHEIGHT / 2 + 5 + outputyoffset;
-            const int   clipy = consoleoutputclipy - 6;
+            const int   clipy = consoleoutputclipy - 2;
 
             for (int row = 0; row < 3; row++)
             {
