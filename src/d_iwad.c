@@ -1070,18 +1070,9 @@ static void D_AutoloadSubfolder(const char *name)
     free(lower);
 }
 
-void D_AutoloadForIWAD(wadfile_t *iwad)
+gamemode_t D_GetIWADGameMode(const wadfile_t *iwad)
 {
-    const char  *name = leafname(iwad->path);
-    const bool  chexiwad = (chex || M_StringCompare(name, "chex3v.wad") || M_StringCompare(name, "chex3d2.wad"));
-    const bool  rekkriwad = (REKKR || M_StringCompare(name, "rekkr.wad")
-                    || M_StringCompare(name, "rekkrsl.wad") || M_StringCompare(name, "rekkrsl.iwad"));
-    const bool  doomfamily = (!hacx && !harmony);
-    bool        doom2iwad = false;
-    bool        fullgame = false;
-
-    if (M_CheckParm("-noautoload"))
-        return;
+    gamemode_t  mode = indetermined;
 
     for (int i = 0; i < numlumps; i++)
         if (lumpinfo[i]->wadfile == iwad)
@@ -1089,12 +1080,29 @@ void D_AutoloadForIWAD(wadfile_t *iwad)
             const char  *lump = lumpinfo[i]->name;
 
             if (M_StringCompare(lump, "MAP01"))
-                doom2iwad = fullgame = true;
-            else if (M_StringCompare(lump, "E3M1") || M_StringCompare(lump, "E4M1"))
-                fullgame = true;
+                return commercial;
+
+            if (M_StringCompare(lump, "E4M1"))
+                mode = retail;
+            else if (mode != retail && M_StringCompare(lump, "E3M1"))
+                mode = registered;
+            else if (mode == indetermined && M_StringCompare(lump, "E1M1"))
+                mode = shareware;
         }
 
-    if (!fullgame)
+    return mode;
+}
+
+void D_AutoloadForIWAD(wadfile_t *iwad, gamemode_t mode)
+{
+    const char  *name = leafname(iwad->path);
+    const bool  chexiwad = (chex || M_StringCompare(name, "chex3v.wad") || M_StringCompare(name, "chex3d2.wad"));
+    const bool  rekkriwad = (REKKR || M_StringCompare(name, "rekkr.wad")
+                    || M_StringCompare(name, "rekkrsl.wad") || M_StringCompare(name, "rekkrsl.iwad"));
+    const bool  doomfamily = (!hacx && !harmony);
+    const bool  doom2iwad = (mode == commercial);
+
+    if (mode == shareware || mode == indetermined || M_CheckParm("-noautoload"))
         return;
 
     D_InitAutoloadFolder();

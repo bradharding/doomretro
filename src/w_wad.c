@@ -658,13 +658,17 @@ bool W_AddFile(char *filename, bool autoloaded)
 
     if (!resourcewadadded)
     {
+        const gamemode_t    mode = D_GetIWADGameMode(wadfile);
+
         resourcewadadded = true;
 
         if (!W_MergeFile(resourcewad, true))
             I_Error("%s is invalid.", resourcewad);
 
-        W_MergeID24RESWAD(filename);
-        D_AutoloadForIWAD(wadfile);
+        if (mode != shareware)
+            W_MergeID24RESWAD(filename);
+
+        D_AutoloadForIWAD(wadfile, mode);
     }
 
     return true;
