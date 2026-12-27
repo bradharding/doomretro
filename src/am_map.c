@@ -3964,10 +3964,13 @@ int AM_MinimapOverlayOffset(void)
     return (AM_MinimapVisible() ? MINIMAPHEIGHT + OVERLAYSPACING : 0);
 }
 
-static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int originx, const int originy)
+static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int originx, const int originy,
+    const byte *tinttab)
 {
-    const int   halfwidth = MAPWIDTH / 2 + MINIMAPBORDER + 2;
-    const int   halfheight = MAPHEIGHT / 2 + MINIMAPBORDER + 2;
+    const int   size = 3;
+    const int   offset = MINIMAPBORDER + 1;
+    const int   halfwidth = MAPWIDTH / 2 + offset + size / 2;
+    const int   halfheight = MAPHEIGHT / 2 + offset + size / 2;
     int         x, y;
     int         dx, dy;
     fixed_t     fracx, fracy;
@@ -3982,17 +3985,17 @@ static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int origin
 
     if ((int64_t)ABS(dx) * halfheight >= (int64_t)ABS(dy) * halfwidth)
     {
-        x = (dx < 0 ? -MINIMAPBORDER - 3 : MAPWIDTH + MINIMAPBORDER + 1);
-        y = MAPHEIGHT / 2 - 1 + (int)((int64_t)dy * halfwidth / ABS(dx));
+        x = (dx < 0 ? -offset - size : MAPWIDTH + offset);
+        y = MAPHEIGHT / 2 - size / 2 + (int)((int64_t)dy * halfwidth / ABS(dx));
     }
     else
     {
-        x = MAPWIDTH / 2 - 1 + (int)((int64_t)dx * halfheight / ABS(dy));
-        y = (dy < 0 ? -MINIMAPBORDER - 3 : MAPHEIGHT + MINIMAPBORDER + 1);
+        x = MAPWIDTH / 2 - size / 2 + (int)((int64_t)dx * halfheight / ABS(dy));
+        y = (dy < 0 ? -offset - size : MAPHEIGHT + offset);
     }
 
-    for (int row = 0; row < 2; row++)
-        for (int col = 0; col < 2; col++)
+    for (int row = 0; row < size; row++)
+        for (int col = 0; col < size; col++)
         {
             const int   sx = originx + x + col;
             const int   sy = originy + y + row;
@@ -4002,7 +4005,7 @@ static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int origin
             {
                 byte    *dot = &screens[0][sy * SCREENWIDTH + sx];
 
-                *dot = (r_hud_translucency ? tinttab70[(markcolor << 8) + *dot] : markcolor);
+                *dot = (tinttab ? tinttab[(markcolor << 8) + *dot] : markcolor);
             }
         }
 }
@@ -4017,6 +4020,7 @@ void AM_DrawMinimap(void)
                     OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + OVERLAYSPACING : 0)
                     + (showclock ? OVERLAYLINEHEIGHT + OVERLAYSPACING : 0);
     const char  **nums = (r_detail == r_detail_low ? bigmarknums : marknums);
+    const byte  *tinttab = (r_hud_translucency ? tinttab70 : NULL);
 
     const struct
     {
@@ -4068,18 +4072,20 @@ void AM_DrawMinimap(void)
     AM_DrawMap();
     AM_DrawPlayer();
 
+    const byte *indicatortinttab = C_GetOverlayTextTintTab();
+
     for (int i = 0; i < nummarks; i++)
         if (!*mark[i].text && !AM_DrawNumberedMark(i, nums))
-            AM_DrawMinimapMarkIndicator(&mark[i], x, y);
+            AM_DrawMinimapMarkIndicator(&mark[i], x, y, indicatortinttab);
 
     for (int i = 0; i < nummarks; i++)
         if (*mark[i].text && !AM_DrawTextMark(&mark[i], -1, false))
-            AM_DrawMinimapMarkIndicator(&mark[i], x, y);
+            AM_DrawMinimapMarkIndicator(&mark[i], x, y, indicatortinttab);
 
     if (editingmark)
         AM_DrawTextMark(&pendingmark, markcaret, true);
 
-    if (r_hud_translucency)
+    if (tinttab)
     {
         for (int row = 0; row < height; row++)
         {
@@ -4087,7 +4093,7 @@ void AM_DrawMinimap(void)
             const byte  *source = minimapscreen + row * width;
 
             for (int col = 0; col < width; col++)
-                dest[col] = tinttab70[(source[col] << 8) + dest[col]];
+                dest[col] = tinttab[(source[col] << 8) + dest[col]];
         }
     }
     else

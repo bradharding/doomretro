@@ -149,7 +149,7 @@ int                     selectend;
 bool                    gotoverlaytextcolors;
 static int              overlaytextcolor;
 static int              overlaytextshadowcolor;
-static byte             *overlaytexttinttab;
+static const byte       *overlaytexttinttab;
 
 bool                    pathoverlay;
 
@@ -3012,6 +3012,11 @@ static void C_DrawTimeStamp(int x, const int y, const int index, const int color
     }
 }
 
+const byte *C_GetOverlayTextTintTab(void)
+{
+    return (r_hud_translucency ? (automapactive && !menuactive ? tinttab70 : tinttab50) : NULL);
+}
+
 static void C_GetOverlayTextColors(void)
 {
     if (gotoverlaytextcolors)
@@ -3035,7 +3040,7 @@ static void C_GetOverlayTextColors(void)
         overlaytextshadowcolor = nearestdarkgray;
     }
 
-    overlaytexttinttab = (r_hud_translucency ? (automapactive && !menuactive ? tinttab70 : tinttab50) : NULL);
+    overlaytexttinttab = C_GetOverlayTextTintTab();
 
     gotoverlaytextcolors = true;
 }
