@@ -966,7 +966,7 @@ void D_AddAutoloadSubfolder(const char *folder)
     if ((len = strlen(name)) && name[len - 1] == DIR_SEPARATOR)
         name[len - 1] = '\0';
 
-    if (!*name)
+    if (!*name || M_StringEndsWith(name, ".wad"))
     {
         free(name);
         return;
@@ -989,14 +989,23 @@ void D_OutputAutoloadFolders(void)
 
     if (!autoloadedfromsubfolders && autoloadfolder)
     {
-        for (int i = 0; i < numautoloadsubfolders; i++)
-        {
-            char    *temp = M_StringJoin(list, (!i ? "" : (i == numautoloadsubfolders - 1 ? " or " : ", ")),
-                        BOLDON, autoloadsubfolders[i], DIR_SEPARATOR_S BOLDOFF, NULL);
+        int listed = 0;
 
-            free(list);
-            list = temp;
-        }
+        for (int group = 0; group < 2; group++)
+            for (int i = 0; i < numautoloadsubfolders; i++)
+            {
+                const char  *name = autoloadsubfolders[i];
+                char        *temp;
+
+                if (M_StringEndsWith(name, "-all") != (group == 1))
+                    continue;
+
+                temp = M_StringJoin(list, (!listed ? "" : (listed == numautoloadsubfolders - 1 ? " or " : ", ")),
+                    BOLDON, name, DIR_SEPARATOR_S BOLDOFF, NULL);
+                free(list);
+                list = temp;
+                listed++;
+            }
 
         if (!numautoloadsubfolders)
             C_Output("Any " BOLD(".wad") ", " BOLD(".deh") " or " BOLD(".cfg") " files in "

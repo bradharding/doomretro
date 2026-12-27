@@ -596,7 +596,8 @@ bool W_MergeFile(char *filename, bool autoloaded)
     // Perform the merge
     DoMerge();
 
-    if (!autoloaded)
+    if (!autoloaded || D_IsSIGILWAD(filename) || D_IsSIGIL2WAD(filename)
+        || D_IsNERVEWAD(filename) || D_IsMasterLevelsWAD(filename))
         D_AutoloadForPWAD(filename);
 
     return true;
