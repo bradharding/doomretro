@@ -787,15 +787,8 @@ char *D_FindIWAD(void)
     return result;
 }
 
-//
-// Get the IWAD name used for savegames.
-//
-static char *SaveGameIWADName(void)
+static char *IWADFolderName(const gamemission_t mission)
 {
-    // Find what subdirectory to use for savegames
-    //
-    // The directory depends on the IWAD, so that savegames for
-    // different IWADs are kept separate.
     if (gamemode == shareware)
         return "DOOM1";
     if (FREEDOOM)
@@ -808,10 +801,15 @@ static char *SaveGameIWADName(void)
         return "rekkrsa";
 
     for (size_t i = 0; iwads[i].name[0]; i++)
-        if (gamemission == iwads[i].mission)
+        if (mission == iwads[i].mission)
             return iwads[i].name;
 
     return "unknown";
+}
+
+static char *SaveGameIWADName(void)
+{
+    return IWADFolderName(gamemission);
 }
 
 static int GetCurrentMapLump(void)
@@ -994,7 +992,7 @@ void D_OutputAutoloadFolders(void)
         for (int i = 0; i < numautoloadsubfolders; i++)
         {
             char    *temp = M_StringJoin(list, (!i ? "" : (i == numautoloadsubfolders - 1 ? " or " : ", ")),
-                        BOLDON, autoloadsubfolders[i], BOLDOFF, NULL);
+                        BOLDON, autoloadsubfolders[i], DIR_SEPARATOR_S BOLDOFF, NULL);
 
             free(list);
             list = temp;
@@ -1133,10 +1131,10 @@ void D_AutoloadForPWAD(char *filename)
         D_AutoloadSubfolder(leafname(filename));
 }
 
-void D_SetAutoloadFolder(void)
+void D_SetAutoloadFolder(const gamemission_t iwadmission)
 {
     D_InitAutoloadFolder();
-    autoloadiwadsubfolder = M_StringJoin(autoloadfolder, SaveGameIWADName(), DIR_SEPARATOR_S, NULL);
+    autoloadiwadsubfolder = M_StringJoin(autoloadfolder, IWADFolderName(iwadmission), DIR_SEPARATOR_S, NULL);
     M_MakeDirectory(autoloadiwadsubfolder);
 
     if (*pwadfile)

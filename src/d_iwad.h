@@ -50,7 +50,7 @@ void D_AutoloadForIWAD(wadfile_t *iwad, gamemode_t mode);
 void D_AutoloadForPWAD(char *filename);
 void D_AddAutoloadSubfolder(const char *folder);
 void D_OutputAutoloadFolders(void);
-void D_SetAutoloadFolder(void);
+void D_SetAutoloadFolder(gamemission_t iwadmission);
 void D_SetScreenshotsFolder(void);
 void D_IdentifyVersion(void);
 void D_SetGameDescription(void);

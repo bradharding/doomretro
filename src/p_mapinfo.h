@@ -44,7 +44,7 @@ typedef struct
     int tag;
 } bossaction_t;
 
-extern char         *mapinfolump;
+extern char *mapinfolump;
 
 void P_InitMapInfo(void);
 bool P_ParseMapInfo(const char *scriptname);

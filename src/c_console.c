@@ -1138,6 +1138,14 @@ static int C_GetWrapWidth(const int index, const int wrap)
         CONSOLETEXTPIXELWIDTH));
 }
 
+static int C_SkipWrapFormatting(const char *text, int pos)
+{
+    while (text[pos] >= BOLDONCHAR && text[pos] <= MONOSPACEDOFFCHAR)
+        pos++;
+
+    return pos;
+}
+
 static void C_GetWrapPositions(const int index, int wrappositions[CONSOLEWRAPS])
 {
     const int   len = (int)strlen(console[index].string);
@@ -1174,12 +1182,9 @@ static void C_GetWrapPositions(const int index, int wrappositions[CONSOLEWRAPS])
 
             if (breakchar == '/' || breakchar == '\\')
             {
-                int next = i + 1;
+                const char  next = console[index].string[C_SkipWrapFormatting(console[index].string, i + 1)];
 
-                while (console[index].string[next] >= BOLDONCHAR && console[index].string[next] <= ITALICSOFFCHAR)
-                    next++;
-
-                if (console[index].string[next] == '.')
+                if (next == '.' || (breakchar == '\\' && next == ','))
                     continue;
             }
 
@@ -1205,6 +1210,17 @@ static void C_GetWrapPositions(const int index, int wrappositions[CONSOLEWRAPS])
             {
                 const char  prev = console[index].string[i];
                 int         width;
+
+                if (console[index].string[i - 1] == '\\')
+                {
+                    const int   next = C_SkipWrapFormatting(console[index].string, i);
+
+                    if (console[index].string[next] == ',')
+                    {
+                        i = next;
+                        continue;
+                    }
+                }
 
                 console[index].string[i] = '\0';
                 width = C_TextWidth(&console[index].string[start], (wrap ? NULL : tabs), true, true);

@@ -1173,6 +1173,15 @@ bool D_IsFinalDOOMIWAD(char *filename)
         || M_StringCompare(file, "TNT.WAD"));
 }
 
+static gamemission_t D_GetCommercialIWADMission(void)
+{
+    if (gamemode == commercial && numlumps > 0
+        && D_IsFinalDOOMIWAD(lumpinfo[0]->wadfile->path))
+        return (M_StringCompare(leafname(lumpinfo[0]->wadfile->path), "TNT.WAD") ? pack_tnt : pack_plut);
+
+    return doom2;
+}
+
 gamemission_t D_GetGameMissionForExpansion(void)
 {
     if (expansion == 2 && nerve)
@@ -1181,11 +1190,7 @@ gamemission_t D_GetGameMissionForExpansion(void)
     if (expansion == (nerve ? 3 : 2) && masterlevels)
         return pack_masterlevels;
 
-    if (gamemode == commercial && numlumps > 0
-        && D_IsFinalDOOMIWAD(lumpinfo[0]->wadfile->path))
-        return (M_StringCompare(leafname(lumpinfo[0]->wadfile->path), "TNT.WAD") ? pack_tnt : pack_plut);
-
-    return doom2;
+    return D_GetCommercialIWADMission();
 }
 
 bool D_IsID24RESWAD(char *filename)
@@ -2169,7 +2174,7 @@ static void D_DoomMainSetup(void)
                 "No PWADs will be autoloaded.");
         else
         {
-            D_SetAutoloadFolder();
+            D_SetAutoloadFolder(gamemode == commercial ? D_GetCommercialIWADMission() : gamemission);
 
             if (gamemission == doom)
             {
