@@ -664,6 +664,7 @@ bool W_AddFile(char *filename, bool autoloaded)
             I_Error("%s is invalid.", resourcewad);
 
         W_MergeID24RESWAD(filename);
+        D_AutoloadForIWAD(wadfile);
     }
 
     return true;
@@ -731,6 +732,7 @@ bool W_AutoloadFile(const char *filename, const char *folder, const bool noexpan
                     continue;
                 }
 
+                W_Init();
                 result = true;
                 parsingcfgfile = true;
 
@@ -821,6 +823,7 @@ bool W_AutoloadFile(const char *filename, const char *folder, const bool noexpan
                     return false;
                 }
 
+                W_Init();
                 result = true;
                 parsingcfgfile = true;
 

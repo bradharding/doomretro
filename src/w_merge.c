@@ -36,6 +36,7 @@
 #include <ctype.h>
 
 #include "c_console.h"
+#include "d_iwad.h"
 #include "d_main.h"
 #include "doomstat.h"
 #include "i_system.h"
@@ -594,6 +595,9 @@ bool W_MergeFile(char *filename, bool autoloaded)
 
     // Perform the merge
     DoMerge();
+
+    if (!autoloaded)
+        D_AutoloadForPWAD(filename);
 
     return true;
 }

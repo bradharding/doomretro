@@ -2223,6 +2223,7 @@ static void D_DoomMainSetup(void)
 
                 autoloading |= W_AutoloadFiles(autoloadfolder, nosigil);
                 autoloading |= W_AutoloadFiles(autoloadiwadsubfolder, nosigil);
+                D_AddAutoloadSubfolder(autoloadiwadsubfolder);
 
                 if (sigil && autoloadsigilsubfolder)
                 {
@@ -2230,6 +2231,7 @@ static void D_DoomMainSetup(void)
                         DIR_SEPARATOR_S, NULL);
                     M_MakeDirectory(autoloadsigilsubfolder);
                     autoloading |= W_AutoloadFiles(autoloadsigilsubfolder, false);
+                    D_AddAutoloadSubfolder(autoloadsigilsubfolder);
                 }
 
                 if (sigil2 && autoloadsigil2subfolder)
@@ -2238,6 +2240,7 @@ static void D_DoomMainSetup(void)
                         DIR_SEPARATOR_S, NULL);
                     M_MakeDirectory(autoloadsigil2subfolder);
                     autoloading |= W_AutoloadFiles(autoloadsigil2subfolder, false);
+                    D_AddAutoloadSubfolder(autoloadsigil2subfolder);
                 }
             }
             else
@@ -2259,6 +2262,7 @@ static void D_DoomMainSetup(void)
 
                 autoloading |= W_AutoloadFiles(autoloadfolder, noexpansions);
                 autoloading |= W_AutoloadFiles(autoloadiwadsubfolder, noexpansions);
+                D_AddAutoloadSubfolder(autoloadiwadsubfolder);
 
                 if (nerve && autoloadnervesubfolder)
                 {
@@ -2266,6 +2270,7 @@ static void D_DoomMainSetup(void)
                         DIR_SEPARATOR_S, NULL);
                     M_MakeDirectory(autoloadnervesubfolder);
                     autoloading |= W_AutoloadFiles(autoloadnervesubfolder, false);
+                    D_AddAutoloadSubfolder(autoloadnervesubfolder);
                 }
 
                 if (masterlevels && autoloadmasterlevelssubfolder)
@@ -2274,11 +2279,15 @@ static void D_DoomMainSetup(void)
                         DIR_SEPARATOR_S, NULL);
                     M_MakeDirectory(autoloadmasterlevelssubfolder);
                     autoloading |= W_AutoloadFiles(autoloadmasterlevelssubfolder, false);
+                    D_AddAutoloadSubfolder(autoloadmasterlevelssubfolder);
                 }
             }
 
             if (autoloadpwadsubfolder)
+            {
                 autoloading |= W_AutoloadFiles(autoloadpwadsubfolder, false);
+                D_AddAutoloadSubfolder(autoloadpwadsubfolder);
+            }
 
             if (autoloading)
                 W_Init();
@@ -2350,16 +2359,7 @@ static void D_DoomMainSetup(void)
     }
 
     if (!autoloading)
-    {
-        if (autoloadpwadsubfolder)
-            C_Output("Any " BOLD(".wad") ", " BOLD(".deh") " or " BOLD(".cfg") " files in "
-                BOLD("%s") ", " BOLD("%s") " or " BOLD("%s") " will be automatically loaded.",
-                autoloadfolder, autoloadiwadsubfolder, autoloadpwadsubfolder);
-        else
-            C_Output("Any " BOLD(".wad") ", " BOLD(".deh") " or " BOLD(".cfg") " files in "
-                BOLD("%s") " or " BOLD("%s") " will be automatically loaded.",
-                autoloadfolder, autoloadiwadsubfolder);
-    }
+        D_OutputAutoloadFolders();
 
     if (!M_StringCompare(s_VERSION, DOOMRETRO_NAMEANDVERSIONSTRING))
     {

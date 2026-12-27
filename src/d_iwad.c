@@ -951,21 +951,87 @@ void D_SetSaveGameFolder(bool output)
     }
 }
 
-void D_SetAutoloadFolder(void)
+static char **autoloadsubfolders;
+static int  numautoloadsubfolders;
+static bool autoloadedfromsubfolders;
+
+void D_AddAutoloadSubfolder(const char *folder)
+{
+    char    *name;
+    size_t  len;
+
+    if (!autoloadfolder || !folder || !M_StringStartsWith(folder, autoloadfolder))
+        return;
+
+    name = M_StringDuplicate(folder + strlen(autoloadfolder));
+
+    if ((len = strlen(name)) && name[len - 1] == DIR_SEPARATOR)
+        name[len - 1] = '\0';
+
+    if (!*name)
+    {
+        free(name);
+        return;
+    }
+
+    for (int i = 0; i < numautoloadsubfolders; i++)
+        if (M_StringCompare(autoloadsubfolders[i], name))
+        {
+            free(name);
+            return;
+        }
+
+    autoloadsubfolders = I_Realloc(autoloadsubfolders, (numautoloadsubfolders + 1) * sizeof(*autoloadsubfolders));
+    autoloadsubfolders[numautoloadsubfolders++] = name;
+}
+
+void D_OutputAutoloadFolders(void)
+{
+    char    *list = M_StringDuplicate("");
+
+    if (!autoloadedfromsubfolders && autoloadfolder)
+    {
+        for (int i = 0; i < numautoloadsubfolders; i++)
+        {
+            char    *temp = M_StringJoin(list, (!i ? "" : (i == numautoloadsubfolders - 1 ? " or " : ", ")),
+                        BOLDON, autoloadsubfolders[i], BOLDOFF, NULL);
+
+            free(list);
+            list = temp;
+        }
+
+        if (!numautoloadsubfolders)
+            C_Output("Any " BOLD(".wad") ", " BOLD(".deh") " or " BOLD(".cfg") " files in "
+                BOLD("%s") " will be automatically loaded.", autoloadfolder);
+        else
+            C_Output("Any " BOLD(".wad") ", " BOLD(".deh") " or " BOLD(".cfg") " files in "
+                BOLD("%s") " or the %s %s will be automatically loaded.", autoloadfolder,
+                (numautoloadsubfolders == 1 ? "subfolder" : "subfolders"), list);
+    }
+
+    free(list);
+
+    for (int i = 0; i < numautoloadsubfolders; i++)
+        free(autoloadsubfolders[i]);
+
+    free(autoloadsubfolders);
+    autoloadsubfolders = NULL;
+    numautoloadsubfolders = 0;
+}
+
+static void D_InitAutoloadFolder(void)
 {
     const int   p = M_CheckParmsWithArgs("-autoload", "-autoloaddir", "", 1);
 
-    if (p)
+    if (autoloadfolder)
+        return;
+
+    if (p && *myargv[p + 1])
     {
-        autoloadfolder = M_StringDuplicate(myargv[p + 1]);
+        const char  *folder = myargv[p + 1];
 
-        if (autoloadfolder[strlen(autoloadfolder) - 1] != DIR_SEPARATOR)
-        {
-            char    *temp = M_StringJoin(autoloadfolder, DIR_SEPARATOR_S, NULL);
-
-            free(autoloadfolder);
-            autoloadfolder = temp;
-        }
+        autoloadfolder = (folder[strlen(folder) - 1] == DIR_SEPARATOR ? M_StringDuplicate(folder) :
+            M_StringJoin(folder, DIR_SEPARATOR_S, NULL));
     }
     else
     {
@@ -978,7 +1044,90 @@ void D_SetAutoloadFolder(void)
     }
 
     M_MakeDirectory(autoloadfolder);
+}
 
+static void D_AutoloadSubfolder(const char *name)
+{
+    char    *lower = lowercase(M_StringDuplicate(name));
+    char    *folder = M_StringJoin(autoloadfolder, lower, DIR_SEPARATOR_S, NULL);
+
+    if (strcmp(name, lower) && !M_FolderExists(folder))
+    {
+        char    *exact = M_StringJoin(autoloadfolder, name, DIR_SEPARATOR_S, NULL);
+
+        if (M_FolderExists(exact))
+        {
+            free(folder);
+            folder = exact;
+        }
+        else
+            free(exact);
+    }
+
+    autoloadedfromsubfolders |= W_AutoloadFiles(folder, false);
+    D_AddAutoloadSubfolder(folder);
+    free(folder);
+    free(lower);
+}
+
+void D_AutoloadForIWAD(wadfile_t *iwad)
+{
+    const char  *name = leafname(iwad->path);
+    const bool  chexiwad = (chex || M_StringCompare(name, "chex3v.wad") || M_StringCompare(name, "chex3d2.wad"));
+    const bool  rekkriwad = (REKKR || M_StringCompare(name, "rekkr.wad")
+                    || M_StringCompare(name, "rekkrsl.wad") || M_StringCompare(name, "rekkrsl.iwad"));
+    const bool  doomfamily = (!hacx && !harmony);
+    bool        doom2iwad = false;
+    bool        fullgame = false;
+
+    if (M_CheckParm("-noautoload"))
+        return;
+
+    for (int i = 0; i < numlumps; i++)
+        if (lumpinfo[i]->wadfile == iwad)
+        {
+            const char  *lump = lumpinfo[i]->name;
+
+            if (M_StringCompare(lump, "MAP01"))
+                doom2iwad = fullgame = true;
+            else if (M_StringCompare(lump, "E3M1") || M_StringCompare(lump, "E4M1"))
+                fullgame = true;
+        }
+
+    if (!fullgame)
+        return;
+
+    D_InitAutoloadFolder();
+    D_AutoloadSubfolder("all-all");
+
+    if (chexiwad)
+        D_AutoloadSubfolder("chex-all");
+    else if (rekkriwad)
+        D_AutoloadSubfolder("rekkr-all");
+    else if (iwad->freedoom)
+    {
+        D_AutoloadSubfolder("freedoom-all");
+        D_AutoloadSubfolder(doom2iwad ? "freedoom2-all" : "freedoom1-all");
+    }
+    else if (doomfamily)
+    {
+        D_AutoloadSubfolder("doom-all");
+        D_AutoloadSubfolder(doom2iwad ? "doom2-all" : "doom1-all");
+    }
+
+    if (D_IsWADFile(name))
+        D_AutoloadSubfolder(name);
+}
+
+void D_AutoloadForPWAD(char *filename)
+{
+    if (autoloadfolder && D_IsWADFile(filename) && !M_StringEndsWith(filename, ".lmp"))
+        D_AutoloadSubfolder(leafname(filename));
+}
+
+void D_SetAutoloadFolder(void)
+{
+    D_InitAutoloadFolder();
     autoloadiwadsubfolder = M_StringJoin(autoloadfolder, SaveGameIWADName(), DIR_SEPARATOR_S, NULL);
     M_MakeDirectory(autoloadiwadsubfolder);
 
