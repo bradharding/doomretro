@@ -125,6 +125,7 @@ void I_UpdateColors(void);
 void I_SetMotionBlur(const int percent);
 
 void I_SetGamma(const float value);
+const char *I_FormatGamma(const float value, char *buffer, const size_t size);
 
 bool keystate(const int key);
 

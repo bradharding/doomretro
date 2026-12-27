@@ -2533,19 +2533,9 @@ static void SetVideoMode(const bool createwindow, const bool output, const bool 
             C_Output("There is no gamma correction.");
         else
         {
-            char    text[128];
-            int     len;
+            char    buffer[16];
 
-            M_snprintf(text, sizeof(text), "The gamma correction level is %.2f.", r_gamma);
-            len = (int)strlen(text);
-
-            if (text[len - 2] == '0' && text[len - 3] == '0')
-            {
-                text[len - 2] = '.';
-                text[len - 1] = '\0';
-            }
-
-            C_Output(text);
+            C_Output("The gamma correction level is %s.", I_FormatGamma(r_gamma, buffer, sizeof(buffer)));
         }
     }
 
@@ -2856,6 +2846,23 @@ void I_SetGamma(const float value)
 
     if (gammaindex == GAMMALEVELS)
         for (gammaindex = 0; gammalevels[gammaindex] != r_gamma_default; gammaindex++);
+}
+
+// Formats a gamma level to two decimal places, except for whole numbers (e.g. 0.90, 1.10 and 2.0).
+const char *I_FormatGamma(const float value, char *buffer, const size_t size)
+{
+    size_t  len;
+
+    if (value == 1.0f)
+        return "off";
+
+    M_snprintf(buffer, size, "%.2f", value);
+    len = strlen(buffer);
+
+    if (len >= 2 && buffer[len - 1] == '0' && buffer[len - 2] == '0')
+        buffer[len - 1] = '\0';
+
+    return buffer;
 }
 
 void I_InitKeyboard(void)

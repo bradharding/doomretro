@@ -3592,20 +3592,10 @@ static void M_ChangeGamma(bool shift)
         r_gamma = gammalevels[gammaindex];
         I_UpdateColors();
 
-        if (r_gamma == 1.0f)
-            C_StringCVAROutput(stringize(r_gamma), "off");
-        else
         {
-            static char buffer[128];
-            int         len;
+            char    buffer[16];
 
-            M_snprintf(buffer, sizeof(buffer), "%.2f", r_gamma);
-            len = (int)strlen(buffer);
-
-            if (len >= 2 && buffer[len - 1] == '0' && buffer[len - 2] == '0')
-                buffer[len - 1] = '\0';
-
-            C_StringCVAROutput(stringize(r_gamma), buffer);
+            C_StringCVAROutput(stringize(r_gamma), I_FormatGamma(r_gamma, buffer, sizeof(buffer)));
         }
 
         gammawait = I_GetTime() + 4;
@@ -3620,13 +3610,17 @@ static void M_ChangeGamma(bool shift)
     else
     {
         static char buffer[128];
-        int         len;
+        const char  *specifier = strstr(s_GAMMALVL, "%.2f");
 
-        M_snprintf(buffer, sizeof(buffer), s_GAMMALVL, r_gamma);
-        len = (int)strlen(buffer);
+        if (specifier)
+        {
+            char    value[16];
 
-        if (len >= 2 && buffer[len - 1] == '0' && buffer[len - 2] == '0')
-            buffer[len - 1] = '\0';
+            M_snprintf(buffer, sizeof(buffer), "%.*s%s%s", (int)(specifier - s_GAMMALVL), s_GAMMALVL,
+                I_FormatGamma(r_gamma, value, sizeof(value)), specifier + 4);
+        }
+        else
+            M_snprintf(buffer, sizeof(buffer), s_GAMMALVL, r_gamma);
 
         C_Output(buffer);
         HU_SetPlayerMessage(buffer, false, false);

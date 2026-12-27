@@ -12965,85 +12965,59 @@ static bool r_gammafunc1(char *cmd, char *parms)
 
 static void r_gammafunc2(char *cmd, char *parms)
 {
+    char        currentbuffer[128];
+    const char  *current = I_FormatGamma(r_gamma, currentbuffer, sizeof(currentbuffer));
+
     if (*parms)
     {
         float   value = (float)C_LookupValueFromAlias(parms, GAMMAVALUEALIAS);
 
         if ((value != INT_MIN || sscanf(parms, "%10f", &value) == 1))
         {
-            char    *temp1 = striptrailingzero(r_gamma, 1);
-
             if (r_gamma == value)
             {
                 if (!resettingcvar && !togglingvanilla)
                 {
                     if (value == r_gamma_default)
-                        C_Warning(0, CVARSAMEDEFAULTWARNING,
-                            stringize(r_gamma), (r_gamma == 1.0f ? "off" : temp1));
+                        C_Warning(0, CVARSAMEDEFAULTWARNING, stringize(r_gamma), current);
                     else
-                        C_Warning(0, CVARSAMEWARNING,
-                            stringize(r_gamma), (r_gamma == 1.0f ? "off" : temp1));
+                        C_Warning(0, CVARSAMEWARNING, stringize(r_gamma), current);
                 }
 
-                free(temp1);
                 return;
             }
             else if (!resettingcvar && !togglingvanilla)
             {
-                char    *temp2 = striptrailingzero(value, 1);
+                char        newbuffer[128];
+                const char  *newvalue = I_FormatGamma(value, newbuffer, sizeof(newbuffer));
 
                 if (r_gamma == r_gamma_default)
-                    C_Output(CVARCHANGEDFROMDEFAULT,
-                        C_GetPlayerName(), stringize(r_gamma),
-                        (r_gamma == 1.0f ? "off" : temp1), (value == 1.0f ? "off" : temp2));
+                    C_Output(CVARCHANGEDFROMDEFAULT, C_GetPlayerName(), stringize(r_gamma), current, newvalue);
                 else if (value == r_gamma_default)
-                    C_Output(CVARCHANGEDTODEFAULT,
-                        C_GetPlayerName(), stringize(r_gamma),
-                        (r_gamma == 1.0f ? "off" : temp1), (value == 1.0f ? "off" : temp2));
+                    C_Output(CVARCHANGEDTODEFAULT, C_GetPlayerName(), stringize(r_gamma), current, newvalue);
                 else
-                    C_Output(CVARCHANGED,
-                        C_GetPlayerName(), stringize(r_gamma),
-                        (r_gamma == 1.0f ? "off" : temp1), (value == 1.0f ? "off" : temp2));
-
-                free(temp2);
+                    C_Output(CVARCHANGED, C_GetPlayerName(), stringize(r_gamma), current, newvalue);
             }
 
             r_gamma = BETWEENF(r_gamma_min, value, r_gamma_max);
             I_SetGamma(r_gamma);
             I_UpdateColors();
             M_SaveCVARs();
-
-            free(temp1);
         }
     }
     else
     {
-        char        buffer1[128];
-        int         len;
         const int   i = C_GetIndex(cmd);
-
-        M_snprintf(buffer1, sizeof(buffer1), "%.2f", r_gamma);
-        len = (int)strlen(buffer1);
-
-        if (len >= 2 && buffer1[len - 1] == '0' && buffer1[len - 2] == '0')
-            buffer1[len - 1] = '\0';
 
         C_ShowDescription(i);
 
         if (r_gamma == r_gamma_default)
-            C_Output(CVARISDEFAULT, (r_gamma == 1.0f ? "off" : buffer1));
+            C_Output(CVARISDEFAULT, current);
         else
         {
-            char    buffer2[128];
+            char    defaultbuffer[128];
 
-            M_snprintf(buffer2, sizeof(buffer2), "%.2f", r_gamma_default);
-            len = (int)strlen(buffer2);
-
-            if (len >= 2 && buffer2[len - 1] == '0' && buffer2[len - 2] == '0')
-                buffer2[len - 1] = '\0';
-
-            C_Output(CVARWITHDEFAULT, (r_gamma == 1.0f ? "off" : buffer1),
-                (r_gamma_default == 1.0f ? "off" : buffer2));
+            C_Output(CVARWITHDEFAULT, current, I_FormatGamma(r_gamma_default, defaultbuffer, sizeof(defaultbuffer)));
         }
 
         C_ShowWarning(i);
