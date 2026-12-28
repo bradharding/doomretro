@@ -992,7 +992,7 @@ void D_OutputAutoloadFolders(void)
         for (int i = 0; i < numautoloadsubfolders; i++)
         {
             char    *temp = M_StringJoin(list, (!i ? "" : (i == numautoloadsubfolders - 1 ? " or " : ", ")),
-                        BOLDON, autoloadsubfolders[i], DIR_SEPARATOR_S BOLDOFF, NULL);
+                        BOLDON, autoloadsubfolders[i], BOLDOFF, NULL);
 
             free(list);
             list = temp;
@@ -1003,7 +1003,7 @@ void D_OutputAutoloadFolders(void)
                 BOLD("%s") " will be automatically loaded.", autoloadfolder);
         else
             C_Output("Any " BOLD(".wad") ", " BOLD(".deh") " or " BOLD(".cfg") " files in "
-                BOLD("%s") " or the %s %s will be automatically loaded.", autoloadfolder,
+                BOLD("%s") ", or the %s %s, will be automatically loaded.", autoloadfolder,
                 (numautoloadsubfolders == 1 ? "subfolder" : "subfolders"), list);
     }
 
