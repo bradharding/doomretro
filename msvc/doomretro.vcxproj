@@ -220,6 +220,7 @@
     <ClInclude Include="..\src\m_controls.h" />
     <ClInclude Include="..\src\m_fixed.h" />
     <ClInclude Include="..\src\m_font.h" />
+    <ClInclude Include="..\src\m_help.h" />
     <ClInclude Include="..\src\m_menu.h" />
     <ClInclude Include="..\src\m_misc.h" />
     <ClInclude Include="..\src\m_random.h" />
@@ -314,6 +315,7 @@
     <ClCompile Include="..\src\m_config.c" />
     <ClCompile Include="..\src\m_controls.c" />
     <ClCompile Include="..\src\m_font.c" />
+    <ClCompile Include="..\src\m_help.c" />
     <ClCompile Include="..\src\m_menu.c" />
     <ClCompile Include="..\src\m_misc.c" />
     <ClCompile Include="..\src\m_random.c" />

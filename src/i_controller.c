@@ -226,6 +226,7 @@ void I_ShutdownController(void)
     M_CancelMenuInputPress(true);
     controller = NULL;
     controllerrumbles = false;
+    usingcontroller = false;
     controllerbuttons = 0;
     controllerthumbLX = 0;
     controllerthumbLY = 0;

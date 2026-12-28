@@ -114,7 +114,6 @@ void V_DrawBigFontPatch(int x, int y, patch_t *patch, bool highlight, int shadow
 void V_SetMenuHighlightFade(int fade);
 void V_SetMenuPressFade(int fade);
 void V_SetMenuSliderHighlight(bool slider);
-void V_DrawHelpPatch(patch_t *patch);
 void V_DrawFlippedPatch(int x, int y, patch_t *patch);
 void V_DrawFlippedShadowPatch(int x, int y, patch_t *patch);
 void V_DrawFlippedSolidShadowPatch(int x, int y, patch_t *patch);

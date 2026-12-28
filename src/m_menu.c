@@ -53,6 +53,7 @@
 #include "i_video.h"
 #include "m_config.h"
 #include "m_font.h"
+#include "m_help.h"
 #include "m_menu.h"
 #include "m_misc.h"
 #include "m_random.h"
@@ -1831,34 +1832,31 @@ static void M_DrawHelp(void)
         if (mapwindow)
             memset(mapscreen, nearestblack, MAPAREA);
     }
-    else if (W_CheckNumForName(lumpname) >= 0)
+    else if (chex || FREEDOOM || hacx || harmony || REKKRSA)
     {
-        if (chex || FREEDOOM || hacx || harmony || REKKRSA)
-        {
-            V_DrawPagePatch(0, W_CacheLumpNum(W_GetLastNumForNameFromNonResourceWAD(gamemode == commercial ?
-                "HELP" : "HELP1")));
+        V_DrawPagePatch(0, W_CacheLumpNum(W_GetLastNumForNameFromNonResourceWAD(gamemode == commercial ?
+            "HELP" : "HELP1")));
 
-            if (mapwindow)
-                memset(mapscreen, nearestblack, MAPAREA);
-        }
-        else if (autosigil || W_GetNumLumps(lumpname) <= 2)
+        if (mapwindow)
+            memset(mapscreen, nearestblack, MAPAREA);
+    }
+    else if (autosigil || W_GetNumLumps(lumpname) <= 2)
+    {
+        if (gamestate == GS_LEVEL)
         {
-            if (gamestate == GS_LEVEL)
-            {
-                viewplayer->fixedcolormap = 0;
-                viewplayer->mo->angle = playerangle;
-            }
-
-            M_DrawHelpBackground();
-            V_DrawHelpPatch(W_CacheXLumpName(lumpname, 2));
+            viewplayer->fixedcolormap = 0;
+            viewplayer->mo->angle = playerangle;
         }
-        else
-        {
-            V_DrawPagePatch(0, W_CacheLumpName(lumpname));
 
-            if (mapwindow)
-                memset(mapscreen, nearestblack, MAPAREA);
-        }
+        M_DrawHelpBackground();
+        M_DrawHelpText();
+    }
+    else
+    {
+        V_DrawPagePatch(0, W_CacheLumpName(lumpname));
+
+        if (mapwindow)
+            memset(mapscreen, nearestblack, MAPAREA);
     }
 
     C_UpdateOverlays();
@@ -5654,7 +5652,13 @@ handlekey:
 
 bool M_Responder(event_t *ev)
 {
-    const bool  handled = M_HandleInput(ev);
+    bool    handled;
+
+    if (helpscreen && (ev->type == ev_mousewheel
+        || (ev->type == ev_mouse && (ev->data1 || ev->data2 || ev->data3))))
+        usingcontroller = false;
+
+    handled = M_HandleInput(ev);
 
     M_UpdateMenuPressFades();
     return handled;
