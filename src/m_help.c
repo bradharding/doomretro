@@ -46,26 +46,10 @@
 #include "v_data.h"
 #include "v_video.h"
 
-#define HELPWIDTH   (VANILLAWIDTH - 5)
-#define BINDLEN     192
-
 static const byte   heading[] = {   4,  80,  81,  83,  85,  87,  89,  91,  92,  95,  97,  98, 100, 102, 104, 106 };
 static const byte   brown[]   = { 213, 213,  59,  61,  63,  64,  65,  66,  68,  69,  71,  72,  73,  74,  76, 237 };
 static const byte   green[]   = { 112, 113, 114, 115, 115, 116, 117, 118, 119, 120, 120, 121, 122, 123, 123, 124 };
 static const byte   orange[]  = { 217, 217, 218, 220, 220, 220, 223, 232, 166, 166, 166, 167, 167, 239, 239, 239 };
-
-typedef struct
-{
-    const char  *key;
-    const char  *label;
-    const char  *pair;
-} helpitem_t;
-
-typedef struct
-{
-    int         y;
-    helpitem_t  items[4];
-} helprow_t;
 
 static int M_HelpText(int x, int y, const char *text, const byte *translation, int origin, int rowwidth)
 {
@@ -115,9 +99,7 @@ static int M_HelpText(int x, int y, const char *text, const byte *translation, i
 
         x += stride - 2;
 
-        if (c == ',' || c == '1' || c == '/' || c == '+')
-            x++;
-        if (c == '+' && *text != '/')
+        if (c == ',' || c == '1' || c == '/' || c == '+' || (c == '+' && *text != '/'))
             x++;
     }
 
@@ -145,66 +127,52 @@ static const char *M_ControlName(controltype_t type, int value, bool compact)
     {
         if (value == KEY_ESCAPE)
             return "ESC";
-        if (value == '`')
+        else if (value == '`')
             return "~";
-        if (value == '=')
+        else if (value == '=')
             return "+";
-        if (value == ',')
+        else if (value == ',')
             return "','";
-        if (value == '.')
+        else if (value == '.')
             return "'.'";
-        if (value == '/')
+        else if (value == '/')
             return "'/'";
     }
     else if (type == mousecontrol)
     {
         if (value == 0)
             return (compact ? "M1" : "LEFT MOUSE BUTTON");
-        if (value == 1)
+        else if (value == 1)
             return (compact ? "M2" : "RIGHT MOUSE BUTTON");
-        if (value == 2)
+        else if (value == 2)
             return (compact ? "M3" : "MIDDLE MOUSE BUTTON");
     }
     else
     {
-        switch (value)
-        {
-            case CONTROLLER_A:
-                return (compact ? "PAD A" : "A BUTTON");
-
-            case CONTROLLER_B:
-                return (compact ? "PAD B" : "B BUTTON");
-
-            case CONTROLLER_X:
-                return (compact ? "PAD X" : "X BUTTON");
-
-            case CONTROLLER_Y:
-                return (compact ? "PAD Y" : "Y BUTTON");
-
-            case CONTROLLER_START:
-                return (compact ? "START" : "START BUTTON");
-
-            case CONTROLLER_BACK:
-                return (compact ? "BACK" : "BACK BUTTON");
-
-            case CONTROLLER_LEFT_THUMB:
-                return (compact ? "LS" : "LEFT THUMBSTICK");
-
-            case CONTROLLER_RIGHT_THUMB:
-                return (compact ? "RS" : "RIGHT THUMBSTICK");
-
-            case CONTROLLER_LEFT_SHOULDER:
-                return (compact ? "LB" : "LEFT SHOULDER");
-
-            case CONTROLLER_RIGHT_SHOULDER:
-                return (compact ? "RB" : "RIGHT SHOULDER");
-
-            case CONTROLLER_LEFT_TRIGGER:
-                return (compact ? "LT" : "LEFT TRIGGER");
-
-            case CONTROLLER_RIGHT_TRIGGER:
-                return (compact ? "RT" : "RIGHT TRIGGER");
-        }
+        if (value == CONTROLLER_A)
+            return (compact ? "PAD A" : "A BUTTON");
+        else if (value == CONTROLLER_B)
+            return (compact ? "PAD B" : "B BUTTON");
+        else if (value == CONTROLLER_X)
+            return (compact ? "PAD X" : "X BUTTON");
+        else if (value == CONTROLLER_Y)
+            return (compact ? "PAD Y" : "Y BUTTON");
+        else if (value == CONTROLLER_START)
+            return (compact ? "START" : "START BUTTON");
+        else if (value == CONTROLLER_BACK)
+            return (compact ? "BACK" : "BACK BUTTON");
+        else if (value == CONTROLLER_LEFT_THUMB)
+            return (compact ? "LS" : "LEFT THUMBSTICK");
+        else if (value == CONTROLLER_RIGHT_THUMB)
+            return (compact ? "RS" : "RIGHT THUMBSTICK");
+        else if (value == CONTROLLER_LEFT_SHOULDER)
+            return (compact ? "LB" : "LEFT SHOULDER");
+        else if (value == CONTROLLER_RIGHT_SHOULDER)
+            return (compact ? "RB" : "RIGHT SHOULDER");
+        else if (value == CONTROLLER_LEFT_TRIGGER)
+            return (compact ? "LT" : "LEFT TRIGGER");
+        else if (value == CONTROLLER_RIGHT_TRIGGER)
+            return (compact ? "RT" : "RIGHT TRIGGER");
     }
 
     for (const control_t *control = controls; control->type; control++)
@@ -486,7 +454,7 @@ void M_DrawHelpText(void)
             {
                 { "+weapon1", "FISTS/CHAINSAW" },
                 { "+weapon2", "PISTOL" },
-                { "+weapon3", (doom2 ? "SHOTGUNS" : "SHOTGUN") },
+                { "+weapon3", (gamemode == commercial ? "SHOTGUNS" : "SHOTGUN") },
                 { "+weapon4", "CHAINGUN" }
             }
         },
@@ -506,8 +474,7 @@ void M_DrawHelpText(void)
         }
     };
 
-    const bool  doom2 = (gamemode == commercial);
-    const byte  *color = (doom2 ? orange : green);
+    const byte  *color = (gamemode == commercial ? orange : green);
 
     M_HelpText(0, 29, "FUNCTION KEYS", heading, 0, 0);
     M_HelpText(0, 71, "AUTOMAP", heading, 0, 0);

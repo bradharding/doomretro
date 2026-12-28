@@ -35,4 +35,20 @@
 
 #pragma once
 
+#define HELPWIDTH   (VANILLAWIDTH - 5)
+#define BINDLEN     192
+
+typedef struct
+{
+    const char  *key;
+    const char  *label;
+    const char  *pair;
+} helpitem_t;
+
+typedef struct
+{
+    int         y;
+    helpitem_t  items[4];
+} helprow_t;
+
 void M_DrawHelpText(void);
