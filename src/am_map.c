@@ -3973,6 +3973,7 @@ static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int origin
     const int   halfheight = MAPHEIGHT / 2 + offset + size / 2;
     int         x, y;
     int         dx, dy;
+    int         stepx = 0, stepy = 0;
     fixed_t     fracx, fracy;
 
     AM_MarkPosition(point, &x, &y, &fracx, &fracy);
@@ -3985,20 +3986,22 @@ static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int origin
 
     if ((int64_t)ABS(dx) * halfheight >= (int64_t)ABS(dy) * halfwidth)
     {
-        x = (dx < 0 ? -offset - size : MAPWIDTH + offset);
-        y = MAPHEIGHT / 2 - size / 2 + (int)((int64_t)dy * halfwidth / ABS(dx));
+        stepx = SIGN(dx);
+        x = (stepx < 0 ? -offset - size / 2 : MAPWIDTH + offset);
+        y = MAPHEIGHT / 2 + (int)((int64_t)dy * halfwidth / ABS(dx));
     }
     else
     {
-        x = MAPWIDTH / 2 - size / 2 + (int)((int64_t)dx * halfheight / ABS(dy));
-        y = (dy < 0 ? -offset - size : MAPHEIGHT + offset);
+        stepy = SIGN(dy);
+        x = MAPWIDTH / 2 + (int)((int64_t)dx * halfheight / ABS(dy));
+        y = (stepy < 0 ? -offset - size / 2 : MAPHEIGHT + offset);
     }
 
-    for (int row = 0; row < size; row++)
-        for (int col = 0; col < size; col++)
+    for (int depth = 0; depth < size; depth++)
+        for (int across = -(size - depth - 1); across <= size - depth - 1; across++)
         {
-            const int   sx = originx + x + col;
-            const int   sy = originy + y + row;
+            const int   sx = originx + x + depth * stepx - across * stepy;
+            const int   sy = originy + y + depth * stepy + across * stepx;
 
             if ((unsigned int)sx < (unsigned int)SCREENWIDTH
                 && (unsigned int)sy < (unsigned int)SCREENHEIGHT)
