@@ -148,6 +148,24 @@ void P_ExplodeMissile(mobj_t *mo)
     mo->tics = MAX(1, mo->tics - (M_Random() & 3));
     mo->flags &= ~MF_MISSILE;
 
+    if ((legacyofrust && mo->type == MT_EXTRA12)
+        || (id24nummobjs && mo->type == id24firstmobj + ID24_SHOCKTROOPER_HEAD_OFFSET))
+    {
+        mo->flags |= MF_CORPSE;
+        mo->flags2 = (mo->flags2 | MF2_FOOTCLIP) & ~MF2_NOLIQUIDBOB;
+        mo->geartime = MAXGEARTIME;
+        mo->floatbob = M_BigRandom() & (ANIMATEDLIQUIDDIFFS - 1);
+
+        if (!(mo->flags & MF_FUZZ))
+            mo->bloodsplats = CORPSEBLOODSPLATS;
+
+        if (r_corpses_moreblood && r_bloodsplats_max && !(mo->flags & (MF_NOBLOOD | MF_FUZZ)))
+            P_SpawnMoreBlood(mo);
+
+        if (P_IsInLiquid(mo))
+            mo->flags2 |= MF2_FEETARECLIPPED;
+    }
+
     // [BH] make explosion translucent
     if (mo->type == MT_ROCKET)
     {

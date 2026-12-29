@@ -37,6 +37,8 @@
 
 #include "doomtype.h"
 
+#define ID24_SHOCKTROOPER_HEAD_OFFSET 12
+
 // set when id24res.wad has been found and loaded
 extern bool id24res;
 extern int  id24firstmobj;
