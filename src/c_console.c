@@ -3045,14 +3045,24 @@ static void C_GetOverlayTextColors(void)
     gotoverlaytextcolors = true;
 }
 
-void C_DrawOverlayBorder(const int x, const int y, const int width, const int height, const int thickness)
+static int C_GetOverlayBorderColor(void)
 {
     C_GetOverlayTextColors();
 
+    return (overlaytextcolor == nearestblack ? nearestblack : nearestlightgray);
+}
+
+bool C_OverlayBorderHasShadow(void)
+{
+    return (r_hud_translucency && C_GetOverlayBorderColor() != overlaytextshadowcolor);
+}
+
+void C_DrawOverlayBorder(const int x, const int y, const int width, const int height, const int thickness)
+{
+    const int   color = C_GetOverlayBorderColor();
     const bool  inverted = (overlaytextcolor == nearestblack);
-    const int   color = (inverted ? nearestblack : nearestlightgray);
     const byte  *tinttab = (overlaytexttinttab && !inverted ? tinttab25 : overlaytexttinttab);
-    const bool  shadow = (r_hud_translucency && color != overlaytextshadowcolor);
+    const bool  shadow = C_OverlayBorderHasShadow();
 
     for (int col = 0; col < width; col++)
     {

@@ -3965,7 +3965,7 @@ int AM_MinimapOverlayOffset(void)
 }
 
 static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int originx, const int originy,
-    const byte *tinttab)
+    const byte *tinttab, const bool shadow)
 {
     const int   size = 3;
     const int   offset = MINIMAPBORDER + 1;
@@ -4002,6 +4002,26 @@ static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int origin
     for (int depth = 0; depth < size; depth++)
         for (int across = -(size - depth - 1); across <= size - depth - 1; across++)
         {
+            const int   px = x + depth * stepx - across * stepy;
+            const int   py = y + depth * stepy + across * stepx;
+            const int   sx = originx + px;
+            const int   sy = originy + py;
+            const int   nextdepth = depth + stepy;
+
+            if (shadow
+                && !(nextdepth >= 0 && nextdepth < size && ABS(across + stepx) <= size - nextdepth - 1)
+                && (unsigned int)sx < (unsigned int)SCREENWIDTH
+                && (unsigned int)(sy + 1) < (unsigned int)SCREENHEIGHT)
+            {
+                byte    *dot = &screens[0][(sy + 1) * SCREENWIDTH + sx];
+
+                *dot = black10[*dot];
+            }
+        }
+
+    for (int depth = 0; depth < size; depth++)
+        for (int across = -(size - depth - 1); across <= size - depth - 1; across++)
+        {
             const int   sx = originx + x + depth * stepx - across * stepy;
             const int   sy = originy + y + depth * stepy + across * stepx;
 
@@ -4017,15 +4037,18 @@ static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int origin
 
 void AM_DrawMinimap(void)
 {
-    static byte minimapscreen[MINIMAPWIDTH * MINIMAPHEIGHT];
-    const int   width = MINIMAPWIDTH;
-    const int   height = MINIMAPHEIGHT;
-    const int   x = SCREENWIDTH - OVERLAYTEXTX - width;
-    const int   y = OVERLAYTEXTY + (vid_showfps && framespersecond ?
-                    OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + OVERLAYSPACING : 0)
-                    + (showclock ? OVERLAYLINEHEIGHT + OVERLAYSPACING : 0);
-    const char  **nums = (r_detail == r_detail_low ? bigmarknums : marknums);
-    const byte  *tinttab = (r_hud_translucency ? tinttab70 : NULL);
+    static byte     minimapscreen[MINIMAPWIDTH * MINIMAPHEIGHT];
+    const int       width = MINIMAPWIDTH;
+    const int       height = MINIMAPHEIGHT;
+    const int       x = SCREENWIDTH - OVERLAYTEXTX - width;
+    const int       y = OVERLAYTEXTY + (vid_showfps && framespersecond ?
+                        OVERLAYFPSGRAPHHEIGHT + 3 + OVERLAYLINEHEIGHT + OVERLAYSPACING : 0)
+                        + (showclock ? OVERLAYLINEHEIGHT + OVERLAYSPACING : 0);
+    const char      **nums = (r_detail == r_detail_low ? bigmarknums : marknums);
+    const byte      *tinttab = (r_hud_translucency ? tinttab70 : NULL);
+    const mpoint_t  center = AM_MinimapCenter();
+    const byte      *indicatortinttab = C_GetOverlayTextTintTab();
+    const bool      indicatorshadow = C_OverlayBorderHasShadow();
 
     const struct
     {
@@ -4066,8 +4089,6 @@ void AM_DrawMinimap(void)
     m_w = FTOM(width);
     m_h = FTOM(height);
 
-    const mpoint_t center = AM_MinimapCenter();
-
     m_x = center.x - m_w / 2;
     m_y = center.y - m_h / 2;
 
@@ -4077,15 +4098,13 @@ void AM_DrawMinimap(void)
     AM_DrawMap();
     AM_DrawPlayer();
 
-    const byte *indicatortinttab = C_GetOverlayTextTintTab();
-
     for (int i = 0; i < nummarks; i++)
         if (!*mark[i].text && !AM_DrawNumberedMark(i, nums))
-            AM_DrawMinimapMarkIndicator(&mark[i], x, y, indicatortinttab);
+            AM_DrawMinimapMarkIndicator(&mark[i], x, y, indicatortinttab, indicatorshadow);
 
     for (int i = 0; i < nummarks; i++)
         if (*mark[i].text && !AM_DrawTextMark(&mark[i], -1, false))
-            AM_DrawMinimapMarkIndicator(&mark[i], x, y, indicatortinttab);
+            AM_DrawMinimapMarkIndicator(&mark[i], x, y, indicatortinttab, indicatorshadow);
 
     if (editingmark)
         AM_DrawTextMark(&pendingmark, markcaret, true);
