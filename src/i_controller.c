@@ -252,6 +252,11 @@ void I_ShutdownControllerDevice(const int id)
         I_ShutdownController();
 }
 
+SDL_GameControllerType I_GetControllerType(void)
+{
+    return (controller ? SDL_GameControllerGetType(controller) : SDL_CONTROLLER_TYPE_UNKNOWN);
+}
+
 void I_ControllerRumble(const short low, const short high)
 {
     if (!controllerrumbles || !usingcontroller)

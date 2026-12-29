@@ -35,8 +35,12 @@
 
 #pragma once
 
-#define HELPWIDTH   (VANILLAWIDTH - 5)
-#define BINDLEN     192
+#define HELPWIDTH       (VANILLAWIDTH - 5)
+#define BINDLEN         192
+
+#define HELPCIRCLE      "\1"
+#define HELPSQUARE      "\2"
+#define HELPTRIANGLE    "\3"
 
 typedef struct
 {

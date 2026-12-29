@@ -39,6 +39,7 @@
 #include "doomstat.h"
 #include "hu_stuff.h"
 #include "i_colors.h"
+#include "i_controller.h"
 #include "i_video.h"
 #include "m_controls.h"
 #include "m_help.h"
@@ -64,6 +65,8 @@ static int M_HelpText(int x, int y, const char *text, const byte *translation, i
 
         if (c == '~')
             glyph = tilde;
+        else if (c >= 1 && c <= 3)
+            glyph = playstationbuttons[c - 1];
         else if (c >= HU_FONTSTART && c <= HU_FONTEND)
             glyph = smallcharset[c - HU_FONTSTART];
         else
@@ -131,12 +134,14 @@ static const char *M_ControlName(controltype_t type, int value, bool compact)
             return "~";
         else if (value == '=')
             return "+";
-        else if (value == ',')
-            return "','";
-        else if (value == '.')
-            return "'.'";
-        else if (value == '/')
-            return "'/'";
+        else if (value == KEY_UPARROW)
+            return "UP ARROW";
+        else if (value == KEY_DOWNARROW)
+            return "DOWN ARROW";
+        else if (value == KEY_LEFTARROW)
+            return "LEFT ARROW";
+        else if (value == KEY_RIGHTARROW)
+            return "RIGHT ARROW";
     }
     else if (type == mousecontrol)
     {
@@ -149,18 +154,40 @@ static const char *M_ControlName(controltype_t type, int value, bool compact)
     }
     else
     {
+        const SDL_GameControllerType    controllertype = I_GetControllerType();
+        const bool                      playstation = (controllertype == SDL_CONTROLLER_TYPE_PS3
+                                            || controllertype == SDL_CONTROLLER_TYPE_PS4 || controllertype == SDL_CONTROLLER_TYPE_PS5);
+
         if (value == CONTROLLER_A)
-            return (compact ? "PAD A" : "A BUTTON");
+            return (playstation ? (compact ? "X" : "X BUTTON") : (compact ? "A" : "A BUTTON"));
         else if (value == CONTROLLER_B)
-            return (compact ? "PAD B" : "B BUTTON");
+            return (playstation ? (compact ? HELPCIRCLE : HELPCIRCLE " BUTTON") : (compact ? "B" : "B BUTTON"));
         else if (value == CONTROLLER_X)
-            return (compact ? "PAD X" : "X BUTTON");
+            return (playstation ? (compact ? HELPSQUARE : HELPSQUARE " BUTTON") : (compact ? "X" : "X BUTTON"));
         else if (value == CONTROLLER_Y)
-            return (compact ? "PAD Y" : "Y BUTTON");
+            return (playstation ? (compact ? HELPTRIANGLE : HELPTRIANGLE " BUTTON") : (compact ? "Y" : "Y BUTTON"));
         else if (value == CONTROLLER_START)
-            return (compact ? "START" : "START BUTTON");
+        {
+            if (controllertype == SDL_CONTROLLER_TYPE_PS4 || controllertype == SDL_CONTROLLER_TYPE_PS5)
+                return (compact ? "OPTIONS" : "OPTIONS BUTTON");
+            else if (controllertype == SDL_CONTROLLER_TYPE_XBOXONE)
+                return (compact ? "MENU" : "MENU BUTTON");
+            else
+                return (compact ? "START" : "START BUTTON");
+        }
         else if (value == CONTROLLER_BACK)
-            return (compact ? "BACK" : "BACK BUTTON");
+        {
+            if (controllertype == SDL_CONTROLLER_TYPE_PS3)
+                return (compact ? "SELECT" : "SELECT BUTTON");
+            else if (controllertype == SDL_CONTROLLER_TYPE_PS4)
+                return (compact ? "SHARE" : "SHARE BUTTON");
+            else if (controllertype == SDL_CONTROLLER_TYPE_PS5)
+                return (compact ? "CREATE" : "CREATE BUTTON");
+            else if (controllertype == SDL_CONTROLLER_TYPE_XBOXONE)
+                return (compact ? "VIEW" : "VIEW BUTTON");
+            else
+                return (compact ? "BACK" : "BACK BUTTON");
+        }
         else if (value == CONTROLLER_LEFT_THUMB)
             return (compact ? "LS" : "LEFT THUMBSTICK");
         else if (value == CONTROLLER_RIGHT_THUMB)
