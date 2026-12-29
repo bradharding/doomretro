@@ -42,6 +42,7 @@
   * A new `+quickswitch` action that switches to the last weapon the player had equipped.
   These actions are all unbound by default, but can be bound to a control using the `bind` CCMD.
 * Individual lump files (with the extension `.lmp`) can now be loaded, by either specifying them on the command-line, putting them in the `autoload` folder, or selecting them in the WAD launcher.
+* Files are now autoloaded from the subfolders `all-all`, `doom-all`, `doom1-all` and `doom2-all`, if present in the `autoload` folder.
 * A text caret better resembling the text it accompanies is now displayed when editing a savegame description in the save game menu.
 * When selecting a savegame description in the save game menu with the mouse, the text caret is now positioned at the end of the description if it is updated to the name of the current map.
 * A bug is fixed whereby a savegame description wouldn’t be updated to the name of the current map when selecting it in the save game menu in some instances.
@@ -76,9 +77,10 @@
   * A more modern player arrow is now displayed. This can be disabled using the new `am_playerarrow` CVAR, which is `modern` by default and `vanilla` when vanilla mode is enabled.
   * The `am_author` CVAR has been renamed `author`, and can be used to disable the display of the author’s name in the automap, console and intermission screen.
   * A bug is fixed whereby the effects of changing the `am_forcepalette` CVAR in the console wouldn’t be immediate unless the automap was open.
-* A minimap can now be displayed in the top right corner of the screen while playing a game using the new `am_minimap` CVAR, which is `off` by default and when vanilla mode is enabled.
+* A minimap can now be displayed in the top right corner of the screen while playing a game using the new `am_minimap` CVAR, which is `off` by default and when vanilla mode is enabled. While the minimap is displayed, many controls that are only usually available in the automap are available, provided they don’t conflict with any other controls. Indicators are displayed around the edges of the minimap pointing in the direction of any marks added by the player.
+* The help screen is now dynamically generated based on the controls currently bound to actions. Actions bound to controllers are now only shown when a controller is connected.
 * The help screen can no longer be opened by pressing the <kbd><b>F1</b></kbd> key while the console is open.
-* Further improvements have been made to the support of [*Freedoom: Phase 1*](https://freedoom.github.io/), [*Freedoom: Phase 2*](https://freedoom.github.io/), [*Chex Quest*](https://doomwiki.org/wiki/Chex_Quest), [*Chex Quest 2*](https://doomwiki.org/wiki/Chex_Quest#Chex_Quest_2) and [*HacX: Twitch ’n Kill*](http://www.drnostromo.com/hacx/).
+* Further improvements have been made to the support of [*Legacy Of Rust*](https://doomwiki.org/wiki/Legacy_of_Rust), [*Freedoom: Phase 1*](https://freedoom.github.io/), [*Freedoom: Phase 2*](https://freedoom.github.io/), [*Chex Quest*](https://doomwiki.org/wiki/Chex_Quest), [*Chex Quest 2*](https://doomwiki.org/wiki/Chex_Quest#Chex_Quest_2) and [*HacX: Twitch ’n Kill*](http://www.drnostromo.com/hacx/).
 * Partial support has been added for the [*MBF*](https://doomwiki.org/wiki/MBF)-compatible [`OPTIONS`](https://doomwiki.org/wiki/OPTIONS) lump, so far allowing a PWAD to specify the colors to be used in the automap.
 * The finale text’s background when playing [*SIGIL*](https://romero.com/sigil) now appears correctly.
 * The correct credits screen now appears when [*Master Levels*](https://www.doomwiki.org/wiki/Master_Levels_for_Doom_II) has been loaded.
@@ -88,6 +90,7 @@
   * If found, `id24res.wad` is now loaded automatically, allowing *ID24*-compatible things to be spawned. If an incinerator or calamity blade is spawned, an expanded status bar is displayed to accommodate the extra weapons and ammo.
   * Line specials 2,082 to 2,086, used for scrolling textures, are now supported.
   * Specifying a thing number with `BOSSACTION`, or an editor thing number with `BOSSACTIONEDNUM`, in a `MAPINFO` lump is now supported.
+  * The decapitated heads of shocktroopers are now treated like the rest of their corpses.
 * A weapon carousel is now displayed when the player changes their weapon:
   * This carousel can be disabled using the new `weaponcarousel` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
   * The icons in the carousel are generated based on the pickup sprites of the player’s weapons, and may be overridden by `SM*` lumps (such as those present in [`extras.wad`](https://doomwiki.org/wiki/Extras.wad)).
@@ -206,7 +209,7 @@
 * Your health, armor and ammo in the status bar and widescreen heads-up display can be colored dynamically, a feature from the original [*BOOM*](https://doomwiki.org/wiki/Boom) source port, by enabling the new `colorednumbers` CVAR, which is `off` by default and when vanilla mode is enabled.
 * Improvements have been made to the FPS graph displayed when the `vid_showfps` CVAR is `on`.
 * The number of times the console has been opened is now displayed by the `playerstats` CCMD.
-* Milestones can now be displayed when the player kills all monsters, picks up all items or finds all secrets in the current map. This can be disabled using the new `milestones` CVAR, which is `off` by default and when vanilla mode is enabled.
+* Milestones can now be displayed when the player kills all monsters, picks up all items or finds all secrets in the current map. This can be enabled using the new `milestones` CVAR, which is `off` by default and when vanilla mode is enabled.
 
 ![](https://github.com/bradharding/www.doomretro.com/raw/master/wiki/bigdivider.png)
 
