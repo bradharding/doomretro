@@ -3988,12 +3988,14 @@ static void AM_DrawMinimapMarkIndicator(const am_mark_t *point, const int origin
     {
         stepx = SIGN(dx);
         x = (stepx < 0 ? -offset - size / 2 : MAPWIDTH + offset);
-        y = MAPHEIGHT / 2 + (int)((int64_t)dy * halfwidth / ABS(dx));
+        y = BETWEEN(-MINIMAPBORDER + size, MAPHEIGHT / 2 + (int)((int64_t)dy * halfwidth / ABS(dx)),
+            MAPHEIGHT + MINIMAPBORDER - size - 1);
     }
     else
     {
         stepy = SIGN(dy);
-        x = MAPWIDTH / 2 + (int)((int64_t)dx * halfheight / ABS(dy));
+        x = BETWEEN(-MINIMAPBORDER + size, MAPWIDTH / 2 + (int)((int64_t)dx * halfheight / ABS(dy)),
+            MAPWIDTH + MINIMAPBORDER - size - 1);
         y = (stepy < 0 ? -offset - size / 2 : MAPHEIGHT + offset);
     }
 
