@@ -2471,6 +2471,39 @@ static void C_UnbindDuplicates(const int keep, const controltype_t type, const i
     }
 }
 
+static bool C_IsValidBinding(const char *string)
+{
+    char    *validation = M_StringDuplicate(string);
+    char    *command = validation;
+    bool    valid = true;
+    bool    inquotes = false;
+
+    for (char *p = validation; ; p++)
+    {
+        if (*p == '"')
+            inquotes = !inquotes;
+
+        if (!*p || (*p == ';' && !inquotes))
+        {
+            const char  end = *p;
+            char        *trimmed = trimleadingwhitespace(command);
+
+            *p = '\0';
+
+            if (*trimmed && !C_ValidateInput(trimmed))
+                valid = false;
+
+            if (!end || !valid)
+                break;
+
+            command = p + 1;
+        }
+    }
+
+    free(validation);
+    return valid;
+}
+
 void bindfunc2(char *cmd, char *parms)
 {
     int         i = 0;
@@ -2747,6 +2780,18 @@ void bindfunc2(char *cmd, char *parms)
                     return;
                 }
 
+                if (controls[i].type != keyboardcontrol && controls[i].type != mousecontrol)
+                {
+                    C_Warning(0, "Only actions can be bound to the " BOLD("%s") " control.", controls[i].control);
+                    return;
+                }
+
+                if (!nobindoutput && !C_IsValidBinding(parm2))
+                {
+                    C_Warning(0, BOLD("\"%s\"") " isn't valid!", parm2);
+                    return;
+                }
+
                 if (controls[i].type == keyboardcontrol)
                 {
                     M_StringCopy(keyactionlist[controls[i].value], parm2, sizeof(keyactionlist[0]));
@@ -2754,38 +2799,7 @@ void bindfunc2(char *cmd, char *parms)
 
                     if (!nobindoutput)
                     {
-                        char    *validation = M_StringDuplicate(parm2);
-                        char    *command = validation;
-                        bool    valid = true;
-                        bool    inquotes = false;
-
-                        for (char *p = validation; ; p++)
-                        {
-                            if (*p == '"')
-                                inquotes = !inquotes;
-
-                            if (!*p || (*p == ';' && !inquotes))
-                            {
-                                const char  end = *p;
-                                char        *trimmed = trimleadingwhitespace(command);
-
-                                *p = '\0';
-
-                                if (*trimmed && !C_ValidateInput(trimmed))
-                                    valid = false;
-
-                                if (!end || !valid)
-                                    break;
-
-                                command = p + 1;
-                            }
-                        }
-
-                        free(validation);
-
-                        if (!valid)
-                            C_Warning(0, BOLD("\"%s\"") " isn't valid!", parm2);
-                        else if (strlen(controls[i].control) == 1)
+                        if (strlen(controls[i].control) == 1)
                             C_Output(BOLD("\"%s\"") " was bound to the " BOLD("\x91%s\x92") " key.",
                                 parm2, controls[i].control);
                         else
@@ -2793,7 +2807,7 @@ void bindfunc2(char *cmd, char *parms)
                                 parm2, controls[i].control);
                     }
                 }
-                else if (controls[i].type == mousecontrol)
+                else
                 {
                     M_StringCopy(mouseactionlist[controls[i].value], parm2, sizeof(mouseactionlist[0]));
                     M_SaveCVARs();
@@ -2801,11 +2815,6 @@ void bindfunc2(char *cmd, char *parms)
                     if (!nobindoutput)
                         C_Output(BOLD("\"%s\"") " was bound to the " BOLD("%s") " control.",
                             parm2, controls[i].control);
-                }
-                else
-                {
-                    C_Warning(0, "Only actions can be bound to the " BOLD("%s") " control.", controls[i].control);
-                    return;
                 }
             }
         }
@@ -7044,7 +7053,7 @@ static bool namefunc1(char *cmd, char *parms)
         return true;
 
     if (gamestate != GS_LEVEL)
-        return false;
+        return validatinginput;
 
     if (M_StringStartsWith(parms, "player"))
     {
@@ -10219,7 +10228,7 @@ static bool spawnfunc1(char *cmd, char *parms)
     bool    result = false;
     char    *parm = removenonalpha(parms);
 
-    if (!*parm)
+    if (!*parm || (validatinginput && gamestate != GS_LEVEL))
     {
         free(parm);
         return true;
@@ -12119,7 +12128,8 @@ static bool armortypefunc1(char *cmd, char *parms)
 {
     const int   value = C_LookupValueFromAlias(parms, ARMORTYPEVALUEALIAS);
 
-    return (!*parms || (value != INT_MIN && gamestate == GS_LEVEL && (viewplayer->armor || value != armortype_blue)));
+    return (!*parms || (value != INT_MIN
+        && (validatinginput || (gamestate == GS_LEVEL && (viewplayer->armor || value != armortype_blue)))));
 }
 
 static void armortypefunc2(char *cmd, char *parms)
