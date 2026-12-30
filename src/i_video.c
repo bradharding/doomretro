@@ -2533,9 +2533,9 @@ static void SetVideoMode(const bool createwindow, const bool output, const bool 
             C_Output("There is no gamma correction.");
         else
         {
-            char    buffer[16];
+            char    temp[16];
 
-            C_Output("The gamma correction level is %s.", I_FormatGamma(r_gamma, buffer, sizeof(buffer)));
+            C_Output("The gamma correction level is %s.", I_FormatGamma(r_gamma, temp, sizeof(temp)));
         }
     }
 
@@ -2849,7 +2849,7 @@ void I_SetGamma(const float value)
 }
 
 // Formats a gamma level to two decimal places, except for whole numbers (e.g. 0.90, 1.10 and 2.0).
-const char *I_FormatGamma(const float value, char *buffer, const size_t size)
+const char *I_FormatGamma(const float value, char *buffer, const int size)
 {
     size_t  len;
 

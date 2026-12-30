@@ -3268,8 +3268,6 @@ static void C_UpdateFPSOverlay(void)
     int                 graphwidth;
     int                 graphx;
     int                 graphy = OVERLAYTEXTY + 1;
-    int                 prevpx = -1;
-    int                 prevpy = -1;
     int                 visiblecount;
     int                 firstpoint;
 
@@ -3348,6 +3346,9 @@ static void C_UpdateFPSOverlay(void)
         || overlaytextcolor != previousoverlaytextcolor || fpshistorygeneration != previousgraphgeneration
         || graphmin != previousgraphmin || graphmax != previousgraphmax)
     {
+        int prevpx = -1;
+        int prevpy = -1;
+
         for (int yy = graphy; yy < graphy + OVERLAYFPSGRAPHHEIGHT + 1; yy++)
             for (int xx = graphx; xx < graphx + graphwidth; xx++)
                 tempscreen2[yy * SCREENWIDTH + xx] = PINK1;

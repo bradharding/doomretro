@@ -102,7 +102,10 @@ static int M_HelpText(int x, int y, const char *text, const byte *translation, i
 
         x += stride - 2;
 
-        if (c == ',' || c == '1' || c == '/' || c == '+' || (c == '+' && *text != '/'))
+        if (c == ',' || c == '1' || c == '/' || c == '+')
+            x++;
+
+        if (c == '+' && *text != '/')
             x++;
     }
 
