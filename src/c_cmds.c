@@ -11444,7 +11444,8 @@ static bool floatfunc1(char *cmd, char *parms)
 
             M_StringReplaceAll(parms, ",", "", false);
 
-            return (sscanf(parms, "%10f", &value) == 1);
+            return (sscanf(parms, "%10f", &value) == 1
+                && value >= consolecmds[i].minimumvalue && value <= consolecmds[i].maximumvalue);
         }
 
     return false;
