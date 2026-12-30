@@ -109,6 +109,7 @@ void I_RestoreMousePointerPosition(void);
 void GetWindowPosition(void);
 bool ParseWindowSize(const char *size, int *width, int *height);
 void GetWindowSize(void);
+int I_GetMenuMouseX(void);
 void GetScreenResolution(void);
 
 // Takes full 8 bit values.

@@ -118,6 +118,9 @@ static menu_t           *pressedslider;
 static int              pressedslideritem;
 static int              sliderinput;
 static int              slidercontrol;
+static menu_t           *draggedslidermenu;
+static int              draggedslideritem;
+static bool             draggedsliderchanged;
 static int              pressinput;
 static int              presscontrol;
 static int              presskey;
@@ -212,6 +215,7 @@ static void M_SfxVol(int choice);
 static void M_MusicVol(int choice);
 static void M_ChangeDetail(int choice);
 static void M_SizeDisplay(int choice);
+static float M_ScreenSizeSliderDot(void);
 static void M_Sound(int choice);
 
 static void M_LoadSelect(int choice);
@@ -2570,8 +2574,7 @@ static void M_DrawOptions(void)
                 s_M_HIGH, (fade > 0), true);
     }
 
-    dot = (float)(r_screensize + (r_screensize < r_screensize_max - 1 ? 0 :
-        (r_screensize == r_screensize_max - 1 ? I_GetWidescreenTarget() : 1 + !r_hud)));
+    dot = M_ScreenSizeSliderDot();
     OptionsMenu[option_empty1].sliderx = MAXWIDESCREENDELTA
         + OptionsDef.x - 1 + 8 + (int)(dot * 6.54f) + 2;
     OptionsMenu[option_empty1].width = 16 * 8 + 12;
@@ -3709,6 +3712,101 @@ static bool M_SliderControllerHeld(void)
         || controllerthumbRX > CONTROLLER_THUMB_THRESHOLD);
 }
 
+static float M_ScreenSizeSliderDot(void)
+{
+    return (float)(r_screensize + (r_screensize < r_screensize_max - 1 ? 0 :
+        (r_screensize == r_screensize_max - 1 ? I_GetWidescreenTarget() : 1 + !r_hud)));
+}
+
+static void M_DragSlider(int x)
+{
+    if (draggedslidermenu == &SoundDef)
+    {
+        const int   left = MAXWIDESCREENDELTA + SoundDef.x + 10;
+        const int   volume = BETWEEN(0, (x - left + 2) / 4, 31);
+
+        if (draggedslideritem == sfx_vol)
+        {
+            if (nosfx || volume == sfxvolume)
+                return;
+
+            sfxvolume = volume;
+            S_SetSfxVolume(sfxvolume * (MIX_MAX_VOLUME - 1) / 31);
+            s_sfxvolume = sfxvolume * 100 / 31;
+            C_PercentCVAROutput(stringize(s_sfxvolume), s_sfxvolume);
+        }
+        else
+        {
+            if (nomusic || volume == musicvolume)
+                return;
+
+            musicvolume = volume;
+            S_LowerMusicVolume();
+            s_musicvolume = musicvolume * 100 / 31;
+            C_PercentCVAROutput(stringize(s_musicvolume), s_musicvolume);
+        }
+
+        M_SliderSound();
+        draggedsliderchanged = true;
+    }
+    else
+    {
+        const int   left = MAXWIDESCREENDELTA + OptionsDef.x + 12;
+
+        if (draggedslideritem == scrnsize)
+        {
+            while (true)
+            {
+                const float dot = M_ScreenSizeSliderDot();
+                const int   distance = x - (left + (int)(dot * 6.54f));
+
+                if (ABS(distance) <= 3)
+                    break;
+
+                M_SizeDisplay(distance > 0);
+
+                if (M_ScreenSizeSliderDot() == dot)
+                    break;
+            }
+        }
+        else
+        {
+            const float sensitivity = (float)BETWEEN((int)m_sensitivity_horizontal_min,
+                            (int)roundf((x - left) * m_sensitivity_horizontal_max / 128.0f) * 2,
+                            (int)m_sensitivity_horizontal_max);
+
+            if (sensitivity == m_sensitivity_horizontal)
+                return;
+
+            m_sensitivity_horizontal = sensitivity;
+            C_IntegerCVAROutputNoRepeat(stringize(m_sensitivity_horizontal), (int)m_sensitivity_horizontal);
+            M_SliderSound();
+            draggedsliderchanged = true;
+        }
+    }
+}
+
+static void M_EndSliderDrag(void)
+{
+    if (draggedsliderchanged)
+        M_SaveCVARs();
+
+    draggedslidermenu = NULL;
+    draggedsliderchanged = false;
+}
+
+static void M_UpdateSliderDrag(bool buttonheld, int x)
+{
+    if (!draggedslidermenu)
+        return;
+
+    if (!buttonheld || !windowfocused || !menuactive || currentmenu != draggedslidermenu
+        || messagetoprint || consoleactive)
+        M_EndSliderDrag();
+    else
+        M_DragSlider(x);
+}
+
 static void M_DeferMenuItemActivation(const event_t *ev, const int key, const bool withmouse)
 {
     pendingactivation = true;
@@ -4071,7 +4169,10 @@ static bool M_HandleInput(event_t *ev)
         leftbuttondown = leftbutton;
         newmenupress = newleftbuttonpress;
 
-        if (menuhighlight && !vanilla && newleftbuttonpress && m_pointer && menuactive && !messagetoprint
+        if (newleftbuttonpress || !leftbutton)
+            M_EndSliderDrag();
+
+        if (newleftbuttonpress && m_pointer && menuactive && !messagetoprint
             && !consoleactive && (currentmenu == &OptionsDef || currentmenu == &SoundDef))
             for (int i = 0; i < currentmenu->numitems; i++)
             {
@@ -4081,12 +4182,34 @@ static bool M_HandleInput(event_t *ev)
                     && ev->data2 >= menuitem->x && ev->data2 < menuitem->x + menuitem->width
                     && ev->data3 >= menuitem->y && ev->data3 < menuitem->y + menuitem->height)
                 {
-                    pressedslider = currentmenu;
-                    pressedslideritem = i - 1;
-                    sliderinput = ev_mouse;
+                    draggedslidermenu = currentmenu;
+                    draggedslideritem = i - 1;
+
+                    if (menuhighlight && !vanilla)
+                    {
+                        pressedslider = currentmenu;
+                        pressedslideritem = i - 1;
+                        sliderinput = ev_mouse;
+                    }
+
                     break;
                 }
             }
+
+        if (draggedslidermenu && currentmenu == draggedslidermenu)
+        {
+            const int   old = itemon;
+
+            itemon = draggedslideritem + 1;
+
+            if (itemon != old)
+                M_StartHighlightFade(old);
+
+            usingmouse = true;
+            usingcontroller = false;
+            M_UpdateSliderDrag(true, ev->data2);
+            return true;
+        }
 
         if (pressedmenu)
         {
@@ -5793,6 +5916,9 @@ void M_Drawer(void)
     if (!menuhighlight || vanilla || !windowfocused || !menuactive || messagetoprint || consoleactive
         || currentmenu != pressedslider || (sliderinput == ev_controller && !M_SliderControllerHeld()))
         pressedslider = NULL;
+
+    if (draggedslidermenu && !(draggedslidermenu == &OptionsDef && draggedslideritem == scrnsize))
+        M_UpdateSliderDrag(true, I_GetMenuMouseX());
 
     if (!windowfocused || !messagetoprint || !quitmessagebuttons || consoleactive)
         pressedmessagebutton = -1;

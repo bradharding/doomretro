@@ -767,6 +767,17 @@ static int AccelerateMouse(int value)
     return (value < -10 ? value * 2 + 10 : (value < 10 ? value : value * 2 - 10));
 }
 
+int I_GetMenuMouseX(void)
+{
+    int x;
+
+    SDL_PumpEvents();
+    SDL_GetMouseState(&x, NULL);
+
+    return (vid_widescreen ? (x - dest_rect.x) * SCREENWIDTH / dest_rect.w / 2 :
+        x * WIDESCREENWIDTH / displaywidth / 2);
+}
+
 static void I_ReadMouse(void)
 {
     int                 x, y;
