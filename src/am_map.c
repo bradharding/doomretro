@@ -718,6 +718,35 @@ void AM_ToggleFullzoom(void)
     }
 }
 
+void AM_GetZoom(fixed_t *scale, fixed_t *minimap, fixed_t *minimaprestore)
+{
+    *scale = (lastlevel == gamemap && lastepisode == gameepisode ? scale_mtof : 0);
+    *minimap = minimapscale;
+    *minimaprestore = minimaprestorescale;
+}
+
+void AM_SetZoom(const fixed_t scale, const fixed_t minimap, const fixed_t minimaprestore)
+{
+    minimapscale = BETWEEN(MINIMAPMINSCALE, minimap, MINIMAPMAXSCALE);
+    minimaprestorescale = (minimaprestore ? BETWEEN(MINIMAPMINSCALE, minimaprestore, MINIMAPMAXSCALE) : 0);
+
+    if (scale <= 0)
+        return;
+
+    if (lastlevel != gamemap || lastepisode != gameepisode)
+    {
+        AM_LevelInit();
+        lastlevel = gamemap;
+        lastepisode = gameepisode;
+    }
+
+    bigstate = false;
+    scale_mtof = BETWEEN(min_scale_mtof, scale, max_scale_mtof);
+    scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
+    AM_ActivateNewScale();
+    AM_InitPixelSize();
+}
+
 void AM_ToggleFollowMode(const bool value)
 {
     if ((am_followmode = value))

@@ -85,6 +85,8 @@ void AM_ToggleRotateMode(const bool value);
 void AM_ToggleZoomOut(void);
 void AM_ToggleZoomIn(void);
 void AM_ToggleFullzoom(void);
+void AM_GetZoom(fixed_t *scale, fixed_t *minimap, fixed_t *minimaprestore);
+void AM_SetZoom(const fixed_t scale, const fixed_t minimap, const fixed_t minimaprestore);
 
 // Called to force the automap to quit if the level is completed while it is up.
 void AM_Stop(void);

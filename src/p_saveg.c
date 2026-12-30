@@ -60,6 +60,7 @@
 
 #define SAVEGAME_EOF    0x1D
 #define SAVEGAME_MAGIC  "DRSG"
+#define SAVEGAME_ZOOM   0x5A
 #define TARGETLIMIT     4192
 
 typedef enum
@@ -2081,6 +2082,10 @@ void P_UnarchiveSpecials(void)
 //
 void P_ArchiveMap(void)
 {
+    fixed_t scale;
+    fixed_t minimap;
+    fixed_t minimaprestore;
+
     saveg_write_bool(automapactive);
     saveg_write32(nummarks);
 
@@ -2099,6 +2104,12 @@ void P_ArchiveMap(void)
             saveg_write32(breadcrumb[i].x);
             saveg_write32(breadcrumb[i].y);
         }
+
+    AM_GetZoom(&scale, &minimap, &minimaprestore);
+    saveg_write8(SAVEGAME_ZOOM);
+    saveg_write32(scale);
+    saveg_write32(minimap);
+    saveg_write32(minimaprestore);
 }
 
 //
@@ -2106,6 +2117,8 @@ void P_ArchiveMap(void)
 //
 void P_UnarchiveMap(void)
 {
+    long    position;
+
     if ((automapactive = saveg_read_bool()) || mapwindow)
         AM_Start(automapactive);
 
@@ -2134,4 +2147,17 @@ void P_UnarchiveMap(void)
             breadcrumb[i].y = saveg_read32();
         }
     }
+
+    position = ftell(save_stream);
+
+    if (saveg_read8() == SAVEGAME_ZOOM)
+    {
+        const fixed_t   scale = saveg_read32();
+        const fixed_t   minimap = saveg_read32();
+        const fixed_t   minimaprestore = saveg_read32();
+
+        AM_SetZoom(scale, minimap, minimaprestore);
+    }
+    else
+        fseek(save_stream, position, SEEK_SET);
 }

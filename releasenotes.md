@@ -73,6 +73,7 @@
   * Improvements have been made to panning around the automap using the mouse when the `m_pointer` CVAR is `on`.
   * Thick walls can now be disabled using the new `am_thickwalls` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
   * Thick walls are now displayed when the `r_detail` CVAR is `low`.
+  * The zoom level is now saved in savegames.
   * The aspect ratio of the external automap when the `am_external` CVAR is `on` is now consistent with the main display, and is corrected in the same way as the regular automap when the `am_correctaspectratio` CVAR is `on`.
   * A more modern player arrow is now displayed. This can be disabled using the new `am_playerarrow` CVAR, which is `modern` by default and `vanilla` when vanilla mode is enabled.
   * The `am_author` CVAR has been renamed `author`, and can be used to disable the display of the author’s name in the automap, console and intermission screen.
