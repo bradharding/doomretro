@@ -9341,19 +9341,16 @@ static void resetfunc2(char *cmd, char *parms)
 
                 if (*(int *)consolecmds[i].variable != (int)consolecmds[i].defaultnumber)
                 {
-                    char    *temp3 = M_StringJoin(name, " ", temp2, NULL);
+                    char    *temp3 = M_StringJoin(name, " ", temp1, NULL);
 
                     C_ExecuteInput(temp3);
                     C_Output("The " BOLD("%s") " CVAR has been reset to its default of %s.",
-                        name, temp1);
+                        name, temp2);
 
                     free(temp3);
                 }
-                else if (M_StringCompare(temp1, "auto"))
-                    C_Warning(0, CVARSAMEDEFAULTWARNING, name, temp1);
                 else
-                    C_Warning(0, "The " BOLD("%s") " CVAR is already set to its default of %s!",
-                        name, temp1);
+                    C_Warning(0, CVARSAMEDEFAULTWARNING, name, temp2);
 
                 free(temp2);
                 free(temp1);
