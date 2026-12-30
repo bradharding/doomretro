@@ -647,6 +647,7 @@ static void vid_showfpsfunc2(char *cmd, char *parms);
 static void vid_vsyncfunc2(char *cmd, char *parms);
 static void vid_widescreenfunc2(char *cmd, char *parms);
 static void vid_windowposfunc2(char *cmd, char *parms);
+static bool vid_windowsizefunc1(char *cmd, char *parms);
 static void vid_windowsizefunc2(char *cmd, char *parms);
 static bool weaponfunc1(char *cmd, char *parms);
 static void weaponfunc2(char *cmd, char *parms);
@@ -1338,7 +1339,7 @@ consolecmd_t consolecmds[] =
     OTHERCVAR(vid_windowpos, "", vid_windowposition, nullfunc1, vid_windowposfunc2,
         "The position of the window on the desktop (" BOLD("centered") " or " BOLD("("
         ITALICS("x") BOLD(",") ITALICS("y") ")") ")."),
-    OTHERCVAR(vid_windowsize, "", "", nullfunc1, vid_windowsizefunc2,
+    OTHERCVAR(vid_windowsize, "", "", vid_windowsizefunc1, vid_windowsizefunc2,
         "The size of the window on the desktop (" BOLD(ITALICS("width") "\xD7" ITALICS("height")) ")."),
 #if defined(_WIN32)
     STRCVAR(wad, "", "", nullfunc1, strfunc2, CF_READONLY, MAX_PATH,
@@ -2243,7 +2244,9 @@ void aliasfunc2(char *cmd, char *parms)
     M_StripQuotes(parm1);
 
     for (int i = 0; *consolecmds[i].name; i++)
-        if (M_StringCompare(parm1, consolecmds[i].name))
+        if (M_StringCompare(parm1, consolecmds[i].name)
+            || M_StringCompare(parm1, consolecmds[i].altspelling)
+            || M_StringCompare(parm1, consolecmds[i].alternate))
         {
             C_Warning(0, "An alias can't be the same as an existing CVAR or CCMD.");
             return;
@@ -2823,7 +2826,7 @@ void bindfunc2(char *cmd, char *parms)
     {
         while (*actions[action].action)
         {
-            if (M_StringCompare(parms, actions[action].action))
+            if (M_StringCompare(parms, actions[action].action) || M_StringCompare(parms, actions[action].oldaction))
             {
                 if (actions[action].keyboard1 && *(int *)actions[action].keyboard1)
                 {
@@ -14078,6 +14081,14 @@ static void vid_windowposfunc2(char *cmd, char *parms)
 //
 // vid_windowsize CVAR
 //
+static bool vid_windowsizefunc1(char *cmd, char *parms)
+{
+    int width;
+    int height;
+
+    return (!*parms || ParseWindowSize(parms, &width, &height));
+}
+
 static void vid_windowsizefunc2(char *cmd, char *parms)
 {
     if (*parms)

@@ -69,6 +69,8 @@
 
 #define MAXMOUSEBUTTONS     8
 
+#define MAXWINDOWDIMENSION  16384
+
 #define GAMMALEVELS         21
 
 #define PILLARBOXANIMTIME   250
@@ -105,6 +107,7 @@ void I_SaveMousePointerPosition(void);
 void I_RestoreMousePointerPosition(void);
 
 void GetWindowPosition(void);
+bool ParseWindowSize(const char *size, int *width, int *height);
 void GetWindowSize(void);
 void GetScreenResolution(void);
 

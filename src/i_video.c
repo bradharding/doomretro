@@ -1922,20 +1922,36 @@ void GetWindowPosition(void)
     }
 }
 
+bool ParseWindowSize(const char *size, int *width, int *height)
+{
+    char    string1[11] = "";
+    char    string2[11] = "";
+    char    *temp1;
+    char    *temp2;
+    int     length = 0;
+
+    if (sscanf(size, "%10[0-9,]%*1[xX]%10[0-9,]%n", string1, string2, &length) != 2 || size[length])
+        return false;
+
+    temp1 = uncommify(string1);
+    temp2 = uncommify(string2);
+    *width = strtol(temp1, NULL, 10);
+    *height = strtol(temp2, NULL, 10);
+    free(temp1);
+    free(temp2);
+
+    return (*width > 0 && *width <= MAXWINDOWDIMENSION && *height > 0 && *height <= MAXWINDOWDIMENSION);
+}
+
 void GetWindowSize(void)
 {
-    char    width[11] = "";
-    char    height[11] = "";
+    int width;
+    int height;
 
-    if (sscanf(vid_windowsize, "%10[^x]x%10[^x]", width, height) == 2)
+    if (ParseWindowSize(vid_windowsize, &width, &height))
     {
-        char    *temp1 = uncommify(width);
-        char    *temp2 = uncommify(height);
-
-        windowwidth = strtol(temp1, NULL, 10);
-        windowheight = strtol(temp2, NULL, 10);
-        free(temp1);
-        free(temp2);
+        windowwidth = width;
+        windowheight = height;
     }
     else
     {
