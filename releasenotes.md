@@ -132,7 +132,6 @@
 * When the player tries to open a [*BOOM*](https://doomwiki.org/wiki/Boom)-compatible generalized locked door that requires 3 keys, each a different color, now only the correct keys flash in the status bar and widescreen HUD when the `flashkeys` CVAR is `on`.
 * The mouse pointer is now displayed when moving the mouse on the intermission or finale screens and the `m_pointer` CVAR is `on`.
 * Improvements have been made to the interpolation of moving sectors, and the things on them, when the `vid_capfps` CVAR is a value other than `35`.
-* The `give` CCMD can no longer be used when the player is dead.
 * If the `s_musicvolume` CVAR is bound to a control using the `bind` CCMD, the change in volume is now immediate when pressing that control during a game.
 * When the `+prevweapon` or `+nextweapon` actions are bound to a mouse button using the `bind` CCMD, they no longer trigger repeatedly.
 * The rise of the player’s weapon up from the bottom of the screen at the start of each map is now smoother.

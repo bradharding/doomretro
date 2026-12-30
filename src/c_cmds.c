@@ -8657,7 +8657,7 @@ static void C_PlayerStats_NoGame(void)
 
     if (!M_StringCompare(s_KILLED, s_GIBBED))
     {
-        temp1 = commify(viewplayer->monstersgibbed);
+        temp1 = commify(stat_monstersgibbed);
         C_TabbedOutput(tabs, "Monsters %s\t\x96\t%s", s_GIBBED, temp1);
         free(temp1);
     }
