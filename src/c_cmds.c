@@ -3702,6 +3702,21 @@ static void freezefunc2(char *cmd, char *parms)
 //
 // give CCMD
 //
+static bool isgivekeyword(const char *parm)
+{
+    return (M_StringCompare(parm, "all") || M_StringCompare(parm, "everything")
+        || M_StringCompare(parm, "health") || M_StringCompare(parm, "fullhealth")
+        || M_StringCompare(parm, "weapons") || M_StringCompare(parm, "allweapons")
+        || M_StringCompare(parm, "ammo") || M_StringCompare(parm, "fullammo")
+        || M_StringCompare(parm, "ammunition") || M_StringCompare(parm, "fullammunition")
+        || M_StringCompare(parm, "armor") || M_StringCompare(parm, "fullarmor")
+        || M_StringCompare(parm, "armour") || M_StringCompare(parm, "fullarmour")
+        || M_StringCompare(parm, "keys") || M_StringCompare(parm, "allkeys")
+        || M_StringCompare(parm, "keycards") || M_StringCompare(parm, "allkeycards")
+        || M_StringCompare(parm, "skullkeys") || M_StringCompare(parm, "allskullkeys")
+        || M_StringCompare(parm, "pistol") || M_StringCompare(parm, "powerups"));
+}
+
 static bool givefunc1(char *cmd, char *parms)
 {
     bool    result = false;
@@ -3713,17 +3728,7 @@ static bool givefunc1(char *cmd, char *parms)
         return true;
     }
 
-    if (M_StringCompare(parm, "all") || M_StringCompare(parm, "everything")
-        || M_StringCompare(parm, "health") || M_StringCompare(parm, "fullhealth")
-        || M_StringCompare(parm, "weapons") || M_StringCompare(parm, "allweapons")
-        || M_StringCompare(parm, "ammo") || M_StringCompare(parm, "fullammo")
-        || M_StringCompare(parm, "ammunition") || M_StringCompare(parm, "fullammunition")
-        || M_StringCompare(parm, "armor") || M_StringCompare(parm, "fullarmor")
-        || M_StringCompare(parm, "armour") || M_StringCompare(parm, "fullarmour")
-        || M_StringCompare(parm, "keys") || M_StringCompare(parm, "allkeys")
-        || M_StringCompare(parm, "keycards") || M_StringCompare(parm, "allkeycards")
-        || M_StringCompare(parm, "skullkeys") || M_StringCompare(parm, "allskullkeys")
-        || M_StringCompare(parm, "pistol") || M_StringCompare(parm, "powerups"))
+    if (isgivekeyword(parm))
         result = true;
     else
     {
@@ -3780,6 +3785,18 @@ static void givefunc2(char *cmd, char *parms)
     }
     else
     {
+        if (viewplayer->health <= 0 && isgivekeyword(parm))
+        {
+            if (isdefaultplayername())
+                C_Warning(0, "You can't be given anything when you're dead!");
+            else
+                C_Warning(0, "%s can't be given anything when %s %s dead!",
+                    playername, pronoun(personal), (playergender == playergender_other ? "are" : "is"));
+
+            free(parm);
+            return;
+        }
+
         if (M_StringCompare(parm, "all") || M_StringCompare(parm, "everything"))
         {
             bool    result = false;
@@ -4115,6 +4132,18 @@ static void givefunc2(char *cmd, char *parms)
                                 playername, (isvowel(mobjinfo[i].name1[0]) ? "an" : "a"),
                                 mobjinfo[i].name1, titlecase(pronoun(personal)));
                     }
+                    else if (viewplayer->health <= 0)
+                    {
+                        if (isdefaultplayername())
+                            C_Warning(0, "You can't be given %s %s when you're dead!",
+                                (isvowel(mobjinfo[i].name1[0]) ? "an" : "a"), mobjinfo[i].name1);
+                        else
+                            C_Warning(0, "%s can't be given %s %s when %s %s dead!",
+                                playername, (isvowel(mobjinfo[i].name1[0]) ? "an" : "a"), mobjinfo[i].name1,
+                                pronoun(personal), (playergender == playergender_other ? "are" : "is"));
+
+                        result = true;
+                    }
                     else
                     {
                         mobj_t      *thing = P_SpawnMobj(viewx, viewy, viewz, i);
@@ -4123,17 +4152,7 @@ static void givefunc2(char *cmd, char *parms)
                         if (freeze)
                             viewplayer->cheats &= ~CF_FREEZE;
 
-                        if (viewplayer->health <= 0)
-                        {
-                            if (isdefaultplayername())
-                                C_Warning(0, "You can't be given %s %s when you're dead!",
-                                    (isvowel(mobjinfo[i].name1[0]) ? "an" : "a"), mobjinfo[i].name1);
-                            else
-                                C_Warning(0, "%s can't be given %s %s when %s %s dead!",
-                                    playername, (isvowel(mobjinfo[i].name1[0]) ? "an" : "a"), mobjinfo[i].name1,
-                                    pronoun(personal), (playergender == playergender_other ? "are" : "is"));
-                        }
-                        else if (P_TouchSpecialThing(thing, viewplayer->mo, false, false))
+                        if (P_TouchSpecialThing(thing, viewplayer->mo, false, false))
                         {
                             if (thing->type == MT_MISC0 || thing->type == MT_MISC1)
                             {
@@ -4182,9 +4201,13 @@ static void givefunc2(char *cmd, char *parms)
             }
         }
 
-        viewplayer->cheated++;
-        stat_cheatsentered = SafeAdd(stat_cheatsentered, 1);
-        M_SaveCVARs();
+        if (viewplayer->health > 0)
+        {
+            viewplayer->cheated++;
+            stat_cheatsentered = SafeAdd(stat_cheatsentered, 1);
+            M_SaveCVARs();
+        }
+
         free(parm);
     }
 }
