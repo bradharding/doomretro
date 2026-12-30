@@ -1162,6 +1162,30 @@ void M_SaveCVARs(void)
     fclose(file);
 }
 
+void M_SetStringCVAR(char **location, const char *value)
+{
+    static struct
+    {
+        char    **location;
+        char    *string;
+    } allocated[16];
+
+    char    *string = M_StringDuplicate(value);
+
+    for (int i = 0; i < arrlen(allocated); i++)
+        if (!allocated[i].location || allocated[i].location == location)
+        {
+            if (allocated[i].location && allocated[i].string == *location)
+                free(*location);
+
+            allocated[i].location = location;
+            allocated[i].string = string;
+            break;
+        }
+
+    *location = string;
+}
+
 // Parses bool values in the configuration file
 static int ParseBoolParameter(const char *cvar, const char *value, const int valuealiastype)
 {
@@ -1490,7 +1514,8 @@ void M_LoadCVARs(const char *filename)
                     if (cmdlength < length)
                         temp[cmdlength] = '\0';
 
-                    *(char **)cvars[i].location = temp;
+                    M_SetStringCVAR((char **)cvars[i].location, temp);
+                    free(temp);
                     cvarcount++;
                     break;
                 }
@@ -1577,10 +1602,10 @@ void M_LoadCVARs(const char *filename)
 #if defined(_WIN32)
                     char    *decoded = M_ConvertUtf8ToAnsi(value);
 
-                    *(char **)cvars[i].location = M_StringDuplicate(decoded);
+                    M_SetStringCVAR((char **)cvars[i].location, decoded);
                     free(decoded);
 #else
-                    *(char **)cvars[i].location = M_StringDuplicate(value);
+                    M_SetStringCVAR((char **)cvars[i].location, value);
 #endif
                     cvarcount++;
                     break;

@@ -7153,7 +7153,7 @@ static void namefunc2(char *cmd, char *parms)
             C_PlayerMessage("You no longer have a name.");
 
         M_StripQuotes(namecmdnew);
-        playername = M_StringDuplicate(namecmdnew);
+        M_SetStringCVAR(&playername, namecmdnew);
         M_SaveCVARs();
     }
     else
@@ -7783,7 +7783,7 @@ char *C_DistanceTraveled(double feet, bool allowzero)
                     char    *temp2 = commifystring(temp1);
 
                     M_snprintf(result, sizeof(result), "%s %s",
-                        temp1, (english == english_american ? "kilometers" : "kilometres"));
+                        temp2, (english == english_american ? "kilometers" : "kilometres"));
                     free(temp2);
                     free(temp1);
                 }
@@ -9209,7 +9209,7 @@ static void readmefunc2(char *cmd, char *parms)
     else
     {
         char    *temp1 = removeext(GetCorrectCase(pwadfile));
-        char    *readme = M_StringJoin(temp1, ".txt", NULL);
+        char    *readme;
 
         if (BTSXE1)
             readme = M_StringDuplicate("btsx_e1.txt");
@@ -9219,6 +9219,8 @@ static void readmefunc2(char *cmd, char *parms)
             readme = M_StringDuplicate("btsx_e3.txt");
         else if (KDIKDIZD)
             readme = M_StringDuplicate("kdikdizd.txt");
+        else
+            readme = M_StringJoin(temp1, ".txt", NULL);
 
         if (!M_FileExists(readme))
             C_Warning(0, BOLD("%s") " wasn't found!", leafname(readme));
@@ -9390,7 +9392,7 @@ static void resetfunc2(char *cmd, char *parms)
                 free(temp2);
                 free(temp1);
             }
-            else if (flags & CF_PERCENT)
+            else if ((flags & CF_PERCENT) && !(flags & CF_FLOAT))
             {
                 char    *temp1 = C_LookupAliasFromValue((int)consolecmds[i].defaultnumber, consolecmds[i].aliases);
 
@@ -9439,10 +9441,18 @@ static void resetfunc2(char *cmd, char *parms)
                     char    *temp2 = M_StringJoin(name, " ", temp1, NULL);
 
                     C_ExecuteInput(temp2);
-                    C_Output("The " BOLD("%s") " CVAR has been reset to its default of " BOLD("%s") ".",
-                        name, temp1);
+
+                    if (flags & CF_PERCENT)
+                        C_Output("The " BOLD("%s") " CVAR has been reset to its default of " BOLD("%s%%") ".",
+                            name, temp1);
+                    else
+                        C_Output("The " BOLD("%s") " CVAR has been reset to its default of " BOLD("%s") ".",
+                            name, temp1);
+
                     free(temp2);
                 }
+                else if (flags & CF_PERCENT)
+                    C_Warning(0, PERCENTCVARSAMEDEFAULTWARNING, name, temp1);
                 else
                     C_Warning(0, CVARSAMEDEFAULTWARNING, name, temp1);
 
@@ -9458,10 +9468,11 @@ static void resetfunc2(char *cmd, char *parms)
                     C_ExecuteInput(temp);
                     C_Output("The " BOLD("%s") " CVAR has been reset to its default of " BOLD("\"%s\"") ".",
                         name, consolecmds[i].defaultstring);
-                    free(temp);
                 }
                 else
                     C_Warning(0, STRINGCVARSAMEDEFAULTWARNING, name, consolecmds[i].defaultstring);
+
+                free(temp);
             }
 
 #if defined(_WIN32)
@@ -10042,6 +10053,8 @@ static void resurrectfunc2(char *cmd, char *parms)
                 C_Warning(0, NOGAMECCMDWARNING2, playername, pronoun(personal),
                     (playergender == playergender_other ? "aren't" : "isn't"));
         }
+
+        free(parm);
     }
     else
     {
@@ -10162,6 +10175,7 @@ static void resurrectfunc2(char *cmd, char *parms)
                         {
                             C_Warning(0, "There are no %s in " ITALICS("%s") "!",
                                 mobjinfo[type].plural1, gamedescription);
+                            free(parm);
                             return;
                         }
                         else if (gamemode == shareware
@@ -10170,6 +10184,7 @@ static void resurrectfunc2(char *cmd, char *parms)
                             C_Warning(0, "There are no %s in the shareware version of " ITALICS("DOOM") "! "
                                 "You can buy the full version on " ITALICS("Steam") ", etc.",
                                 mobjinfo[type].plural1, gamedescription);
+                            free(parm);
                             return;
                         }
                     }
@@ -11000,14 +11015,22 @@ static void teleportfunc2(char *cmd, char *parms)
             }
             else
             {
+                char    height[32] = "";
+
+                if (z != ONFLOORZ)
+                {
+                    char    *temp = commify(z >> FRACBITS);
+
+                    M_snprintf(height, sizeof(height), ", %s", temp);
+                    free(temp);
+                }
+
                 if (isdefaultplayername())
                     C_Warning(0, "You can't teleport to (%i, %i%s)!",
-                        x >> FRACBITS, y >> FRACBITS,
-                        (z == ONFLOORZ ? "" : M_StringJoin(", ", commify(z >> FRACBITS), NULL)));
+                        x >> FRACBITS, y >> FRACBITS, height);
                 else
                     C_Warning(0, "%s can't teleport to (%i, %i%s)!",
-                        playername, x >> FRACBITS, y >> FRACBITS,
-                        (z == ONFLOORZ ? "" : M_StringJoin(", ", commify(z >> FRACBITS), NULL)));
+                        playername, x >> FRACBITS, y >> FRACBITS, height);
             }
         }
     }
@@ -11848,7 +11871,7 @@ static void strfunc2(char *cmd, char *parms)
                             C_GetPlayerName(), consolecmds[i].name, *(char **)consolecmds[i].variable, "");
                 }
 
-                *(char **)consolecmds[i].variable = "";
+                M_SetStringCVAR((char **)consolecmds[i].variable, "");
                 M_SaveCVARs();
             }
             else if (*parms)
@@ -11875,7 +11898,7 @@ static void strfunc2(char *cmd, char *parms)
                                 C_GetPlayerName(), consolecmds[i].name, *(char **)consolecmds[i].variable, parms);
                     }
 
-                    *(char **)consolecmds[i].variable = M_StringDuplicate(parms);
+                    M_SetStringCVAR((char **)consolecmds[i].variable, parms);
                     M_StripQuotes(trimwhitespace(*(char **)consolecmds[i].variable));
                     M_SaveCVARs();
                 }
@@ -12061,7 +12084,7 @@ static void am_gridsizefunc2(char *cmd, char *parms)
                     C_GetPlayerName(), stringize(am_gridsize), am_gridsize, parms);
         }
 
-        am_gridsize = M_StringDuplicate(parms);
+        M_SetStringCVAR(&am_gridsize, parms);
         AM_GetGridSize();
 
         M_SaveCVARs();
@@ -13177,7 +13200,7 @@ static void r_lowpixelsizefunc2(char *cmd, char *parms)
                     C_GetPlayerName(), stringize(r_lowpixelsize), r_lowpixelsize, parms);
         }
 
-        r_lowpixelsize = M_StringDuplicate(parms);
+        M_SetStringCVAR(&r_lowpixelsize, parms);
         GetPixelSize();
 
         M_SaveCVARs();
@@ -13917,7 +13940,7 @@ static void vid_screenresolutionfunc2(char *cmd, char *parms)
                     C_GetPlayerName(), stringize(vid_screenresolution), vid_screenresolution, parms);
         }
 
-        vid_screenresolution = M_StringDuplicate(parms);
+        M_SetStringCVAR(&vid_screenresolution, parms);
         GetScreenResolution();
         M_SaveCVARs();
 
@@ -14042,7 +14065,7 @@ static void vid_windowposfunc2(char *cmd, char *parms)
                     C_GetPlayerName(), stringize(vid_windowpos), vid_windowpos, parm);
         }
 
-        vid_windowpos = M_StringDuplicate(parm);
+        M_SetStringCVAR(&vid_windowpos, parm);
         GetWindowPosition();
         M_SaveCVARs();
 
@@ -14118,7 +14141,7 @@ static void vid_windowsizefunc2(char *cmd, char *parms)
                     C_GetPlayerName(), stringize(vid_windowsize), vid_windowsize, parms);
         }
 
-        vid_windowsize = M_StringDuplicate(parms);
+        M_SetStringCVAR(&vid_windowsize, parms);
         GetWindowSize();
         M_SaveCVARs();
 

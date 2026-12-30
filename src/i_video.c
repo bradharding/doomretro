@@ -699,7 +699,7 @@ static void I_GetEvent(void)
                                 char    size[16];
 
                                 M_snprintf(size, sizeof(size), "%sx%s", temp1, temp2);
-                                vid_windowsize = M_StringDuplicate(size);
+                                M_SetStringCVAR(&vid_windowsize, size);
                                 M_SaveCVARs();
 
                                 displaywidth = windowwidth;
@@ -721,7 +721,7 @@ static void I_GetEvent(void)
                                 windowx = Event->window.data1;
                                 windowy = Event->window.data2;
                                 M_snprintf(pos, sizeof(pos), "(%i,%i)", windowx, windowy);
-                                vid_windowpos = M_StringDuplicate(pos);
+                                M_SetStringCVAR(&vid_windowpos, pos);
                                 vid_display = SDL_GetWindowDisplayIndex(window) + 1;
                                 M_SaveCVARs();
                             }

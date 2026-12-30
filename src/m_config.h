@@ -1455,3 +1455,4 @@ extern valuealias_t     valuealiases[];
 
 void M_LoadCVARs(const char *filename);
 void M_SaveCVARs(void);
+void M_SetStringCVAR(char **location, const char *value);
