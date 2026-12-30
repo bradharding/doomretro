@@ -1823,6 +1823,7 @@ static void M_DeleteSaveGame(void)
 static void M_DrawHelp(void)
 {
     char    lumpname[9] = "HELP1";
+    int     lump = -1;
 
     if (gamemode == shareware)
         M_StringCopy(lumpname, "HELP3", sizeof(lumpname));
@@ -1844,7 +1845,8 @@ static void M_DrawHelp(void)
         if (mapwindow)
             memset(mapscreen, nearestblack, MAPAREA);
     }
-    else if (autosigil || W_GetNumLumps(lumpname) <= 2)
+    else if (autosigil || (lump = W_CheckNumForName(lumpname)) < 0 || lumpinfo[lump]->wadfile->type == IWAD
+        || D_IsResourceWAD(lumpinfo[lump]->wadfile->path))
     {
         if (gamestate == GS_LEVEL)
         {
