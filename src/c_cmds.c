@@ -570,6 +570,7 @@ static bool floatfunc1(char *cmd, char *parms);
 static void floatfunc2(char *cmd, char *parms);
 static bool intfunc1(char *cmd, char *parms);
 static void intfunc2(char *cmd, char *parms);
+static void s_channelsfunc2(char *cmd, char *parms);
 static void strfunc2(char *cmd, char *parms);
 static void timefunc2(char *cmd, char *parms);
 
@@ -1213,7 +1214,7 @@ consolecmd_t consolecmds[] =
     CCMD(resurrect, "", "", resurrectfunc1, resurrectfunc2, true, RESURRECTFORMAT,
         "Resurrects the " BOLD("player") ", " BOLD("all") " monsters, or a type of " BOLDITALICS("monster") "."),
     CHEATCCMD(ryhan, false),
-    INTCVAR(s_channels, "", "", intfunc1, intfunc2, 0, 0,
+    INTCVAR(s_channels, "", "", intfunc1, s_channelsfunc2, 0, 0,
         "The number of sound effects that can be played at the same time (" BOLD("8") " to " BOLD("64") ")."),
     BOOLCVAR(s_fullsfx, "", "", boolfunc1, boolfunc2, 0,
         "Toggles playing sound effects in full as things are removed from the map."),
@@ -2388,8 +2389,10 @@ static void C_ReportUnboundControl(const char *action, const controltype_t type,
 //
 static void C_UnbindDuplicates(const int keep, const controltype_t type, const int control)
 {
+    const bool  automaponly = (keep >= 0 && actions[keep].automaponly);
+
     for (int i = 0; *actions[i].action; i++)
-        if (i != keep && actions[i].automaponly == actions[keep].automaponly)
+        if (i != keep && actions[i].automaponly == automaponly)
         {
             if (type == keyboardcontrol)
             {
@@ -2617,12 +2620,14 @@ void bindfunc2(char *cmd, char *parms)
                 C_Output(BOLD("\"%s\"") " has been unbound from the " BOLD("%s") " control.",
                     keyactionlist[controls[i].value], controls[i].control);
                 keyactionlist[controls[i].value][0] = '\0';
+                M_SaveCVARs();
             }
             else if (controls[i].type == mousecontrol && *mouseactionlist[controls[i].value])
             {
                 C_Output(BOLD("\"%s\"") " has been unbound from the " BOLD("%s") " control.",
                     mouseactionlist[controls[i].value], controls[i].control);
                 mouseactionlist[controls[i].value][0] = '\0';
+                M_SaveCVARs();
             }
         }
         else if (!*parm2)
@@ -2798,6 +2803,10 @@ void bindfunc2(char *cmd, char *parms)
 
                 if (controls[i].type == keyboardcontrol)
                 {
+                    if (M_StringCompare(keyactionlist[controls[i].value], parm2))
+                        keyactionlist[controls[i].value][0] = '\0';
+
+                    C_UnbindDuplicates(-1, keyboardcontrol, i);
                     M_StringCopy(keyactionlist[controls[i].value], parm2, sizeof(keyactionlist[0]));
                     M_SaveCVARs();
 
@@ -2813,6 +2822,10 @@ void bindfunc2(char *cmd, char *parms)
                 }
                 else
                 {
+                    if (M_StringCompare(mouseactionlist[controls[i].value], parm2))
+                        mouseactionlist[controls[i].value][0] = '\0';
+
+                    C_UnbindDuplicates(-1, mousecontrol, i);
                     M_StringCopy(mouseactionlist[controls[i].value], parm2, sizeof(mouseactionlist[0]));
                     M_SaveCVARs();
 
@@ -2859,6 +2872,7 @@ void bindfunc2(char *cmd, char *parms)
                     *(int *)actions[action].controller2 = 0;
                 }
 
+                M_SaveCVARs();
                 break;
             }
 
@@ -3135,7 +3149,7 @@ static void condumpfunc2(char *cmd, char *parms)
 #endif
             else
             {
-                char            *string = M_StringDuplicate(console[i].string);
+                char            *string;
                 char            line[CONSOLETEXTMAXLENGTH * 2];
                 int             len;
                 int             linepos = 0;
@@ -3152,6 +3166,8 @@ static void condumpfunc2(char *cmd, char *parms)
 
                 if (type == warningstring && con_warninglevel < console[i].warninglevel && !devparm)
                     continue;
+
+                string = M_StringDuplicate(console[i].string);
 
                 if ((type == playermessagestring || type == playerwarningstring
                     || type == obituarystring || type == playerobituarystring)
@@ -6846,12 +6862,14 @@ static void mapstatsfunc2(char *cmd, char *parms)
 
         if (x < min_x)
             min_x = x;
-        else if (x > max_x)
+
+        if (x > max_x)
             max_x = x;
 
         if (y < min_y)
             min_y = y;
-        else if (y > max_y)
+
+        if (y > max_y)
             max_y = y;
     }
 
@@ -10064,7 +10082,7 @@ static bool resurrectfunc1(char *cmd, char *parms)
 
                     free(temp);
 
-                    if (result)
+                    if (resurrectcmdmobj && (resurrectcmdmobj->flags & MF_CORPSE))
                         break;
                 }
             }
@@ -10165,15 +10183,22 @@ static void resurrectfunc2(char *cmd, char *parms)
 
                 if ((resurrectcmdmobj->flags & MF_CORPSE) && !(resurrectcmdmobj->flags2 & MF2_DECORATION)
                     && resurrectcmdmobj->type != MT_PLAYER && resurrectcmdmobj->info->raisestate != S_NULL)
+                {
                     P_ResurrectMobj(resurrectcmdmobj);
 
-                if (resurrectcmdmobj->flags & MF_FRIEND)
-                    cheated = true;
+                    if (resurrectcmdmobj->flags & MF_FRIEND)
+                        cheated = true;
 
-                M_snprintf(buffer, sizeof(buffer), "%s was resurrected.", temp);
-                C_Output("%s", buffer);
-                C_HideConsoleAndMenu();
-                HU_SetPlayerMessage(buffer, false, false);
+                    M_snprintf(buffer, sizeof(buffer), "%s was resurrected.", temp);
+                    C_Output("%s", buffer);
+                    C_HideConsoleAndMenu();
+                    HU_SetPlayerMessage(buffer, false, false);
+                }
+                else if (resurrectcmdmobj->flags & MF_CORPSE)
+                    C_Warning(0, "%s can't be resurrected!", temp);
+                else
+                    C_Warning(0, "%s isn't dead!", temp);
+
                 free(temp);
             }
             else
@@ -10649,17 +10674,20 @@ static void takefunc2(char *cmd, char *parms)
                 result = true;
             }
 
-            for (weapontype_t i = wp_pistol; i < NUMWEAPONS; i++)
+            for (weapontype_t i = wp_pistol; i < numweapons; i++)
                 if (viewplayer->weaponowned[i])
                 {
                     viewplayer->weaponowned[i] = false;
-                    oldweaponsowned[i] = false;
+
+                    if (i < NUMWEAPONS)
+                        oldweaponsowned[i] = false;
+
                     result = true;
                 }
 
             viewplayer->pendingweapon = wp_fist;
 
-            for (ammotype_t i = 0; i < NUMAMMO; i++)
+            for (ammotype_t i = 0; i < numammo; i++)
                 if (viewplayer->ammo[i])
                 {
                     viewplayer->ammo[i] = 0;
@@ -10724,11 +10752,14 @@ static void takefunc2(char *cmd, char *parms)
         }
         else if (M_StringCompare(parm, "weapons") || M_StringCompare(parm, "allweapons"))
         {
-            for (weapontype_t i = wp_pistol; i < NUMWEAPONS; i++)
+            for (weapontype_t i = wp_pistol; i < numweapons; i++)
                 if (viewplayer->weaponowned[i])
                 {
                     viewplayer->weaponowned[i] = false;
-                    oldweaponsowned[i] = false;
+
+                    if (i < NUMWEAPONS)
+                        oldweaponsowned[i] = false;
+
                     result = true;
                 }
 
@@ -10747,7 +10778,7 @@ static void takefunc2(char *cmd, char *parms)
         else if (M_StringCompare(parm, "ammo") || M_StringCompare(parm, "allammo")
                 || M_StringCompare(parm, "ammunition") || M_StringCompare(parm, "allammunition"))
         {
-            for (ammotype_t i = 0; i < NUMAMMO; i++)
+            for (ammotype_t i = 0; i < numammo; i++)
                 if (viewplayer->ammo[i])
                 {
                     viewplayer->ammo[i] = 0;
@@ -11710,27 +11741,10 @@ static void intfunc2(char *cmd, char *parms)
                                 char    *temp3;
                                 char    *temp4;
 
-                                if (M_StringCompare(consolecmds[i].name, stringize(weaponcarouselbordercolor)))
-                                {
+                                if (M_StringCompare(consolecmds[i].name, stringize(weaponcarouselbordercolor))
+                                    || M_StringCompare(consolecmds[i].name, stringize(weaponcarouselcolor))
+                                    || M_StringCompare(consolecmds[i].name, stringize(weaponcarouselhighlightcolor)))
                                     temp3 = C_FormatColorValue(consolecmds[i].name, oldcolorvalue);
-                                    weaponcarouselbordercolor = value;
-                                    weaponcarouselbordercolor_options = -1;
-                                    ST_SetCarouselColors();
-                                }
-                                else if (M_StringCompare(consolecmds[i].name, stringize(weaponcarouselcolor)))
-                                {
-                                    temp3 = C_FormatColorValue(consolecmds[i].name, oldcolorvalue);
-                                    weaponcarouselcolor = value;
-                                    weaponcarouselcolor_options = -1;
-                                    ST_SetCarouselColors();
-                                }
-                                else if (M_StringCompare(consolecmds[i].name, stringize(weaponcarouselhighlightcolor)))
-                                {
-                                    temp3 = C_FormatColorValue(consolecmds[i].name, oldcolorvalue);
-                                    weaponcarouselhighlightcolor = value;
-                                    weaponcarouselhighlightcolor_options = -1;
-                                    ST_SetCarouselColors();
-                                }
                                 else
                                     temp3 = C_FormatColorValue(consolecmds[i].name, temp1);
 
@@ -11789,6 +11803,12 @@ static void intfunc2(char *cmd, char *parms)
                         }
 
                         *(int *)consolecmds[i].variable = value;
+
+                        if (consolecmds[i].variable == &weaponcarouselbordercolor
+                            || consolecmds[i].variable == &weaponcarouselcolor
+                            || consolecmds[i].variable == &weaponcarouselhighlightcolor)
+                            ST_SetCarouselColors();
+
                         M_SaveCVARs();
                         free(temp2);
                     }
@@ -14380,6 +14400,25 @@ static void weaponfunc2(char *cmd, char *parms)
         }
 
         free(temp);
+    }
+}
+
+//
+// s_channels CVAR
+//
+static void s_channelsfunc2(char *cmd, char *parms)
+{
+    const int   s_channels_old = s_channels;
+
+    intfunc2(cmd, parms);
+
+    if (s_channels < s_channels_old)
+    {
+        const int   s_channels_new = s_channels;
+
+        s_channels = s_channels_old;
+        S_StopSounds();
+        s_channels = s_channels_new;
     }
 }
 
