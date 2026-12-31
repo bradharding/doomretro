@@ -1353,6 +1353,13 @@ bool G_Responder(const event_t *ev)
             }
             else if (ev->type == ev_mouse && ev->data1 == mousealwaysrun)
                 G_ToggleAlwaysRun(ev_mouse);
+            else if (!splashscreen && ev->type == ev_keydown
+                && (ev->data1 == KEY_UPARROW || ev->data1 == KEY_DOWNARROW
+                    || ev->data1 == KEY_LEFTARROW || ev->data1 == KEY_RIGHTARROW))
+            {
+                keydown = ev->data1;
+                advancetitle = true;
+            }
             else
             {
                 keydown = ev->data1;
