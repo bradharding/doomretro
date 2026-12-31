@@ -149,17 +149,17 @@
                                         BOLD("chaingun") ", " BOLD("rocketlauncher") ", " BOLD("incinerator") " or " \
                                         BOLD("calamityblade") ")."
 
-#define DEADPLAYERWARNING1              "You can't change this CVAR right now because you're dead!"
-#define DEADPLAYERWARNING2              "%s can't change this CVAR right now because %s %s dead!"
+#define DEADPLAYERWARNING1              "You can't %s right now because you're dead!"
+#define DEADPLAYERWARNING2              "%s can't %s right now because %s %s dead!"
 #define NEXTMAPWARNING1                 "You won't see the results of changing this CVAR until the next map!"
 #define NEXTMAPWARNING2                 "%s won't see the results of changing this CVAR until the next map!"
 #define NOGAMECCMDWARNING1              "You can't use this CCMD right now because you're not playing a game!"
 #define NOGAMECCMDWARNING2              "%s can't use this CCMD right now because %s %s playing a game!"
 #define NOGAMECVARWARNING1              "You can't change this CVAR right now because you're not playing a game!"
 #define NOGAMECVARWARNING2              "%s can't change this CVAR right now because %s %s playing a game!"
-#define NIGHTMAREWARNING1               "You can't change this CVAR right now because you're playing a game in " \
+#define NIGHTMAREWARNING1               "You can't %s right now because you're playing a game in " \
                                         ITALICS("%s") "%s"
-#define NIGHTMAREWARNING2               "%s can't change this CVAR right now because %s %s playing a game in " \
+#define NIGHTMAREWARNING2               "%s can't %s right now because %s %s playing a game in " \
                                         ITALICS("%s") "%s"
 
 #define CVARWITHDEFAULT                 "It is currently " BOLD("%s") " and is " BOLD("%s") " by default."
@@ -621,6 +621,7 @@ static void r_sprites_translucencyfunc2(char *cmd, char *parms);
 static void r_texturesfunc2(char *cmd, char *parms);
 static void r_textures_translucencyfunc2(char *cmd, char *parms);
 static void r_voxelsfunc2(char *cmd, char *parms);
+static void s_lowermenumusicfunc2(char *cmd, char *parms);
 static void s_randommusicfunc2(char *cmd, char *parms);
 static void s_remixfunc2(char *cmd, char *parms);
 static bool s_volumecvarsfunc1(char *cmd, char *parms);
@@ -1218,7 +1219,7 @@ consolecmd_t consolecmds[] =
         "The number of sound effects that can be played at the same time (" BOLD("8") " to " BOLD("64") ")."),
     BOOLCVAR(s_fullsfx, "", "", boolfunc1, boolfunc2, 0,
         "Toggles playing sound effects in full as things are removed from the map."),
-    BOOLCVAR(s_lowermenumusic, "", "", boolfunc1, boolfunc2, 0,
+    BOOLCVAR(s_lowermenumusic, "", "", boolfunc1, s_lowermenumusicfunc2, 0,
         "Toggles lowering the music's volume in the menu and console."),
     BOOLCVAR(s_musicinbackground, "", "", boolfunc1, boolfunc2, 0,
         "Toggles continuing to play music in the background when " ITALICS(DOOMRETRO_NAME "'s") " window loses focus."),
@@ -1904,13 +1905,17 @@ static bool alivefunc1(char *cmd, char *parms)
         return true;
     else
     {
+        const int   i = C_GetIndex(cmd);
+        const char  *action = (consolecmds[i].type == CT_CVAR ? "change this CVAR" : "use this CCMD");
+
         C_Input("%s", consoleinput);
-        C_ShowDescription(C_GetIndex(cmd));
+
+        C_ShowDescription(i);
 
         if (isdefaultplayername())
-            C_Warning(0, DEADPLAYERWARNING1);
+            C_Warning(0, DEADPLAYERWARNING1, action);
         else
-            C_Warning(0, DEADPLAYERWARNING2, playername, pronoun(personal),
+            C_Warning(0, DEADPLAYERWARNING2, playername, action, pronoun(personal),
                 (playergender == playergender_other ? "are" : "is"));
 
         consoleinput[0] = '\0';
@@ -2115,7 +2120,9 @@ static bool ingamecvarfunc1(char *cmd, char *parms)
 
 static bool nightmarefunc1(char *cmd, char *parms)
 {
-    char    *nightmare = *skilllevels[sk_nightmare];
+    char        *nightmare = *skilllevels[sk_nightmare];
+    const int   i = C_GetIndex(cmd);
+    const char  *action = (consolecmds[i].type == CT_CVAR ? "change this CVAR" : "use this CCMD");
 
     if (validatinginput)
         return true;
@@ -2127,14 +2134,15 @@ static bool nightmarefunc1(char *cmd, char *parms)
         return true;
 
     C_Input("%s", consoleinput);
-    C_ShowDescription(C_GetIndex(cmd));
+
+    C_ShowDescription(i);
 
     if (isdefaultplayername())
         C_Warning(0, NIGHTMAREWARNING1,
-            nightmare, (ispunctuation(nightmare[strlen(nightmare) - 1]) ? "" : "!"));
+            action, nightmare, (ispunctuation(nightmare[strlen(nightmare) - 1]) ? "" : "!"));
     else
         C_Warning(0, NIGHTMAREWARNING2,
-            playername, pronoun(personal), (playergender == playergender_other ? "are" : "is"),
+            playername, action, pronoun(personal), (playergender == playergender_other ? "are" : "is"),
             nightmare, (ispunctuation(nightmare[strlen(nightmare) - 1]) ? "" : "!"));
 
     consoleinput[0] = '\0';
@@ -3131,22 +3139,31 @@ static void condumpfunc2(char *cmd, char *parms)
     if ((file = fopen(filename, "wt")))
 #endif
     {
-        char    *temp1 = commify((int64_t)numconsolestrings);
+        char    *temp1;
+        int     count = numconsolestrings;
+        int     lines = 0;
+
+        if (count > 0 && console[count - 1].stringtype == inputstring
+            && M_StringStartsWith(console[count - 1].string, "condump"))
+            count--;
 
 #if defined(_WIN32)
         fputs("\xEF\xBB\xBF", file);
 #endif
 
-        for (int i = 1; i < numconsolestrings - 1; i++)
+        for (int i = 1; i < count; i++)
         {
             stringtype_t    type = console[i].stringtype;
 
             if (type == dividerstring)
+            {
 #if defined(_WIN32)
                 condumpwriteline(file, DIVIDERSTRING "\n");
 #else
                 fprintf(file, "%s\n", DIVIDERSTRING);
 #endif
+                lines++;
+            }
             else
             {
                 char            *string;
@@ -3265,12 +3282,15 @@ static void condumpfunc2(char *cmd, char *parms)
 #else
                 fputs(line, file);
 #endif
+                lines++;
 
                 free(string);
             }
         }
 
         fclose(file);
+
+        temp1 = commify((int64_t)lines);
 
         C_Output("%s lines from the console were dumped into " BOLD("%s") ".", temp1, filename);
         free(temp1);
@@ -4145,6 +4165,8 @@ static void givefunc2(char *cmd, char *parms)
         }
         else
         {
+            bool    given = false;
+
             for (int i = 0, num = -1; i < nummobjtypes; i++)
             {
                 bool    result = false;
@@ -4215,6 +4237,7 @@ static void givefunc2(char *cmd, char *parms)
                             }
 
                             C_HideConsoleAndMenu();
+                            given = true;
                         }
                         else
                         {
@@ -4241,6 +4264,12 @@ static void givefunc2(char *cmd, char *parms)
 
                 if (result)
                     break;
+            }
+
+            if (!given)
+            {
+                free(parm);
+                return;
             }
         }
 
@@ -4563,10 +4592,31 @@ static int      killcmdtype = NUMMOBJTYPES;
 static mobj_t   *killcmdmobj;
 bool            massacre;
 
+static char *C_SkipKillQualifiers(char *parm)
+{
+    killcmdfriendly = false;
+
+    if (M_StringStartsWith(parm, "all") && parm[3])
+        parm += 3;
+
+    if (M_StringStartsWith(parm, "friendly") && parm[8])
+    {
+        killcmdfriendly = true;
+        parm += 8;
+    }
+    else if (M_StringStartsWith(parm, "unfriendly") && parm[10])
+        parm += 10;
+    else if (M_StringCompare(parm, "dog") || M_StringCompare(parm, "dogs"))
+        killcmdfriendly = true;
+
+    return parm;
+}
+
 static bool killfunc1(char *cmd, char *parms)
 {
     bool    result = false;
     char    *parm = removenonalpha(parms);
+    char    *target;
 
     if (!*parm || gamestate != GS_LEVEL)
     {
@@ -4575,29 +4625,23 @@ static bool killfunc1(char *cmd, char *parms)
     }
 
     killcmdmobj = NULL;
-
-    if ((killcmdfriendly = M_StringStartsWith(parm, "friendly")))
-        M_StringReplaceAll(parm, "friendly", "", false);
-    else if (M_StringStartsWith(parm, "unfriendly"))
-        M_StringReplaceAll(parm, "unfriendly", "", false);
-    else if (M_StringCompare(parm, "dog") || M_StringCompare(parm, "dogs"))
-        killcmdfriendly = true;
+    target = C_SkipKillQualifiers(parm);
 
     if (M_StringCompare(parm, "player")
         || M_StringCompare(parm, "me")
         || (*playername && M_StringCompare(parm, playername)))
         result = (viewplayer->health > 0);
-    else if (M_StringCompare(parm, "monster") || M_StringCompare(parm, "monsters")
-        || M_StringCompare(parm, "all")
-        || M_StringCompare(parm, "friend") || M_StringCompare(parm, "friends")
-        || M_StringCompare(parm, "missile") || M_StringCompare(parm, "missiles")
-        || M_StringCompare(parm, "projectile") || M_StringCompare(parm, "projectiles")
-        || M_StringCompare(parm, "item") || M_StringCompare(parm, "items")
-        || M_StringCompare(parm, "decoration") || M_StringCompare(parm, "decorations")
-        || M_StringCompare(parm, "corpse") || M_StringCompare(parm, "corpses")
-        || M_StringCompare(parm, "blood")
-        || M_StringCompare(parm, "bloodsplat") || M_StringCompare(parm, "bloodsplats")
-        || M_StringCompare(parm, "everything"))
+    else if (M_StringCompare(target, "monster") || M_StringCompare(target, "monsters")
+        || M_StringCompare(target, "all")
+        || M_StringCompare(target, "friend") || M_StringCompare(target, "friends")
+        || M_StringCompare(target, "missile") || M_StringCompare(target, "missiles")
+        || M_StringCompare(target, "projectile") || M_StringCompare(target, "projectiles")
+        || M_StringCompare(target, "item") || M_StringCompare(target, "items")
+        || M_StringCompare(target, "decoration") || M_StringCompare(target, "decorations")
+        || M_StringCompare(target, "corpse") || M_StringCompare(target, "corpses")
+        || M_StringCompare(target, "blood")
+        || M_StringCompare(target, "bloodsplat") || M_StringCompare(target, "bloodsplats")
+        || M_StringCompare(target, "everything"))
         result = true;
     else
     {
@@ -4611,19 +4655,16 @@ static bool killfunc1(char *cmd, char *parms)
                 char    *temp5 = (*mobjinfo[i].name3 ? removenonalpha(mobjinfo[i].name3) : NULL);
                 char    *temp6 = (*mobjinfo[i].plural3 ? removenonalpha(mobjinfo[i].plural3) : NULL);
 
-                if (M_StringStartsWith(parm, "all"))
-                    M_StringReplaceAll(parm, "all", "", false);
-
                 killcmdtype = mobjinfo[i].doomednum;
 
                 if (killcmdtype >= 0
-                    && (M_StringCompare(parm, temp1)
-                        || (*mobjinfo[i].plural1 && M_StringCompare(parm, temp2))
-                        || (*mobjinfo[i].name2 && M_StringCompare(parm, temp3))
-                        || (*mobjinfo[i].plural2 && M_StringCompare(parm, temp4))
-                        || (*mobjinfo[i].name3 && M_StringCompare(parm, temp5))
-                        || (*mobjinfo[i].plural3 && M_StringCompare(parm, temp6))
-                        || (sscanf(parm, "%10d", &num) == 1 && num == killcmdtype && num != -1)))
+                    && (M_StringCompare(target, temp1)
+                        || (*mobjinfo[i].plural1 && M_StringCompare(target, temp2))
+                        || (*mobjinfo[i].name2 && M_StringCompare(target, temp3))
+                        || (*mobjinfo[i].plural2 && M_StringCompare(target, temp4))
+                        || (*mobjinfo[i].name3 && M_StringCompare(target, temp5))
+                        || (*mobjinfo[i].plural3 && M_StringCompare(target, temp6))
+                        || (sscanf(target, "%10d", &num) == 1 && num == killcmdtype && num != -1)))
                 {
                     if (killcmdtype == WolfensteinSS && !allowwolfensteinss)
                         result = false;
@@ -4683,6 +4724,23 @@ static bool killfunc1(char *cmd, char *parms)
 }
 
 void A_Fall(mobj_t *actor, player_t *player, pspdef_t *psp);
+
+static void C_KillPainElemental(mobj_t *thing)
+{
+    A_Fall(thing, NULL, NULL);
+    P_SetMobjState(thing, S_PAIN_DIE6);
+
+    thing->health = 0;
+    thing->flags &= ~MF_SHOOTABLE;
+
+    viewplayer->monsterskilled[MT_PAIN]++;
+    stat_monsterskilled[MT_PAIN] = SafeAdd(stat_monsterskilled[MT_PAIN], 1);
+
+    if (!(thing->flags & MF_FRIEND))
+        viewplayer->killcount++;
+
+    stat_monsterskilled_total = SafeAdd(stat_monsterskilled_total, 1);
+}
 
 static void killfunc2(char *cmd, char *parms)
 {
@@ -4784,10 +4842,11 @@ static void killfunc2(char *cmd, char *parms)
         }
         else
         {
-            const bool  friends = (M_StringCompare(parm, "friend") || M_StringCompare(parm, "friends")
-                            || ((M_StringCompare(parm, "monster") || M_StringCompare(parm, "monsters")) && killcmdfriendly));
-            const bool  enemies = (M_StringCompare(parm, "monster") || M_StringCompare(parm, "monsters"));
-            const bool  all = M_StringCompare(parm, "all");
+            const char  *target = C_SkipKillQualifiers(parm);
+            const bool  friends = (M_StringCompare(target, "friend") || M_StringCompare(target, "friends")
+                            || ((M_StringCompare(target, "monster") || M_StringCompare(target, "monsters")) && killcmdfriendly));
+            const bool  enemies = (M_StringCompare(target, "monster") || M_StringCompare(target, "monsters"));
+            const bool  all = M_StringCompare(target, "all");
             int         kills = 0;
 
             if (friends || enemies || all)
@@ -4813,15 +4872,7 @@ static void killfunc2(char *cmd, char *parms)
 
                                 if (type == MT_PAIN)
                                 {
-                                    A_Fall(thing, NULL, NULL);
-                                    P_SetMobjState(thing, S_PAIN_DIE6);
-                                    viewplayer->monsterskilled[MT_PAIN]++;
-                                    stat_monsterskilled[MT_PAIN] = SafeAdd(stat_monsterskilled[MT_PAIN], 1);
-
-                                    if (!(flags & MF_FRIEND))
-                                        viewplayer->killcount++;
-
-                                    stat_monsterskilled_total = SafeAdd(stat_monsterskilled_total, 1);
+                                    C_KillPainElemental(thing);
                                     kills++;
                                 }
                                 else if ((flags & MF_SHOOTABLE)
@@ -4874,8 +4925,8 @@ static void killfunc2(char *cmd, char *parms)
                 else
                     C_Warning(0, "There are no %smonsters to %s!", (friends ? "friendly " : ""), cmd);
             }
-            else if (M_StringCompare(parm, "missile") || M_StringCompare(parm, "missiles")
-                || M_StringCompare(parm, "projectile") || M_StringCompare(parm, "projectiles"))
+            else if (M_StringCompare(target, "missile") || M_StringCompare(target, "missiles")
+                || M_StringCompare(target, "projectile") || M_StringCompare(target, "projectiles"))
             {
                 for (int i = 0; i < numsectors; i++)
                     for (mobj_t *thing = sectors[i].thinglist; thing; thing = thing->snext)
@@ -4910,7 +4961,7 @@ static void killfunc2(char *cmd, char *parms)
                 else
                     C_Warning(0, "There are no missiles to %s!", cmd);
             }
-            else if (M_StringCompare(parm, "item") || M_StringCompare(parm, "items"))
+            else if (M_StringCompare(target, "item") || M_StringCompare(target, "items"))
             {
                 for (int i = 0; i < numsectors; i++)
                     for (mobj_t *thing = sectors[i].thinglist; thing; thing = thing->snext)
@@ -4941,7 +4992,7 @@ static void killfunc2(char *cmd, char *parms)
                 else
                     C_Warning(0, "There are no items to %s!", cmd);
             }
-            else if (M_StringCompare(parm, "decoration") || M_StringCompare(parm, "decorations"))
+            else if (M_StringCompare(target, "decoration") || M_StringCompare(target, "decorations"))
             {
                 for (int i = 0; i < numsectors; i++)
                     for (mobj_t *thing = sectors[i].thinglist; thing; thing = thing->snext)
@@ -4975,7 +5026,7 @@ static void killfunc2(char *cmd, char *parms)
                 else
                     C_Warning(0, "There are no decorations to %s!", cmd);
             }
-            else if (M_StringCompare(parm, "everything"))
+            else if (M_StringCompare(target, "everything"))
             {
                 for (int i = 0; i < numsectors; i++)
                     for (mobj_t *thing = sectors[i].thinglist; thing; thing = thing->snext)
@@ -5022,7 +5073,7 @@ static void killfunc2(char *cmd, char *parms)
                 else
                     C_Warning(0, "There is nothing to %s!", cmd);
             }
-            else if (M_StringCompare(parm, "corpse") || M_StringCompare(parm, "corpses"))
+            else if (M_StringCompare(target, "corpse") || M_StringCompare(target, "corpses"))
             {
                 for (int i = 0; i < numsectors; i++)
                     for (mobj_t *thing = sectors[i].thinglist; thing; thing = thing->snext)
@@ -5048,7 +5099,8 @@ static void killfunc2(char *cmd, char *parms)
                 else
                     C_Warning(0, "There are no corpses to %s!", cmd);
             }
-            else if (M_StringCompare(parm, "blood") || M_StringCompare(parm, "bloodsplat") || M_StringCompare(parm, "bloodsplats"))
+            else if (M_StringCompare(target, "blood") || M_StringCompare(target, "bloodsplat")
+                || M_StringCompare(target, "bloodsplats"))
             {
                 if (r_bloodsplats_total)
                 {
@@ -5070,40 +5122,19 @@ static void killfunc2(char *cmd, char *parms)
             {
                 char    *temp = sentencecase(parm);
 
-                if (killcmdmobj->type == MT_PAIN)
-                {
-                    if (killcmdmobj->health > 0)
-                    {
-                        A_Fall(killcmdmobj, NULL, NULL);
-                        P_SetMobjState(killcmdmobj, S_PAIN_DIE6);
-                        viewplayer->monsterskilled[MT_PAIN]++;
-                        stat_monsterskilled[MT_PAIN] = SafeAdd(stat_monsterskilled[MT_PAIN], 1);
-
-                        if (!(killcmdmobj->flags & MF_FRIEND))
-                            viewplayer->killcount++;
-
-                        stat_monsterskilled_total = SafeAdd(stat_monsterskilled_total, 1);
-
-                        if (isdefaultplayername())
-                            M_snprintf(buffer, sizeof(buffer), "You %s %s.", killed, temp);
-                        else
-                            M_snprintf(buffer, sizeof(buffer), "%s %s %s.", playername, killed, temp);
-
-                        C_PlayerMessage("%s", buffer);
-                        C_HideConsoleAndMenu();
-                        HU_SetPlayerMessage(buffer, false, false);
-                        viewplayer->cheated++;
-                        stat_cheatsentered = SafeAdd(stat_cheatsentered, 1);
-                        M_SaveCVARs();
-                        free(temp);
-                    }
-                }
+                if (killcmdmobj->health <= 0)
+                    C_Warning(0, "%s is already dead!", temp);
                 else
                 {
-                    killcmdmobj->flags2 |= MF2_MASSACRE;
-                    massacre = true;
-                    P_DamageMobj(killcmdmobj, viewplayer->mo, viewplayer->mo, killcmdmobj->health, false, false, false);
-                    massacre = false;
+                    if (killcmdmobj->type == MT_PAIN)
+                        C_KillPainElemental(killcmdmobj);
+                    else
+                    {
+                        killcmdmobj->flags2 |= MF2_MASSACRE;
+                        massacre = true;
+                        P_DamageMobj(killcmdmobj, viewplayer->mo, viewplayer->mo, killcmdmobj->health, false, false, false);
+                        massacre = false;
+                    }
 
                     if (isdefaultplayername())
                         M_snprintf(buffer, sizeof(buffer), "You %s %s.", killed, temp);
@@ -5116,8 +5147,9 @@ static void killfunc2(char *cmd, char *parms)
                     viewplayer->cheated++;
                     stat_cheatsentered = SafeAdd(stat_cheatsentered, 1);
                     M_SaveCVARs();
-                    free(temp);
                 }
+
+                free(temp);
             }
             else
             {
@@ -5133,15 +5165,7 @@ static void killfunc2(char *cmd, char *parms)
                             {
                                 if (thing->health > 0)
                                 {
-                                    A_Fall(thing, NULL, NULL);
-                                    P_SetMobjState(thing, S_PAIN_DIE6);
-                                    viewplayer->monsterskilled[MT_PAIN]++;
-                                    stat_monsterskilled[MT_PAIN] = SafeAdd(stat_monsterskilled[MT_PAIN], 1);
-
-                                    if (!(thing->flags & MF_FRIEND))
-                                        viewplayer->killcount++;
-
-                                    stat_monsterskilled_total = SafeAdd(stat_monsterskilled_total, 1);
+                                    C_KillPainElemental(thing);
                                     kills++;
                                 }
                             }
@@ -5173,6 +5197,8 @@ static void killfunc2(char *cmd, char *parms)
                                 kills++;
                             }
                         }
+
+                massacre = false;
 
                 if (kills)
                 {
@@ -5411,7 +5437,7 @@ static bool mapfunc1(char *cmd, char *parms)
             }
             else
             {
-                if (gamemap == 8)
+                if (gamemap == (chex ? 5 : 8))
                 {
                     if (gameepisode != (gamemode == retail ? (sigil ? (sigil2 ? 6 : 5) : 4) : (gamemode == shareware || chex ? 1 : 3)))
                     {
@@ -5428,6 +5454,9 @@ static bool mapfunc1(char *cmd, char *parms)
                 }
 
                 M_snprintf(mapcmdlump, sizeof(mapcmdlump), "E%iM%i", mapcmdepisode, mapcmdmap);
+
+                if (result)
+                    result = (W_CheckNumForName(mapcmdlump) >= 0);
             }
         }
         else if (M_StringCompare(parm, "last"))
@@ -5467,11 +5496,13 @@ static bool mapfunc1(char *cmd, char *parms)
             }
             else if (gamemode == shareware || chex)
             {
-                if (!(gameepisode == 1 && gamemap == 8))
+                const int   lastmap = (chex ? 5 : 8);
+
+                if (!(gameepisode == 1 && gamemap == lastmap))
                 {
                     mapcmdepisode = 1;
-                    mapcmdmap = 8;
-                    M_StringCopy(mapcmdlump, "E1M8", sizeof(mapcmdlump));
+                    mapcmdmap = lastmap;
+                    M_snprintf(mapcmdlump, sizeof(mapcmdlump), "E1M%i", lastmap);
                     result = true;
                 }
             }
@@ -5532,12 +5563,14 @@ static bool mapfunc1(char *cmd, char *parms)
                     M_BigRandomIntNoRepeat(1, (gamemode == retail ? (sigil ? (sigil2 ? 6 : 5) : 4) : 3), gameepisode));
                 mapcmdmap = M_BigRandomIntNoRepeat(1, (chex ? 5 : 8), gamemap);
 
-                if (mapcmdepisode == 1 && mapcmdmap == 4 && (M_BigRandom() & 1) && gamemode != shareware && !E1M4)
-                    M_StringCopy(mapcmdlump, "E1M4B", sizeof(mapcmdlump));
-                else if (mapcmdepisode == 1 && mapcmdmap == 8 && (M_BigRandom() & 1) && gamemode != shareware && !E1M8)
-                    M_StringCopy(mapcmdlump, "E1M8B", sizeof(mapcmdlump));
-                else
-                    M_snprintf(mapcmdlump, sizeof(mapcmdlump), "E%iM%i", mapcmdepisode, mapcmdmap);
+                M_snprintf(mapcmdlump, sizeof(mapcmdlump), "E%iM%i", mapcmdepisode, mapcmdmap);
+
+                if (mapcmdepisode == 1 && gamemission == doom && gamemode != shareware && !chex
+                    && ((mapcmdmap == 4 && !E1M4) || (mapcmdmap == 8 && !E1M8)) && (M_BigRandom() & 1))
+                {
+                    M_snprintf(speciallumpname, sizeof(speciallumpname), "E1M%iB", mapcmdmap);
+                    M_StringCopy(mapcmdlump, speciallumpname, sizeof(mapcmdlump));
+                }
 
                 result = true;
             }
@@ -5641,10 +5674,15 @@ static bool mapfunc1(char *cmd, char *parms)
                 }
                 else
                 {
-                    if (sscanf(mapcmdlump, "E%dM%dB", &mapcmdepisode, &mapcmdmap) == 2 && gamemode != shareware)
-                        M_StringCopy(speciallumpname, mapcmdlump, sizeof(speciallumpname));
-                    else if (sscanf(mapcmdlump, "E%dM%d", &mapcmdepisode, &mapcmdmap) != 2)
+                    char    suffix = '\0';
+
+                    speciallumpname[0] = '\0';
+
+                    if (sscanf(mapcmdlump, "E%dM%d%c", &mapcmdepisode, &mapcmdmap, &suffix) < 2)
                         continue;
+
+                    if (suffix == 'B' && gamemode != shareware)
+                        M_StringCopy(speciallumpname, mapcmdlump, sizeof(speciallumpname));
                 }
 
                 M_StringCopy(wadname, leafname(lumpinfo[i]->wadfile->path), sizeof(wadname));
@@ -6489,7 +6527,7 @@ static void mapstatsfunc2(char *cmd, char *parms)
     const char  *mapauthor = P_GetMapAuthor(gameepisode, gamemap);
     const char  *mapinfolabel = trimwhitespace(P_GetLabel(gameepisode, gamemap));
     char        wadname[MAX_PATH];
-    const int   partime = G_GetParTime();
+    const int   partime = (gamestate == GS_LEVEL || gamestate == GS_INTERMISSION ? G_GetParTime() : 0);
     int         outside = 0;
     int         min_x = INT_MAX;
     int         max_x = INT_MIN;
@@ -7105,6 +7143,15 @@ static bool namecmdanymonster;
 static char namecmdnew[128];
 static char namecmdold[128];
 static int  namecmdtype = NUMMOBJTYPES;
+static bool namecmdunfriendly;
+
+static void C_SetNameCmdNew(const char *parms)
+{
+    char    *temp = trimnonalpha(parms);
+
+    M_StringCopy(namecmdnew, temp, sizeof(namecmdnew));
+    free(temp);
+}
 
 static bool namefunc1(char *cmd, char *parms)
 {
@@ -7117,23 +7164,32 @@ static bool namefunc1(char *cmd, char *parms)
     if (M_StringStartsWith(parms, "player"))
     {
         M_StringCopy(namecmdold, "player", sizeof(namecmdold));
-        M_StringReplaceAll(parms, "player", "", false);
+        parms += strlen("player");
+
+        while (*parms == ' ')
+            parms++;
+
         M_StringCopy(namecmdnew, parms, sizeof(namecmdnew));
         return (namecmdnew[0] != '\0' && strlen(namecmdnew) < 33);
     }
 
     if (gamestate == GS_LEVEL)
     {
+        namecmdunfriendly = false;
+
         if ((namecmdfriendly = M_StringStartsWith(parms, "friendly")))
-            M_StringReplaceAll(parms, "friendly", "", false);
-        else if (M_StringStartsWith(parms, "unfriendly"))
-            M_StringReplaceAll(parms, "unfriendly", "", false);
+            parms += strlen("friendly");
+        else if ((namecmdunfriendly = M_StringStartsWith(parms, "unfriendly")))
+            parms += strlen("unfriendly");
+
+        while (*parms == ' ')
+            parms++;
 
         if (M_StringStartsWith(parms, "monster"))
         {
             M_StringCopy(namecmdold, "monster", sizeof(namecmdold));
-            M_StringReplaceAll(parms, "monster", "", false);
-            M_StringCopy(namecmdnew, trimnonalpha(parms), sizeof(namecmdnew));
+            parms += strlen("monster");
+            C_SetNameCmdNew(parms);
             namecmdanymonster = true;
 
             return (namecmdnew[0] != '\0' && strlen(namecmdnew) < 64);
@@ -7149,24 +7205,21 @@ static bool namefunc1(char *cmd, char *parms)
                 if (*mobjinfo[i].name1 && M_StringStartsWith(parms, mobjinfo[i].name1))
                 {
                     M_StringCopy(namecmdold, mobjinfo[i].name1, sizeof(namecmdold));
-                    M_StringReplaceAll(parms, mobjinfo[i].name1, "", false);
-                    M_StringCopy(namecmdnew, trimnonalpha(parms), sizeof(namecmdnew));
+                    C_SetNameCmdNew(parms + strlen(mobjinfo[i].name1));
                     namecmdtype = i;
                     result = true;
                 }
                 else if (*mobjinfo[i].name2 && M_StringStartsWith(parms, mobjinfo[i].name2))
                 {
                     M_StringCopy(namecmdold, mobjinfo[i].name2, sizeof(namecmdold));
-                    M_StringReplaceAll(parms, mobjinfo[i].name2, "", false);
-                    M_StringCopy(namecmdnew, trimnonalpha(parms), sizeof(namecmdnew));
+                    C_SetNameCmdNew(parms + strlen(mobjinfo[i].name2));
                     namecmdtype = i;
                     result = true;
                 }
                 else if (*mobjinfo[i].name3 && M_StringStartsWith(parms, mobjinfo[i].name3))
                 {
                     M_StringCopy(namecmdold, mobjinfo[i].name3, sizeof(namecmdold));
-                    M_StringReplaceAll(parms, mobjinfo[i].name3, "", false);
-                    M_StringCopy(namecmdnew, trimnonalpha(parms), sizeof(namecmdnew));
+                    C_SetNameCmdNew(parms + strlen(mobjinfo[i].name3));
                     namecmdtype = i;
                     result = true;
                 }
@@ -7224,7 +7277,7 @@ static void namefunc2(char *cmd, char *parms)
             const mobjtype_t    type = mobj->type;
 
             if (((namecmdanymonster && (flags & MF_SHOOTABLE) && type != MT_BARREL && type != MT_PLAYER) || type == namecmdtype)
-                && ((namecmdfriendly && (flags & MF_FRIEND)) || !namecmdfriendly)
+                && (namecmdfriendly ? !!(flags & MF_FRIEND) : (!namecmdunfriendly || !(flags & MF_FRIEND)))
                 && mobj->health > 0
                 && P_CheckSight(viewplayer->mo, mobj))
             {
@@ -8092,8 +8145,8 @@ static void C_PlayerStats_Game(void)
     temp2 = commify(stat_itemspickedup_ammo[am_clip]
         + stat_itemspickedup_ammo[am_shell]
         + stat_itemspickedup_ammo[am_misl]
-        + (legacyofrust ? stat_itemspickedup_ammo_fuel : stat_itemspickedup_ammo[am_cell])
-        + (ID24Stats() ? stat_itemspickedup_ammo_fuel : 0));
+        + stat_itemspickedup_ammo[am_cell]
+        + stat_itemspickedup_ammo_fuel);
     C_TabbedOutput(tabs, INDENT "Ammo\t%s\t%s", temp1, temp2);
     free(temp1);
     free(temp2);
@@ -8299,9 +8352,10 @@ static void C_PlayerStats_Game(void)
         + stat_shotssuccessful[wp_supershotgun]
         + stat_shotssuccessful[wp_chaingun]
         + stat_shotssuccessful[wp_missile]
-        + (legacyofrust ? stat_shotssuccessful_incinerator : stat_shotssuccessful[wp_plasma])
-        + (legacyofrust ? stat_shotssuccessful_calamityblade : stat_shotssuccessful[wp_bfg])
-        + (ID24Stats() ? stat_shotssuccessful_incinerator + stat_shotssuccessful_calamityblade : 0);
+        + stat_shotssuccessful[wp_plasma]
+        + stat_shotssuccessful[wp_bfg]
+        + stat_shotssuccessful_incinerator
+        + stat_shotssuccessful_calamityblade;
     temp3 = commify(shotssuccessful2);
 
     shotsfired2 = stat_shotsfired[wp_fist]
@@ -8311,9 +8365,10 @@ static void C_PlayerStats_Game(void)
         + stat_shotsfired[wp_supershotgun]
         + stat_shotsfired[wp_chaingun]
         + stat_shotsfired[wp_missile]
-        + (legacyofrust ? stat_shotsfired_incinerator : stat_shotsfired[wp_plasma])
-        + (legacyofrust ? stat_shotsfired_calamityblade : stat_shotsfired[wp_bfg])
-        + (ID24Stats() ? stat_shotsfired_incinerator + stat_shotsfired_calamityblade : 0);
+        + stat_shotsfired[wp_plasma]
+        + stat_shotsfired[wp_bfg]
+        + stat_shotsfired_incinerator
+        + stat_shotsfired_calamityblade;
     temp4 = commify(shotsfired2);
 
     C_TabbedOutput(tabs, "Shots successful/fired\t%s of %s (%i%%)\t%s of %s (%i%%)",
@@ -8757,8 +8812,8 @@ static void C_PlayerStats_NoGame(void)
     temp1 = commify(stat_itemspickedup_ammo[am_clip]
         + stat_itemspickedup_ammo[am_shell]
         + stat_itemspickedup_ammo[am_misl]
-        + (legacyofrust ? stat_itemspickedup_ammo_fuel : stat_itemspickedup_ammo[am_cell])
-        + (ID24Stats() ? stat_itemspickedup_ammo_fuel : 0));
+        + stat_itemspickedup_ammo[am_cell]
+        + stat_itemspickedup_ammo_fuel);
     C_TabbedOutput(tabs, INDENT "Ammo\t\x96\t%s", temp1);
     free(temp1);
 
@@ -8872,9 +8927,10 @@ static void C_PlayerStats_NoGame(void)
         + stat_shotssuccessful[wp_supershotgun]
         + stat_shotssuccessful[wp_chaingun]
         + stat_shotssuccessful[wp_missile]
-        + (legacyofrust ? stat_shotssuccessful_incinerator : stat_shotssuccessful[wp_plasma])
-        + (legacyofrust ? stat_shotssuccessful_calamityblade : stat_shotssuccessful[wp_bfg])
-        + (ID24Stats() ? stat_shotssuccessful_incinerator + stat_shotssuccessful_calamityblade : 0);
+        + stat_shotssuccessful[wp_plasma]
+        + stat_shotssuccessful[wp_bfg]
+        + stat_shotssuccessful_incinerator
+        + stat_shotssuccessful_calamityblade;
     temp1 = commify(shotssuccessful);
     shotsfired = stat_shotsfired[wp_fist]
         + stat_shotsfired[wp_chainsaw]
@@ -8883,9 +8939,10 @@ static void C_PlayerStats_NoGame(void)
         + stat_shotsfired[wp_supershotgun]
         + stat_shotsfired[wp_chaingun]
         + stat_shotsfired[wp_missile]
-        + (legacyofrust ? stat_shotsfired_incinerator : stat_shotsfired[wp_plasma])
-        + (legacyofrust ? stat_shotsfired_calamityblade : stat_shotsfired[wp_bfg])
-        + (ID24Stats() ? stat_shotsfired_incinerator + stat_shotsfired_calamityblade : 0);
+        + stat_shotsfired[wp_plasma]
+        + stat_shotsfired[wp_bfg]
+        + stat_shotsfired_incinerator
+        + stat_shotsfired_calamityblade;
     temp2 = commify(shotsfired);
     C_TabbedOutput(tabs, "Shots successful/fired\t\x96\t%s of %s (%i%%)",
         temp1, temp2, (shotsfired ? (int)(shotssuccessful * 100 / shotsfired) : 0));
@@ -9257,6 +9314,30 @@ static void quitfunc2(char *cmd, char *parms)
     quitcmd = true;
 }
 
+#if !defined(_WIN32)
+static char *C_ShellQuote(const char *path)
+{
+    char    *result = I_Malloc(strlen(path) * 4 + 3);
+    char    *p = result;
+
+    *p++ = '\'';
+
+    for (; *path; path++)
+        if (*path == '\'')
+        {
+            memcpy(p, "'\\''", 4);
+            p += 4;
+        }
+        else
+            *p++ = *path;
+
+    *p++ = '\'';
+    *p = '\0';
+
+    return result;
+}
+#endif
+
 //
 // readme CCMD
 //
@@ -9285,22 +9366,26 @@ static void readmefunc2(char *cmd, char *parms)
         else
         {
 #if defined(_WIN32)
-            if (!ShellExecute(NULL, "open", readme, NULL, NULL, SW_SHOWNORMAL))
+            if ((INT_PTR)ShellExecute(NULL, "open", readme, NULL, NULL, SW_SHOWNORMAL) <= 32)
                 C_Warning(0, BOLD("%s") " wouldn't open!", leafname(readme));
 #elif defined(__linux__) || defined(__FreeBSD__) || defined(__HAIKU__)
-            char    *temp2 = M_StringJoin("xdg-open ", readme, NULL);
+            char    *temp2 = C_ShellQuote(readme);
+            char    *temp3 = M_StringJoin("xdg-open ", temp2, NULL);
 
-            if (!M_system(temp2))
+            if (!M_system(temp3))
                 C_Warning(0, BOLD("%s") " wouldn't open!", leafname(readme));
 
             free(temp2);
+            free(temp3);
 #elif defined(__APPLE__)
-            char    *temp2 = M_StringJoin("open ", readme, NULL);
+            char    *temp2 = C_ShellQuote(readme);
+            char    *temp3 = M_StringJoin("open ", temp2, NULL);
 
-            if (!M_system(temp2))
+            if (!M_system(temp3))
                 C_Warning(0, BOLD("%s") " wouldn't open!", leafname(readme));
 
             free(temp2);
+            free(temp3);
 #endif
         }
 
@@ -10009,7 +10094,7 @@ static bool resurrectfunc1(char *cmd, char *parms)
         result = (viewplayer->health <= 0);
     else if (M_StringCompare(parm, "monster") || M_StringCompare(parm, "monsters") || M_StringCompare(parm, "all")
         || M_StringCompare(parm, "friend") || M_StringCompare(parm, "friends")
-        || M_StringCompare(parm, "friendly monster") || M_StringCompare(parm, "friendly monsters"))
+        || M_StringCompare(parm, "friendlymonster") || M_StringCompare(parm, "friendlymonsters"))
         result = true;
     else
     {
@@ -10137,7 +10222,7 @@ static void resurrectfunc2(char *cmd, char *parms)
         else
         {
             bool    friends = (M_StringCompare(parm, "friend") || M_StringCompare(parm, "friends")
-                        || M_StringCompare(parm, "friendly monster") || M_StringCompare(parm, "friendly monsters"));
+                        || M_StringCompare(parm, "friendlymonster") || M_StringCompare(parm, "friendlymonsters"));
             bool    enemies = (M_StringCompare(parm, "monster") || M_StringCompare(parm, "monsters"));
             bool    all = M_StringCompare(parm, "all");
             int     resurrected = 0;
@@ -10575,9 +10660,9 @@ static void spawnfunc2(char *cmd, char *parms)
                         (spawncmdfriendly ? "friendly " : ""), mobjinfo[type].name1);
             }
         }
-
-        free(parm);
     }
+
+    free(parm);
 }
 
 //
@@ -10663,7 +10748,8 @@ static void takefunc2(char *cmd, char *parms)
 
         if (M_StringCompare(parm, "all") || M_StringCompare(parm, "everything"))
         {
-            P_TakeBackpack();
+            if (P_TakeBackpack())
+                result = true;
 
             if (viewplayer->health > initial_health)
             {
@@ -10728,26 +10814,33 @@ static void takefunc2(char *cmd, char *parms)
         }
         else if (M_StringCompare(parm, "health") || M_StringCompare(parm, "allhealth"))
         {
-            if (viewplayer->health > 0 && !(viewplayer->cheats & CF_GODMODE) && !viewplayer->powers[pw_invulnerability])
-            {
-                healthcvar = true;
-                P_DamageMobj(viewplayer->mo, viewplayer->mo, viewplayer->mo,
-                    viewplayer->health - !!(viewplayer->cheats & CF_BUDDHA), false, false, false);
-                healthcvar = false;
+            const bool  buddha = !!(viewplayer->cheats & CF_BUDDHA);
 
-                if (isdefaultplayername())
-                    C_PlayerWarning("You killed yourself!");
-                else
-                    C_PlayerWarning("%s killed %s!", playername, pronoun(reflexive));
-
-                C_HideConsoleAndMenu();
-            }
-            else
+            if (viewplayer->health <= 0)
             {
                 if (isdefaultplayername())
                     C_Warning(0, "You're already dead!");
                 else
                     C_Warning(0, "%s is already dead!", playername);
+            }
+            else if ((viewplayer->cheats & CF_GODMODE) || viewplayer->powers[pw_invulnerability]
+                || (buddha && viewplayer->health == 1))
+                C_Warning(0, "No health can be taken from %s right now!", C_GetPlayerName());
+            else
+            {
+                healthcvar = true;
+                P_DamageMobj(viewplayer->mo, viewplayer->mo, viewplayer->mo,
+                    viewplayer->health - buddha, false, false, false);
+                healthcvar = false;
+
+                if (buddha)
+                    C_PlayerWarning("All but 1%% health was taken from %s!", C_GetPlayerName());
+                else if (isdefaultplayername())
+                    C_PlayerWarning("You killed yourself!");
+                else
+                    C_PlayerWarning("%s killed %s!", playername, pronoun(reflexive));
+
+                C_HideConsoleAndMenu();
             }
         }
         else if (M_StringCompare(parm, "weapons") || M_StringCompare(parm, "allweapons"))
@@ -10964,9 +11057,9 @@ static void takefunc2(char *cmd, char *parms)
                 if (result)
                     break;
             }
-
-        free(parm);
     }
+
+    free(parm);
 }
 
 //
@@ -11014,11 +11107,11 @@ static void teleportfunc2(char *cmd, char *parms)
             const fixed_t   oldy = viewy;
             const fixed_t   oldz = mo->z;
 
-            x <<= FRACBITS;
-            y <<= FRACBITS;
+            x = BETWEEN(SHRT_MIN, x, SHRT_MAX) * FRACUNIT;
+            y = BETWEEN(SHRT_MIN, y, SHRT_MAX) * FRACUNIT;
 
             if (z != ONFLOORZ)
-                z <<= FRACBITS;
+                z = BETWEEN(SHRT_MIN, z, SHRT_MAX) * FRACUNIT;
 
             if (x == oldx && y == oldy)
             {
@@ -12346,14 +12439,16 @@ static void joy_deadzonecvarsfunc2(char *cmd, char *parms)
             {
                 char    *temp1 = striptrailingzero(joy_deadzone_left, 1);
 
+                value = BETWEENF(joy_deadzone_left_min, value, joy_deadzone_left_max);
+
                 if (joy_deadzone_left == value)
                 {
                     if (!resettingcvar && !togglingvanilla)
                     {
                         if (value == joy_deadzone_left_default)
-                            C_Warning(0, CVARSAMEDEFAULTWARNING, stringize(joy_deadzone_left), temp1);
+                            C_Warning(0, PERCENTCVARSAMEDEFAULTWARNING, stringize(joy_deadzone_left), temp1);
                         else
-                            C_Warning(0, CVARSAMEWARNING, stringize(joy_deadzone_left), temp1);
+                            C_Warning(0, PERCENTCVARSAMEWARNING, stringize(joy_deadzone_left), temp1);
                     }
 
                     free(temp1);
@@ -12364,16 +12459,16 @@ static void joy_deadzonecvarsfunc2(char *cmd, char *parms)
                     char    *temp2 = striptrailingzero(value, 1);
 
                     if (joy_deadzone_left == joy_deadzone_left_default)
-                        C_Output(CVARCHANGEDFROMDEFAULT, C_GetPlayerName(), cmd, temp1, temp2);
+                        C_Output(PERCENTCVARCHANGEDFROMDEFAULT, C_GetPlayerName(), cmd, temp1, temp2);
                     else if (value == joy_deadzone_left_default)
-                        C_Output(CVARCHANGEDTODEFAULT, C_GetPlayerName(), cmd, temp1, temp2);
+                        C_Output(PERCENTCVARCHANGEDTODEFAULT, C_GetPlayerName(), cmd, temp1, temp2);
                     else
-                        C_Output(CVARCHANGED, C_GetPlayerName(), cmd, temp1, temp2);
+                        C_Output(PERCENTCVARCHANGED, C_GetPlayerName(), cmd, temp1, temp2);
 
                     free(temp2);
                 }
 
-                joy_deadzone_left = BETWEENF(joy_deadzone_left_min, value, joy_deadzone_left_max);
+                joy_deadzone_left = value;
                 I_SetControllerLeftDeadZone();
                 M_SaveCVARs();
 
@@ -12383,14 +12478,16 @@ static void joy_deadzonecvarsfunc2(char *cmd, char *parms)
             {
                 char    *temp1 = striptrailingzero(joy_deadzone_right, 1);
 
+                value = BETWEENF(joy_deadzone_right_min, value, joy_deadzone_right_max);
+
                 if (joy_deadzone_right == value)
                 {
                     if (!resettingcvar && !togglingvanilla)
                     {
                         if (value == joy_deadzone_right_default)
-                            C_Warning(0, CVARSAMEDEFAULTWARNING, stringize(joy_deadzone_right), temp1);
+                            C_Warning(0, PERCENTCVARSAMEDEFAULTWARNING, stringize(joy_deadzone_right), temp1);
                         else
-                            C_Warning(0, CVARSAMEWARNING, stringize(joy_deadzone_right), temp1);
+                            C_Warning(0, PERCENTCVARSAMEWARNING, stringize(joy_deadzone_right), temp1);
                     }
 
                     free(temp1);
@@ -12401,16 +12498,16 @@ static void joy_deadzonecvarsfunc2(char *cmd, char *parms)
                     char    *temp2 = striptrailingzero(value, 1);
 
                     if (joy_deadzone_right == joy_deadzone_right_default)
-                        C_Output(CVARCHANGEDFROMDEFAULT, C_GetPlayerName(), cmd, temp1, temp2);
+                        C_Output(PERCENTCVARCHANGEDFROMDEFAULT, C_GetPlayerName(), cmd, temp1, temp2);
                     else if (value == joy_deadzone_right_default)
-                        C_Output(CVARCHANGEDTODEFAULT, C_GetPlayerName(), cmd, temp1, temp2);
+                        C_Output(PERCENTCVARCHANGEDTODEFAULT, C_GetPlayerName(), cmd, temp1, temp2);
                     else
-                        C_Output(CVARCHANGED, C_GetPlayerName(), cmd, temp1, temp2);
+                        C_Output(PERCENTCVARCHANGED, C_GetPlayerName(), cmd, temp1, temp2);
 
                     free(temp2);
                 }
 
-                joy_deadzone_right = BETWEENF(joy_deadzone_right_min, value, joy_deadzone_right_max);
+                joy_deadzone_right = value;
                 I_SetControllerRightDeadZone();
                 M_SaveCVARs();
 
@@ -12683,24 +12780,25 @@ static void playercvarsfunc2(char *cmd, char *parms)
             free(temp);
         }
     }
-    else if (M_StringCompare(cmd, stringize(health))
-        && !(viewplayer->cheats & CF_GODMODE)
-        && !viewplayer->powers[pw_invulnerability])
+    else if (M_StringCompare(cmd, stringize(health)))
     {
         if (*parms)
         {
-            if (sscanf(parms, "%10d", &value) == 1)
+            if (!(viewplayer->cheats & CF_GODMODE) && !viewplayer->powers[pw_invulnerability]
+                && sscanf(parms, "%10d", &value) == 1)
             {
                 if (value == viewplayer->health)
                 {
                     if (!resettingcvar)
                     {
+                        char    *temp = commify(viewplayer->health);
+
                         if (value == health_default)
-                            C_Warning(0, PERCENTCVARSAMEDEFAULTWARNING,
-                                stringize(health), commify(viewplayer->health));
+                            C_Warning(0, PERCENTCVARSAMEDEFAULTWARNING, stringize(health), temp);
                         else
-                            C_Warning(0, PERCENTCVARSAMEWARNING,
-                                stringize(health), commify(viewplayer->health));
+                            C_Warning(0, PERCENTCVARSAMEWARNING, stringize(health), temp);
+
+                        free(temp);
                     }
 
                     return;
@@ -13188,10 +13286,7 @@ static void r_hudfunc2(char *cmd, char *parms)
         if (r_screensize != r_screensize_max || !vid_widescreen)
         {
             if (r_screensize != r_screensize_max)
-            {
-                r_screensize = r_screensize_max;
-                AdjustScreenSize(r_screensize);
-            }
+                AdjustScreenSize(r_screensize_max);
 
             if (!vid_widescreen)
                 I_StartPillarboxAnimation(false);
@@ -13328,6 +13423,25 @@ static void r_radiallightingfunc2(char *cmd, char *parms)
 //
 // r_randomstartframes CVAR
 //
+static bool C_IsIdle(const mobj_t *thing)
+{
+    const mobjinfo_t    *info = thing->info;
+    const state_t       *st = &states[info->spawnstate];
+
+    if (thing->health <= 0)
+        return false;
+
+    for (int i = 0; i <= info->frames; i++)
+    {
+        if (thing->state == st)
+            return true;
+
+        st = &states[st->nextstate];
+    }
+
+    return false;
+}
+
 static void r_randomstartframesfunc2(char *cmd, char *parms)
 {
     const bool   r_randomstartframes_old = r_randomstartframes;
@@ -13343,7 +13457,7 @@ static void r_randomstartframesfunc2(char *cmd, char *parms)
                 {
                     const mobjinfo_t *info = thing->info;
 
-                    if (info->frames > 1)
+                    if (info->frames > 1 && C_IsIdle(thing))
                     {
                         const int   numframes = M_BigRandomInt(0, info->frames);
                         state_t *st = thing->state;
@@ -13352,6 +13466,8 @@ static void r_randomstartframesfunc2(char *cmd, char *parms)
                             st = &states[st->nextstate];
 
                         thing->state = st;
+                        thing->sprite = st->sprite;
+                        thing->frame = st->frame;
                     }
                 }
         }
@@ -13361,8 +13477,12 @@ static void r_randomstartframesfunc2(char *cmd, char *parms)
                 {
                     const mobjinfo_t *info = thing->info;
 
-                    if (info->frames > 1)
+                    if (info->frames > 1 && C_IsIdle(thing))
+                    {
                         thing->state = &states[info->spawnstate];
+                        thing->sprite = thing->state->sprite;
+                        thing->frame = thing->state->frame;
+                    }
                 }
     }
 }
@@ -13756,6 +13876,7 @@ static void turbofunc2(char *cmd, char *parms)
         {
             viewplayer->cheated++;
             stat_cheatsentered = SafeAdd(stat_cheatsentered, 1);
+            M_SaveCVARs();
         }
 
         G_SetMovementSpeed(turbo);
@@ -13943,12 +14064,14 @@ static bool vid_scaleapifunc1(char *cmd, char *parms)
 
 static void vid_scaleapifunc2(char *cmd, char *parms)
 {
-    const char  *vid_scaleapi_old = M_StringDuplicate(vid_scaleapi);
+    char    *vid_scaleapi_old = M_StringDuplicate(vid_scaleapi);
 
     strfunc2(cmd, parms);
 
     if (!M_StringCompare(vid_scaleapi, vid_scaleapi_old))
         I_RestartGraphics(true);
+
+    free(vid_scaleapi_old);
 }
 
 //
@@ -13963,12 +14086,14 @@ static bool vid_scalefilterfunc1(char *cmd, char *parms)
 
 static void vid_scalefilterfunc2(char *cmd, char *parms)
 {
-    const char  *vid_scalefilter_old = M_StringDuplicate(vid_scalefilter);
+    char    *vid_scalefilter_old = M_StringDuplicate(vid_scalefilter);
 
     strfunc2(cmd, parms);
 
     if (!M_StringCompare(vid_scalefilter, vid_scalefilter_old))
         I_RestartGraphics(true);
+
+    free(vid_scalefilter_old);
 }
 
 //
@@ -14076,7 +14201,11 @@ static void vid_widescreenfunc2(char *cmd, char *parms)
         {
             if (r_screensize != r_screensize_max - 1)
             {
+                const int   oldscreensize = r_screensize;
+
                 r_screensize = r_screensize_max - 1;
+                ST_SetScreenSize(oldscreensize, r_screensize, true, false);
+                R_SetViewSize(r_screensize);
                 C_IntegerCVAROutput(stringize(r_screensize), r_screensize);
                 M_SaveCVARs();
             }
@@ -14331,7 +14460,7 @@ static void weaponfunc2(char *cmd, char *parms)
         {
             if (!resettingcvar && !togglingvanilla)
             {
-                if (M_StringCompare(parms, C_LookupAliasFromValue(weapon_default, WEAPONVALUEALIAS)))
+                if (value == weapon_default)
                     C_Warning(0, CVARSAMEDEFAULTWARNING, stringize(weapon), parms);
                 else
                     C_Warning(0, CVARSAMEWARNING, stringize(weapon), parms);
@@ -14347,7 +14476,7 @@ static void weaponfunc2(char *cmd, char *parms)
             if (viewplayer->readyweapon == weapon_default)
                 C_Output(CVARCHANGEDFROMDEFAULT,
                     C_GetPlayerName(), stringize(weapon), temp, parms);
-            else if (M_StringCompare(parms, C_LookupAliasFromValue(weapon_default, WEAPONVALUEALIAS)))
+            else if (value == weapon_default)
                 C_Output(CVARCHANGEDTODEFAULT,
                     C_GetPlayerName(), stringize(weapon), temp, parms);
             else
@@ -14423,12 +14552,32 @@ static void s_channelsfunc2(char *cmd, char *parms)
 }
 
 //
+// s_lowermenumusic CVAR
+//
+static void s_lowermenumusicfunc2(char *cmd, char *parms)
+{
+    const bool  s_lowermenumusic_old = s_lowermenumusic;
+
+    boolfunc2(cmd, parms);
+
+    if (s_lowermenumusic != s_lowermenumusic_old)
+    {
+        if (consoleactive || menuactive)
+            S_LowerMusicVolume();
+        else
+            S_RestoreMusicVolume();
+    }
+}
+
+//
 // weaponcarouselbordercolor CVAR
 //
 static void weaponcarouselbordercolorfunc2(char *cmd, char *parms)
 {
     oldcolorvalue = C_LookupAliasFromValue(weaponcarouselbordercolor, CAROUSELCOLORVALUEALIAS);
     intfunc2(cmd, parms);
+    free(oldcolorvalue);
+    oldcolorvalue = NULL;
 }
 
 //
@@ -14438,6 +14587,8 @@ static void weaponcarouselcolorfunc2(char *cmd, char *parms)
 {
     oldcolorvalue = C_LookupAliasFromValue(weaponcarouselcolor, CAROUSELCOLORVALUEALIAS);
     intfunc2(cmd, parms);
+    free(oldcolorvalue);
+    oldcolorvalue = NULL;
 }
 
 //
@@ -14447,6 +14598,8 @@ static void weaponcarouselhighlightcolorfunc2(char *cmd, char *parms)
 {
     oldcolorvalue = C_LookupAliasFromValue(weaponcarouselhighlightcolor, CAROUSELCOLORVALUEALIAS);
     intfunc2(cmd, parms);
+    free(oldcolorvalue);
+    oldcolorvalue = NULL;
 }
 
 //

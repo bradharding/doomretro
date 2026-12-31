@@ -1528,7 +1528,7 @@ static bool P_HealCorpse(mobj_t *actor, int radius, statenum_t healstate, sfxnum
                     corpsehit->flags &= ~MF_JUSTHIT;
 
                     viewplayer->killcount--;
-                    stat_monsterskilled_total--;
+                    stat_monsterskilled_total = SafeAdd(stat_monsterskilled_total, -1);
                     viewplayer->resurrectioncount++;
                     stat_monstersresurrected = SafeAdd(stat_monstersresurrected, 1);
 

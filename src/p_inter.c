@@ -2570,7 +2570,7 @@ void P_ResurrectMobj(mobj_t *target)
     P_SetTarget(&target->lastenemy, NULL);
 
     viewplayer->killcount--;
-    stat_monsterskilled_total--;
+    stat_monsterskilled_total = SafeAdd(stat_monsterskilled_total, -1);
     viewplayer->resurrectioncount++;
     stat_monstersresurrected = SafeAdd(stat_monstersresurrected, 1);
 

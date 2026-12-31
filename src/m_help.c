@@ -56,6 +56,7 @@ static int M_HelpText(int x, int y, const char *text, const byte *translation, i
 {
     const int   available = HELPWIDTH - origin;
     const int   width = MAX(available, rowwidth);
+    const char  *start = text;
 
     while (*text)
     {
@@ -76,6 +77,9 @@ static int M_HelpText(int x, int y, const char *text, const byte *translation, i
         }
 
         stride = (int)strlen(glyph) / 10;
+
+        if (c == '.' && text - 1 > start && text[-2] == '/')
+            x--;
 
         if (translation)
             for (int col = 0; col < stride - 1; col++)

@@ -4692,11 +4692,19 @@ void C_ExecuteInputString(const char *input)
 
     for (char *cursor = string; cursor && *cursor; )
     {
-        char    *next = strchr(cursor, ';');
+        char    *next = NULL;
         char    *command = trimleadingwhitespace(cursor);
+        bool    inquotes = false;
 
-        if (next)
-            *next++ = '\0';
+        for (char *p = cursor; *p; p++)
+            if (*p == '"')
+                inquotes = !inquotes;
+            else if (*p == ';' && !inquotes)
+            {
+                *p = '\0';
+                next = p + 1;
+                break;
+            }
 
         if (*command && !C_ExecuteInput(command))
             break;
