@@ -13017,7 +13017,10 @@ static void r_fovfunc2(char *cmd, char *parms)
 //
 static bool r_gammafunc1(char *cmd, char *parms)
 {
-    return (C_LookupValueFromAlias(parms, GAMMAVALUEALIAS) != INT_MIN || floatfunc1(cmd, parms));
+    float   value;
+
+    return (!*parms || C_LookupValueFromAlias(parms, GAMMAVALUEALIAS) != INT_MIN
+        || (sscanf(parms, "%10f", &value) == 1 && value >= r_gamma_min && value <= r_gamma_max));
 }
 
 static void r_gammafunc2(char *cmd, char *parms)
