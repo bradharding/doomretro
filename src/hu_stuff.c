@@ -2328,6 +2328,8 @@ static void HU_AddPlayerMessage(char *message, bool group, bool external, const 
 {
     char        buffer[256] = "";
     const int   len = (int)strlen(message);
+    bool        addname;
+    int         j = 0;
 
     if (!len)
         return;
@@ -2335,17 +2337,27 @@ static void HU_AddPlayerMessage(char *message, bool group, bool external, const 
     M_StringReplaceAll(message, " _", " " ITALICSON, false);
     M_StringReplaceAll(message, "_ ", ITALICSOFF " ", false);
 
-    if (len >= 2 && message[0] == '%' && message[1] == 's')
-        M_snprintf(buffer, sizeof(buffer), message,
-            isdefaultplayername() ? "you" : playername);
-    else
-        for (int i = 0, j = 0; i < len && j < (int)sizeof(buffer) - 2; i++)
+    if ((addname = (len >= 2 && message[0] == '%' && message[1] == 's')))
+        for (const char *p = (isdefaultplayername() ? "you" : playername); *p && j < (int)sizeof(buffer) - 2; p++)
         {
-            if (message[i] == '%')
+            if (*p == '%')
                 buffer[j++] = '%';
 
-            buffer[j++] = message[i];
+            buffer[j++] = *p;
         }
+
+    for (int i = (addname ? 2 : 0); i < len && j < (int)sizeof(buffer) - 2; i++)
+    {
+        if (message[i] == '%')
+        {
+            buffer[j++] = '%';
+
+            if (addname && message[i + 1] == '%')
+                i++;
+        }
+
+        buffer[j++] = message[i];
+    }
 
     if (capitalize)
     {

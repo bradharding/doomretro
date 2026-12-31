@@ -4804,7 +4804,8 @@ bool C_ExecuteInput(char *input)
         {
             if (consolecmds[i].parameters)
             {
-                if (isdigit((int)input[length - 2]) && isdigit((int)input[length - 1]))
+                if (length >= 2 && length - 2 < (int)sizeof(cmd)
+                    && isdigit((int)input[length - 2]) && isdigit((int)input[length - 1]))
                 {
                     consolecheatparm[0] = input[length - 2];
                     consolecheatparm[1] = input[length - 1];

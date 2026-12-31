@@ -536,6 +536,7 @@ static bool playfunc1(char *cmd, char *parms);
 static void playfunc2(char *cmd, char *parms);
 static void playerstatsfunc2(char *cmd, char *parms);
 static void printfunc2(char *cmd, char *parms);
+static bool C_GetCVARValueStringByName(const char *name, char *buffer, const int size);
 static void quitfunc2(char *cmd, char *parms);
 static void readmefunc2(char *cmd, char *parms);
 static void regenhealthfunc2(char *cmd, char *parms);
@@ -3575,6 +3576,8 @@ static void endgamefunc2(char *cmd, char *parms)
 //
 // exec CCMD
 //
+#define MAXEXECDEPTH    8
+
 void execfunc2(char *cmd, char *parms)
 {
     if (!*parms)
@@ -3586,16 +3589,26 @@ void execfunc2(char *cmd, char *parms)
     }
     else
     {
-        char    filename[MAX_PATH];
-        char    strparm[512] = "";
-        char    *temp;
-        FILE    *file;
-        int     linecount = 0;
+        static char execfiles[MAXEXECDEPTH][MAX_PATH];
+        static int  execdepth;
+        char        filename[MAX_PATH];
+        char        strparm[512] = "";
+        char        *temp;
+        FILE        *file;
+        int         linecount = 0;
+        const bool  wasparsingcfgfile = parsingcfgfile;
 
         if (strchr(parms, '.'))
             M_StringCopy(filename, parms, sizeof(filename));
         else
             M_snprintf(filename, sizeof(filename), "%s.cfg", parms);
+
+        for (int i = 0; i < execdepth; i++)
+            if (M_StringCompare(filename, execfiles[i]))
+                return;
+
+        if (execdepth == MAXEXECDEPTH)
+            return;
 
         if (!(file = fopen(filename, "rt")))
         {
@@ -3603,6 +3616,7 @@ void execfunc2(char *cmd, char *parms)
             return;
         }
 
+        M_StringCopy(execfiles[execdepth++], filename, sizeof(execfiles[0]));
         parsingcfgfile = true;
 
         while (fgets(strparm, sizeof(strparm), file))
@@ -3614,7 +3628,8 @@ void execfunc2(char *cmd, char *parms)
                 linecount++;
         }
 
-        parsingcfgfile = false;
+        parsingcfgfile = wasparsingcfgfile;
+        execdepth--;
         fclose(file);
 
         temp = commify(linecount);
@@ -4445,6 +4460,13 @@ static void iffunc2(char *cmd, char *parms)
                     if (alias != INT_MIN || sscanf(parm2, "%10f", &value) == 1)
                         condition = (value != FLT_MIN && value == *(float *)consolecmds[i].variable);
                 }
+                else if (consolecmds[i].flags & CF_TIME)
+                {
+                    char    value[64];
+
+                    condition = (C_GetCVARValueStringByName(parm1, value, (int)sizeof(value))
+                        && M_StringCompare(parm2, value));
+                }
                 else
                     condition = M_StringCompare(parm2, *(char **)consolecmds[i].variable);
             }
@@ -4650,7 +4672,7 @@ static void killfunc2(char *cmd, char *parms)
 {
     char    *parm = removenonalpha(parms);
 
-    if (!*parm)
+    if (!*parm || gamestate != GS_LEVEL)
     {
         const int   i = C_GetIndex(cmd);
 
@@ -4665,6 +4687,8 @@ static void killfunc2(char *cmd, char *parms)
                 C_Warning(0, NOGAMECCMDWARNING2, playername, pronoun(personal),
                     (playergender == playergender_other ? "aren't" : "isn't"));
         }
+
+        free(parm);
     }
     else
     {
@@ -5249,6 +5273,11 @@ static void loadfunc2(char *cmd, char *parms)
 //
 // map CCMD
 //
+static const char *C_GetMapTitle(char **names[], const int count, const int index)
+{
+    return (index >= 0 && index < count ? *names[index] : "\x96");
+}
+
 static void C_SetMapCmdMapNum(void)
 {
     if (!*mapcmdmapnum)
@@ -5615,7 +5644,8 @@ static bool mapfunc1(char *cmd, char *parms)
                             if (mapcmdmap > 9)
                                 continue;
 
-                            temp2 = removenonalpha(*mapinfoname ? mapinfoname : *mapnames[(mapcmdepisode - 1) * 9 + mapcmdmap - 1]);
+                            temp2 = removenonalpha(*mapinfoname ? mapinfoname :
+                                C_GetMapTitle(mapnames, nummapnames, (mapcmdepisode - 1) * 9 + mapcmdmap - 1));
 
                             if (M_StringCompare(parm, temp2))
                                 result = true;
@@ -5632,7 +5662,7 @@ static bool mapfunc1(char *cmd, char *parms)
                             {
                                 if (!D_IsDOOM2IWAD(wadname))
                                 {
-                                    temp2 = removenonalpha(*mapnames2[mapcmdmap - 1]);
+                                    temp2 = removenonalpha(C_GetMapTitle(mapnames2, nummapnames2, mapcmdmap - 1));
 
                                     if (M_StringCompare(parm, temp2))
                                         result = true;
@@ -5643,7 +5673,8 @@ static bool mapfunc1(char *cmd, char *parms)
                             else
                             {
                                 temp2 = removenonalpha(*mapinfoname ? mapinfoname :
-                                    (bfgedition ? *mapnames2_bfg[mapcmdmap - 1] : *mapnames2[mapcmdmap - 1]));
+                                    (bfgedition ? C_GetMapTitle(mapnames2_bfg, nummapnames2_bfg, mapcmdmap - 1) :
+                                        C_GetMapTitle(mapnames2, nummapnames2, mapcmdmap - 1)));
 
                                 if (M_StringCompare(parm, temp2))
                                     result = true;
@@ -5657,7 +5688,7 @@ static bool mapfunc1(char *cmd, char *parms)
                     case pack_nerve:
                         if (D_IsNERVEWAD(wadname))
                         {
-                            temp2 = removenonalpha(*mapnamesn[mapcmdmap - 1]);
+                            temp2 = removenonalpha(C_GetMapTitle(mapnamesn, nummapnamesn, mapcmdmap - 1));
 
                             if (M_StringCompare(parm, temp2))
                                 result = true;
@@ -5670,7 +5701,8 @@ static bool mapfunc1(char *cmd, char *parms)
                     case pack_masterlevels:
                         if (D_IsMasterLevelsWAD(wadname))
                         {
-                            temp2 = removenonalpha(*mapinfoname ? mapinfoname : *mapnamesm[mapcmdmap - 1]);
+                            temp2 = removenonalpha(*mapinfoname ? mapinfoname :
+                                                            C_GetMapTitle(mapnamesm, nummapnamesm, mapcmdmap - 1));
 
                             if (M_StringCompare(parm, temp2))
                                 result = true;
@@ -5683,7 +5715,7 @@ static bool mapfunc1(char *cmd, char *parms)
                     case pack_plut:
                         if (!replaced || pwad)
                         {
-                            temp2 = removenonalpha(*mapnamesp[mapcmdmap - 1]);
+                            temp2 = removenonalpha(C_GetMapTitle(mapnamesp, nummapnamesp, mapcmdmap - 1));
 
                             if (M_StringCompare(parm, temp2))
                                 result = true;
@@ -5696,7 +5728,7 @@ static bool mapfunc1(char *cmd, char *parms)
                     case pack_tnt:
                         if (!replaced || pwad)
                         {
-                            temp2 = removenonalpha(*mapnamest[mapcmdmap - 1]);
+                            temp2 = removenonalpha(C_GetMapTitle(mapnamest, nummapnamest, mapcmdmap - 1));
 
                             if (M_StringCompare(parm, temp2))
                                 result = true;
@@ -6041,6 +6073,9 @@ static void maplistfunc2(char *cmd, char *parms)
                 continue;
         }
 
+        if (ep < 0 || map < 0)
+            continue;
+
         M_StringCopy(wadname, leafname(lumpinfo[i]->wadfile->path), sizeof(wadname));
 
         if (gamemode == commercial
@@ -6097,7 +6132,8 @@ static void maplistfunc2(char *cmd, char *parms)
                             M_StringCopy(mapauthor, s_AUTHOR_ROMERO, sizeof(mapauthor));
                         }
                         else
-                            temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnames[(ep - 1) * 9 + map - 1]);
+                            temp1 = titlecase(*mapinfoname ? mapinfoname :
+                                C_GetMapTitle(mapnames, nummapnames, (ep - 1) * 9 + map - 1));
 
                         RemoveMapNum(temp1);
                         TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
@@ -6122,7 +6158,7 @@ static void maplistfunc2(char *cmd, char *parms)
 
                             M_snprintf(maplabel, sizeof(maplabel), "E%iM%02i", (BTSXE1 ? 1 : (BTSXE2 ? 2 : 3)), map);
                             temp1 = M_StringDuplicate(maplabel);
-                            temp2 = titlecase(*mapnames2[map - 1]);
+                            temp2 = titlecase(C_GetMapTitle(mapnames2, nummapnames2, map - 1));
                             RemoveMapNum(temp2);
                             TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp2);
                             TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
@@ -6151,7 +6187,9 @@ static void maplistfunc2(char *cmd, char *parms)
                                 lump, truncatedauthor, wadname);
                         else
                         {
-                            temp1 = titlecase(*mapinfoname ? mapinfoname : (bfgedition ? *mapnames2_bfg[map - 1] : *mapnames2[map - 1]));
+                            temp1 = titlecase(*mapinfoname ? mapinfoname :
+                                (bfgedition ? C_GetMapTitle(mapnames2_bfg, nummapnames2_bfg, map - 1) :
+                                    C_GetMapTitle(mapnames2, nummapnames2, map - 1)));
                             RemoveMapNum(temp1);
                             TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
                             TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
@@ -6167,7 +6205,7 @@ static void maplistfunc2(char *cmd, char *parms)
             case pack_nerve:
                 if (D_IsNERVEWAD(wadname))
                 {
-                    temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnamesn[map - 1]);
+                    temp1 = titlecase(*mapinfoname ? mapinfoname : C_GetMapTitle(mapnamesn, nummapnamesn, map - 1));
                     RemoveMapNum(temp1);
                     TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
                     TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
@@ -6181,7 +6219,7 @@ static void maplistfunc2(char *cmd, char *parms)
             case pack_masterlevels:
                 if (D_IsMasterLevelsWAD(wadname))
                 {
-                    temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnamesm[map - 1]);
+                    temp1 = titlecase(*mapinfoname ? mapinfoname : C_GetMapTitle(mapnamesm, nummapnamesm, map - 1));
                     RemoveMapNum(temp1);
                     TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
                     TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
@@ -6200,7 +6238,7 @@ static void maplistfunc2(char *cmd, char *parms)
                             lump, truncatedauthor, wadname);
                     else
                     {
-                        temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnamesp[map - 1]);
+                        temp1 = titlecase(*mapinfoname ? mapinfoname : C_GetMapTitle(mapnamesp, nummapnamesp, map - 1));
                         RemoveMapNum(temp1);
                         TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
                         TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
@@ -6220,7 +6258,7 @@ static void maplistfunc2(char *cmd, char *parms)
                             lump, truncatedauthor, wadname);
                     else
                     {
-                        temp1 = titlecase(*mapinfoname ? mapinfoname : *mapnamest[map - 1]);
+                        temp1 = titlecase(*mapinfoname ? mapinfoname : C_GetMapTitle(mapnamest, nummapnamest, map - 1));
                         RemoveMapNum(temp1);
                         TruncateMaplistText(truncatedtitle, sizeof(truncatedtitle), temp1);
                         TruncateMaplistText(truncatedauthor, sizeof(truncatedauthor), mapauthor);
@@ -7408,6 +7446,10 @@ static bool playfunc1(char *cmd, char *parms)
 {
     char    *parm = removenonalpha(parms);
 
+    free(playcmdname);
+    playcmdname = NULL;
+    playcmdtype = 0;
+
     if (!*parm)
     {
         free(parm);
@@ -7530,7 +7572,7 @@ static bool playfunc1(char *cmd, char *parms)
 
 static void playfunc2(char *cmd, char *parms)
 {
-    if (!*parms)
+    if (!*parms || !playcmdtype)
     {
         const int   i = C_GetIndex(cmd);
 
@@ -7562,8 +7604,6 @@ static void playfunc2(char *cmd, char *parms)
 
             C_Output("Playing " ITALICS("%s") "...", playcmdname);
         }
-
-        free(playcmdname);
     }
 }
 
@@ -14219,8 +14259,8 @@ static bool weaponfunc1(char *cmd, char *parms)
         return (value != INT_MIN
             && value != viewplayer->readyweapon
             && viewplayer->weaponowned[value]
-            && ((viewplayer->ammo[weaponinfo[value].ammotype] >= weaponinfo[value].ammopershot
-                || weaponinfo[value].ammotype == am_noammo) || infiniteammo));
+            && (infiniteammo || weaponinfo[value].ammotype == am_noammo
+                || viewplayer->ammo[weaponinfo[value].ammotype] >= weaponinfo[value].ammopershot));
     }
 }
 
