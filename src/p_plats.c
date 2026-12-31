@@ -49,13 +49,14 @@ void T_PlatStay(plat_t *plat) {}
 //
 void T_PlatRaise(plat_t *plat)
 {
-    result_e    res;
-    fixed_t     oldfloorheight = plat->sector->floorheight;
+    result_e        res;
+    const fixed_t   oldfloorheight = plat->sector->floorheight;
 
     switch (plat->status)
     {
         case up:
-            res = T_MovePlane(plat->sector, plat->speed, plat->high, plat->crush, 0, 1);
+            res = T_MovePlane(plat->sector, P_EaseSpeed(plat->speed, oldfloorheight - plat->low, plat->high - plat->low),
+                plat->high, plat->crush, 0, 1);
 
             if (plat->sector->floorheight != oldfloorheight)
             {
@@ -116,7 +117,8 @@ void T_PlatRaise(plat_t *plat)
             break;
 
         case down:
-            res = T_MovePlane(plat->sector, plat->speed, plat->low, false, 0, -1);
+            res = T_MovePlane(plat->sector, P_EaseSpeed(plat->speed, oldfloorheight - plat->low, plat->high - plat->low),
+                plat->low, false, 0, -1);
 
             if (plat->sector->floorheight != oldfloorheight)
                 plat->stopsound = true;

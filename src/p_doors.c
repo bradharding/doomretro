@@ -63,6 +63,13 @@ static void T_GradualLightingToDoor(vldoor_t *door)
 // VERTICAL DOORS
 //
 
+static fixed_t P_DoorSpeed(const vldoor_t *door)
+{
+    const sector_t  *sec = door->sector;
+
+    return P_EaseSpeed(door->speed, sec->ceilingheight - sec->floorheight, door->topheight - sec->floorheight);
+}
+
 //
 // T_VerticalDoor
 //
@@ -125,7 +132,7 @@ void T_VerticalDoor(vldoor_t *door)
 
         case -1:
             // DOWN
-            res = T_MovePlane(door->sector, door->speed, door->sector->floorheight, false, 1, door->direction);
+            res = T_MovePlane(door->sector, P_DoorSpeed(door), door->sector->floorheight, false, 1, door->direction);
 
             // killough 10/98: implement gradual lighting effects
             // [BH] enhanced to apply effects to all doors
@@ -191,7 +198,7 @@ void T_VerticalDoor(vldoor_t *door)
 
         case 1:
             // UP
-            res = T_MovePlane(door->sector, door->speed, door->topheight, false, 1, door->direction);
+            res = T_MovePlane(door->sector, P_DoorSpeed(door), door->topheight, false, 1, door->direction);
 
             // killough 10/98: implement gradual lighting effects
             // [BH] enhanced to apply effects to all doors

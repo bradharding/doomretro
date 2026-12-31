@@ -432,6 +432,8 @@ typedef struct
     int                     tag;
     int                     olddirection;
     struct ceilinglist_s    *list;          // jff 02/22/98 copied from killough's plats
+    fixed_t                 startheight;
+    bool                    started;
 } ceiling_t;
 
 typedef struct ceilinglist_s
@@ -533,6 +535,8 @@ typedef struct
     fixed_t     floordestheight;
     fixed_t     speed;
     bool        stopsound;
+    fixed_t     startheight;
+    bool        started;
 } floormove_t;
 
 typedef struct
@@ -545,6 +549,8 @@ typedef struct
     fixed_t     ceilingdestheight;
     fixed_t     speed;
     bool        stopsound;
+    fixed_t     startheight;
+    bool        started;
 } elevator_t;
 
 #define ELEVATORSPEED   (4 * FRACUNIT)
@@ -559,6 +565,7 @@ typedef enum
 
 result_e T_MovePlane(sector_t *sector, const fixed_t speed, fixed_t dest,
     const bool crush, const int floororceiling, const int direction);
+fixed_t P_EaseSpeed(const fixed_t speed, const fixed_t height, const fixed_t range);
 bool EV_BuildStairs(const line_t *line, const fixed_t speed, const fixed_t stairsize, const bool crushing);
 bool EV_DoFloor(const line_t *line, const floor_e floortype);
 bool EV_DoChange(const line_t *line, const change_e changetype);

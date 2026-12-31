@@ -34,6 +34,7 @@
 */
 
 #include "doomstat.h"
+#include "m_config.h"
 #include "p_fix.h"
 #include "p_local.h"
 #include "p_setup.h"
@@ -44,6 +45,26 @@
 //
 // FLOORS
 //
+
+fixed_t P_EaseSpeed(const fixed_t speed, const fixed_t height, const fixed_t range)
+{
+    fixed_t distance;
+    fixed_t zone;
+    fixed_t t;
+
+    if (!r_easing || range <= 0)
+        return speed;
+
+    distance = MAX(0, (height > range ? height : MIN(height, range - height)));
+    zone = MIN(8 * speed, range / 4);
+
+    if (distance >= zone)
+        return speed;
+
+    t = FixedDiv(distance, zone);
+
+    return FixedMul(speed, FRACUNIT / 10 + FixedMul(9 * FRACUNIT / 10, FixedMul(t, 2 * FRACUNIT - t)));
+}
 
 //
 // Move a plane (floor or ceiling) and check for crushing
@@ -195,7 +216,16 @@ result_e T_MovePlane(sector_t *sector, const fixed_t speed, fixed_t dest,
 void T_MoveFloor(floormove_t *floor)
 {
     sector_t    *sec = floor->sector;
-    result_e    res = T_MovePlane(sec, floor->speed, floor->floordestheight, floor->crush, 0, floor->direction);
+    result_e    res;
+
+    if (!floor->started)
+    {
+        floor->startheight = sec->floorheight;
+        floor->started = true;
+    }
+
+    res = T_MovePlane(sec, P_EaseSpeed(floor->speed, ABS(sec->floorheight - floor->startheight),
+        ABS(floor->floordestheight - floor->startheight)), floor->floordestheight, floor->crush, 0, floor->direction);
 
     if (res != pastdest)
     {
@@ -295,24 +325,34 @@ void T_MoveElevator(elevator_t *elevator)
 {
     result_e    res;
     sector_t    *sec = elevator->sector;
+    fixed_t     speed;
+
+    if (!elevator->started)
+    {
+        elevator->startheight = sec->floorheight;
+        elevator->started = true;
+    }
+
+    speed = P_EaseSpeed(elevator->speed, ABS(sec->floorheight - elevator->startheight),
+        ABS(elevator->floordestheight - elevator->startheight));
 
     if (elevator->direction == -1)              // moving down
     {
         // jff 04/07/98 reverse order of ceiling/floor
-        res = T_MovePlane(sec, elevator->speed, elevator->ceilingdestheight, false, 1, elevator->direction);
+        res = T_MovePlane(sec, speed, elevator->ceilingdestheight, false, 1, elevator->direction);
 
         // jff 04/07/98 don't move ceiling if blocked
         if (res == ok || res == pastdest)
-            T_MovePlane(sec, elevator->speed, elevator->floordestheight, false, 0, elevator->direction);
+            T_MovePlane(sec, speed, elevator->floordestheight, false, 0, elevator->direction);
     }
     else                                        // up
     {
         // jff 04/07/98 reverse order of ceiling/floor
-        res = T_MovePlane(sec, elevator->speed, elevator->floordestheight, false, 0, elevator->direction);
+        res = T_MovePlane(sec, speed, elevator->floordestheight, false, 0, elevator->direction);
 
         // jff 04/07/98 don't move floor if blocked
         if (res == ok || res == pastdest)
-            T_MovePlane(sec, elevator->speed, elevator->ceilingdestheight, false, 1, elevator->direction);
+            T_MovePlane(sec, speed, elevator->ceilingdestheight, false, 1, elevator->direction);
     }
 
     // make floor move sound

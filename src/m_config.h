@@ -168,6 +168,7 @@ extern bool     r_damageeffect;
 extern int      r_detail;
 extern bool     r_diskicon;
 extern bool     r_ditheredlighting;
+extern bool     r_easing;
 extern int      r_extralighting;
 extern int      r_fakecontrast;
 extern bool     r_fixmaperrors;
@@ -840,6 +841,8 @@ enum
 #define r_diskicon_default                      false
 
 #define r_ditheredlighting_default              true
+
+#define r_easing_default                        true
 
 #define r_extralighting_min                     0
 #define r_extralighting_default                 0

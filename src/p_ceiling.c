@@ -55,6 +55,36 @@ static void P_GradualLightingToCeiling(ceiling_t *ceiling)
 
 void T_CeilingStay(ceiling_t *ceiling) {}
 
+static fixed_t P_CeilingSpeed(ceiling_t *ceiling)
+{
+    const fixed_t   height = ceiling->sector->ceilingheight;
+    fixed_t         destheight;
+
+    switch (ceiling->type)
+    {
+        case CrushAndRaise:
+        case FastCrushAndRaise:
+        case SilentCrushAndRaise:
+        case GenCrusher:
+        case GenSilentCrusher:
+            return P_EaseSpeed(ceiling->speed, height - ceiling->bottomheight,
+                ceiling->topheight - ceiling->bottomheight);
+
+        default:
+            break;
+    }
+
+    if (!ceiling->started)
+    {
+        ceiling->startheight = height;
+        ceiling->started = true;
+    }
+
+    destheight = (ceiling->direction == 1 ? ceiling->topheight : ceiling->bottomheight);
+
+    return P_EaseSpeed(ceiling->speed, ABS(height - ceiling->startheight), ABS(destheight - ceiling->startheight));
+}
+
 //
 // T_MoveCeiling
 //
@@ -70,7 +100,7 @@ void T_MoveCeiling(ceiling_t *ceiling)
 
         case 1:
             // UP
-            res = T_MovePlane(ceiling->sector, ceiling->speed, ceiling->topheight, false, 1, ceiling->direction);
+            res = T_MovePlane(ceiling->sector, P_CeilingSpeed(ceiling), ceiling->topheight, false, 1, ceiling->direction);
 
             if (!(maptime & 7))
                 switch (ceiling->type)
@@ -125,7 +155,8 @@ void T_MoveCeiling(ceiling_t *ceiling)
 
         case -1:
             // DOWN
-            res = T_MovePlane(ceiling->sector, ceiling->speed, ceiling->bottomheight, ceiling->crush, 1, ceiling->direction);
+            res = T_MovePlane(ceiling->sector, P_CeilingSpeed(ceiling), ceiling->bottomheight, ceiling->crush, 1,
+                ceiling->direction);
 
             if (!(maptime & 7))
                 switch (ceiling->type)
