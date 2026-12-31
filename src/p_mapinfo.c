@@ -441,7 +441,17 @@ static int P_CheckNumForNameForExpansion(char *name, const mapinfoexpansion_t ma
 
 static mapinfo_t *P_GetMapInfoEntryForExpansion(const mapinfoexpansion_t mapinfoexpansion, const int ep, const int map)
 {
-    return &mapinfo[mapinfoexpansion][(gamemode == commercial ? 1 : ep)][map];
+    const int   episodeindex = (gamemode == commercial ? 1 : ep);
+
+    if (episodeindex < 0 || episodeindex >= MAXEPISODES || map < 0 || map > mapinfomaxmaps)
+    {
+        static mapinfo_t    blankinfo;
+
+        P_InitMapInfoEntry(&blankinfo);
+        return &blankinfo;
+    }
+
+    return &mapinfo[mapinfoexpansion][episodeindex][map];
 }
 
 static mapinfo_t *P_GetMapInfoEntry(const int ep, const int map)
@@ -1187,6 +1197,13 @@ bool P_ParseMapInfo(const char *scriptname)
                             }
 
                             info->secretnext = nextmap;
+
+                            if (nextmap > mapinfomaxmaps)
+                            {
+                                P_EnsureMapInfoCapacity(nextmap);
+
+                                info = P_GetMapInfoEntryForExpansion(currentexpansion, ep, map);
+                            }
 
                             if (info->next != info->secretnext)
                                 P_GetMapInfoEntryForExpansion(currentexpansion, nextepisode, nextmap)->secret = true;
