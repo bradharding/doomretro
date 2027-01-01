@@ -1096,7 +1096,8 @@ void A_WeaponProjectile(mobj_t *actor, player_t *player, pspdef_t *psp)
 
     readyweapon = player->readyweapon;
 
-    if (legacyofrust && (M_BigRandom() & 1))
+    if ((legacyofrust || (id24nummobjs && mo->type >= id24firstmobj && mo->type < id24firstmobj + id24nummobjs))
+        && (M_BigRandom() & 1))
         mo->flags2 |= MF2_MIRRORED;
 
     // adjust angle

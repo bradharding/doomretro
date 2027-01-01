@@ -2715,6 +2715,10 @@ void A_MonsterProjectile(mobj_t *actor, player_t *player, pspdef_t *psp)
     if (!(mo = P_SpawnMissile(actor, target, actor->state->args[0] - 1)))
         return;
 
+    if (((legacyofrust && mo->type == MT_VASSAGOFLAME) || (id24nummobjs > 14 && mo->type == id24firstmobj + 14))
+        && (M_BigRandom() & 1))
+        mo->flags2 |= MF2_MIRRORED;
+
     // adjust angle
     mo->angle += (angle_t)(((int64_t)actor->state->args[1] << 16) / 360);
     an = mo->angle >> ANGLETOFINESHIFT;

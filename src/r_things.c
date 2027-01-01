@@ -43,6 +43,7 @@
 #include "i_colors.h"
 #include "i_swap.h"
 #include "i_system.h"
+#include "id24info.h"
 #include "m_array.h"
 #include "m_config.h"
 #include "r_main.h"
@@ -2115,7 +2116,7 @@ static void R_DrawPlayerSprite(const pspdef_t *psp, bool invisibility, bool alte
 
                 vis->colfunc = colfuncs[(invulnerable ? spr * 2 + 1 : spr * 2)];
             }
-            else if (legacyofrust && spr == 283)
+            else if ((legacyofrust && spr == 283) || spr == id24calamitybladeflashsprite)
                 vis->colfunc = tlredwhitecolfunc1;
             else
                 vis->colfunc = basecolfunc;

@@ -52,6 +52,7 @@ extern int  id24officelamptype;
 
 extern int  id24incineratorprojectiletype;
 extern int  id24calamitybladeprojectiletype;
+extern int  id24calamitybladeflashsprite;
 
 void ID24_Init(void);
 bool ID24_IsPlaceable(const int type);

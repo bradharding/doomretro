@@ -737,7 +737,7 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* mass                 */ 50,
         /* damage               */ 0,
         /* activesound          */ I24SFX(11),
-        /* flags                */ (MF_SOLID | MF_SHOOTABLE | MF_NOGRAVITY | MF_FLOAT | MF_COUNTKILL),
+        /* flags                */ (MF_SOLID | MF_SHOOTABLE | MF_NOGRAVITY | MF_FLOAT | MF_COUNTKILL | MF_NOBLOOD),
         /* flags2               */ (MF2_FOOTCLIP | MF2_CASTSHADOW | MF2_NOLIQUIDBOB),
         /* raisestate           */ S_NULL,
         /* frames               */ 0,
@@ -798,7 +798,7 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* mass                 */ 500,
         /* damage               */ 0,
         /* activesound          */ sfx_none,
-        /* flags                */ (MF_SOLID | MF_SHOOTABLE | MF_NOGRAVITY | MF_FLOAT | MF_COUNTKILL),
+        /* flags                */ (MF_SOLID | MF_SHOOTABLE | MF_NOGRAVITY | MF_FLOAT | MF_COUNTKILL | MF_NOBLOOD),
         /* flags2               */ (MF2_FOOTCLIP | MF2_CASTSHADOW | MF2_NOLIQUIDBOB),
         /* raisestate           */ S_NULL,
         /* frames               */ 0,
@@ -981,7 +981,7 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* mass                 */ 1000,
         /* damage               */ 0,
         /* activesound          */ I24SFX(32),
-        /* flags                */ (MF_SOLID | MF_SHOOTABLE | MF_COUNTKILL),
+        /* flags                */ (MF_SOLID | MF_SHOOTABLE | MF_COUNTKILL | MF_NOBLOOD),
         /* flags2               */ (MF2_FOOTCLIP | MF2_CASTSHADOW | MF2_NOLIQUIDBOB),
         /* raisestate           */ I24ST(219),
         /* frames               */ 0,
@@ -1408,8 +1408,8 @@ static const mobjinfo_t id24_mobjs[NUMID24MOBJS] =
         /* mass                 */ 0,
         /* damage               */ 3,
         /* activesound          */ sfx_none,
-        /* flags                */ (MF_NOBLOCKMAP | MF_NOGRAVITY | MF_DROPOFF | MF_MISSILE | MF_TRANSLUCENT),
-        /* flags2               */ (MF2_FOOTCLIP | MF2_NOLIQUIDBOB),
+        /* flags                */ (MF_NOBLOCKMAP | MF_NOGRAVITY | MF_DROPOFF | MF_MISSILE),
+        /* flags2               */ (MF2_FOOTCLIP | MF2_NOLIQUIDBOB | MF2_TRANSLUCENT),
         /* raisestate           */ S_NULL,
         /* frames               */ 0,
         /* fullbright           */ false,
@@ -4443,6 +4443,7 @@ int     id24officelamptype = -1;
 
 int     id24incineratorprojectiletype = -1;
 int     id24calamitybladeprojectiletype = -1;
+int     id24calamitybladeflashsprite = -1;
 
 static int  sprbase;
 static int  statebase;
@@ -4592,6 +4593,10 @@ void ID24_Init(void)
         info->activesound = ID24_Remap(info->activesound);
         info->raisestate = ID24_Remap(info->raisestate);
         info->ripsound = ID24_Remap(info->ripsound);
+
+        // [BH] decorations and items don't bleed
+        if (i == 15 || (i >= 33 && i <= 58))
+            info->bloodcolor = NOBLOOD;
     }
 
     nummobjtypes = oldnummobjtypes + NUMID24MOBJS;
@@ -4606,6 +4611,7 @@ void ID24_Init(void)
 
     id24incineratorprojectiletype = mobjbase + 8;
     id24calamitybladeprojectiletype = mobjbase + 10;
+    id24calamitybladeflashsprite = sprbase + 20;
 
     ID24_InitWeapons();
 }

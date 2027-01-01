@@ -482,7 +482,7 @@ static bool PIT_CheckThing(mobj_t *thing)
     // [BH] nudge corpse or dropped item when walked over
     if (((corpse && type != MT_BARREL
             && (type != MT_VASSAGOFLAME || !legacyofrust)
-            && !(id24nummobjs > 14 && tmtype == id24firstmobj + 14))
+            && !(id24nummobjs > 14 && type == id24firstmobj + 14))
         || (flags & MF_DROPPED))
         && !thing->nudge && tmthing->z == tmthing->floorz && !(corpse && (tmflags & MF_CORPSE))
         && ((tmflags & MF_SHOOTABLE) || ((tmflags & MF_CORPSE) && (tmthing->momx || tmthing->momy)))
