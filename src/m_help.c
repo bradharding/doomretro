@@ -142,13 +142,13 @@ static const char *M_ControlName(controltype_t type, int value, bool compact)
         else if (value == '=')
             return "+";
         else if (value == KEY_UPARROW)
-            return "UP ARROW";
+            return (compact ? "UP" : "UP ARROW");
         else if (value == KEY_DOWNARROW)
-            return "DOWN ARROW";
+            return (compact ? "DOWN" : "DOWN ARROW");
         else if (value == KEY_LEFTARROW)
-            return "LEFT ARROW";
+            return (compact ? "LEFT" : "LEFT ARROW");
         else if (value == KEY_RIGHTARROW)
-            return "RIGHT ARROW";
+            return (compact ? "RIGHT" : "RIGHT ARROW");
     }
     else if (type == mousecontrol)
     {
@@ -163,7 +163,8 @@ static const char *M_ControlName(controltype_t type, int value, bool compact)
     {
         const SDL_GameControllerType    controllertype = I_GetControllerType();
         const bool                      playstation = (controllertype == SDL_CONTROLLER_TYPE_PS3
-                                            || controllertype == SDL_CONTROLLER_TYPE_PS4 || controllertype == SDL_CONTROLLER_TYPE_PS5);
+                                            || controllertype == SDL_CONTROLLER_TYPE_PS4
+                                            || controllertype == SDL_CONTROLLER_TYPE_PS5);
 
         if (value == CONTROLLER_A)
             return (playstation ? (compact ? "X" : "X BUTTON") : (compact ? "A" : "A BUTTON"));
@@ -415,14 +416,14 @@ void M_DrawHelpText(void)
         {
             3,
             {
-                { "+menu", "MENU" },
+                { "+menu",    "MENU"    },
                 { "+automap", "AUTOMAP" }
             }
         },
         {
             11,
             {
-                { "PAUSE", "PAUSE GAME" },
+                { "PAUSE",       "PAUSE GAME" },
                 { "+screenshot", "SCREENSHOT" }
             }
         },
@@ -430,74 +431,74 @@ void M_DrawHelpText(void)
             19,
             {
                 { "ALT+ENTER", "FULLSCREEN/WINDOW" },
-                { "+console", "CONSOLE" }
+                { "+console",  "CONSOLE"           }
             }
         },
         {
             37,
             {
-                { "F1", "HELP" },
+                { "F1", "HELP"           },
                 { "F5", "GRAPHIC DETAIL" },
-                { "F9", "QUICKLOAD" }
+                { "F9", "QUICKLOAD"      }
             }
         },
         {
             45,
             {
-                { "F2", "SAVE GAME" },
-                { "F6", "QUICKSAVE" },
+                { "F2",  "SAVE GAME" },
+                { "F6",  "QUICKSAVE" },
                 { "F10", "QUIT GAME" }
             }
         },
         {
             53,
             {
-                { "F3", "LOAD GAME" },
-                { "F7", "END GAME" },
+                { "F3",  "LOAD GAME"   },
+                { "F7",  "END GAME"    },
                 { "F11", "GAMMA LEVEL" }
             }
         },
         {
             61,
             {
-                { "F4", "SOUND VOLUME" },
-                { "F8", "MESSAGES" },
+                { "F4",      "SOUND VOLUME"             },
+                { "F8",      "MESSAGES"                 },
                 { "+sizeup", "SCREEN SIZE", "+sizedown" }
             }
         },
         {
             79,
             {
-                { "+followmode", "FOLLOW MODE" },
-                { "+rotatemode", "ROTATE MODE" },
-                { "+path", "PATH" },
-                { "+zoomin", "ZOOM", "+zoomout" }
+                { "+followmode", "FOLLOW MODE"            },
+                { "+rotatemode", "ROTATE MODE"            },
+                { "+path",       "PATH"                   },
+                { "+zoomin",     "ZOOM",       "+zoomout" }
             }
         },
         {
             87,
             {
-                { "+grid", "GRID" },
-                { "+mark", "ADD MARK" },
+                { "+grid",      "GRID"          },
+                { "+mark",      "ADD MARK"      },
                 { "+clearmark", "CLEAR MARK(S)" },
-                { "+fullzoom", "FULL ZOOM" }
+                { "+fullzoom",  "FULL ZOOM"     }
             }
         },
         {
             105,
             {
-                { "+weapon1", "FISTS/CHAINSAW" },
-                { "+weapon2", "PISTOL" },
+                { "+weapon1", "FISTS/CHAINSAW"                                  },
+                { "+weapon2", "PISTOL"                                          },
                 { "+weapon3", (gamemode == commercial ? "SHOTGUNS" : "SHOTGUN") },
-                { "+weapon4", "CHAINGUN" }
+                { "+weapon4", "CHAINGUN"                                        }
             }
         },
         {
             113,
             {
-                { "+weapon5", "ROCKET LAUNCHER" },
+                { "+weapon5",                                  "ROCKET LAUNCHER"                               },
                 { (gamemode == shareware ? NULL : "+weapon6"), (legacyofrust ? "INCINERATOR" : "PLASMA RIFLE") },
-                { "+weapon7", (legacyofrust ? "CALAMITY BLADE" : "BFG-9000") }
+                { "+weapon7",                                  (legacyofrust ? "CALAMITY BLADE" : "BFG-9000")  }
             }
         },
         {
