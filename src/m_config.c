@@ -1485,6 +1485,14 @@ void M_LoadCVARs(const char *filename)
             continue;
         }
 
+        if (M_StringCompare(cvar, "r_althud"))
+        {
+            if (M_StringCompare(value, "on"))
+                r_hud_style = r_hud_style_alternate;
+
+            continue;
+        }
+
         // Find the setting in the list
         for (int i = 0; i < numcvars; i++)
         {
