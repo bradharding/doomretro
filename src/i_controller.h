@@ -37,6 +37,7 @@
 
 #include "doomtype.h"
 
+#include "SDL_events.h"
 #include "SDL_gamecontroller.h"
 
 #define CONTROLLER_A                    0x00000001
@@ -72,6 +73,9 @@
 #define FALL_RUMBLE_STRENGTH            10000
 #define FALL_RUMBLE_TICS                15
 
+#define GYRO_TIGHTENING_THRESHOLD       0.087f
+#define GYRO_MAX_INTERVAL               50
+
 #define AIM_ACCELERATION_THRESHOLD      0.5f
 #define LOW_SENSITIVITY_MULTIPLIER      0.7f
 #define HIGH_SENSITIVITY_MULTIPLIER     2.5f
@@ -89,6 +93,8 @@ extern short    controllerthumbRY;
 extern bool     controllertouchpaddown;
 extern float    controllertouchpaddx;
 extern float    controllertouchpaddy;
+extern float    controllergyroyaw;
+extern float    controllergyropitch;
 extern int      idlechainsawrumblestrength;
 extern int      restoredrumblestrength;
 extern float    controllerhorizontalsensitivity;
@@ -105,6 +111,7 @@ SDL_GameControllerType I_GetControllerType(void);
 void I_ControllerRumble(const short low, const short high);
 void I_UpdateControllerLEDByHealth(int health);
 void I_ReadController(void);
+void I_ReadControllerSensor(const SDL_ControllerSensorEvent *event);
 void I_StopControllerRumble(void);
 void I_SetControllerHorizontalSensitivity(void);
 void I_SetControllerVerticalSensitivity(void);

@@ -130,6 +130,8 @@ bool        joy_analog = joy_analog_default;
 bool        joy_autoaim_horizontal = joy_autoaim_horizontal_default;
 float       joy_deadzone_left = joy_deadzone_left_default;
 float       joy_deadzone_right = joy_deadzone_right_default;
+bool        joy_gyro = joy_gyro_default;
+int         joy_gyro_sensitivity = joy_gyro_sensitivity_default;
 bool        joy_invertyaxis = joy_invertyaxis_default;
 int         joy_rumble_barrels = joy_rumble_barrels_default;
 int         joy_rumble_damage = joy_rumble_damage_default;
@@ -427,6 +429,8 @@ static default_t cvars[] =
     CVAR_BOOL         (joy_autoaim_horizontal,           joy_autoaim_horizontal,                joy_autoaim_horizontal,                BOOLVALUEALIAS         ),
     CVAR_FLOAT_PERCENT(joy_deadzone_left,                gp_deadzone_left,                      joy_deadzone_left,                     0                      ),
     CVAR_FLOAT_PERCENT(joy_deadzone_right,               gp_deadzone_right,                     joy_deadzone_right,                    0                      ),
+    CVAR_BOOL         (joy_gyro,                         joy_gyro,                              joy_gyro,                              BOOLVALUEALIAS         ),
+    CVAR_INT_PERCENT  (joy_gyro_sensitivity,             joy_gyro_sensitivity,                  joy_gyro_sensitivity,                  0                      ),
     CVAR_BOOL         (joy_invertyaxis,                  gp_invertyaxis,                        joy_invertyaxis,                       BOOLVALUEALIAS         ),
     CVAR_INT_PERCENT  (joy_rumble_barrels,               gp_vibrate_barrels,                    joy_rumble_barrels,                    0                      ),
     CVAR_INT_PERCENT  (joy_rumble_damage,                gp_vibrate_damage,                     joy_rumble_damage,                     0                      ),
@@ -1385,6 +1389,8 @@ void M_LoadCVARs(const char *filename)
     int         cvarcount = 0;
     int         statcount = 0;
     const int   numcvars = arrlen(cvars);
+    char        line[1024];
+    bool        firstline = true;
 
     // read the file in, overriding any set defaults
     FILE        *file = fopen(filename, "rb");
@@ -1437,9 +1443,6 @@ void M_LoadCVARs(const char *filename)
         for (int i = 0; i < MAXMOUSEBUTTONS + 4; i++)
             mouseactionlist[i][0] = '\0';
     }
-
-    char    line[1024];
-    bool    firstline = true;
 
     while (fgets(line, sizeof(line), file))
     {

@@ -55,6 +55,7 @@
 #include "i_system.h"
 #include "id24info.h"
 #include "i_timer.h"
+#include "i_video.h"
 #include "m_config.h"
 #include "m_menu.h"
 #include "m_misc.h"
@@ -628,9 +629,13 @@ void G_BuildTiccmd(ticcmd_t *cmd)
     int         run;
     int         forward = 0;
     int         side = 0;
+    const float gyroyaw = controllergyroyaw;
+    const float gyropitch = controllergyropitch;
 
     queuedbuttons = 0;
     prevweaponbuttons = controllerbuttons;
+    controllergyroyaw = 0.0f;
+    controllergyropitch = 0.0f;
 
     // [BH] This needs to be reset every tic, even if automap open and follow mode off
     memset(cmd, 0, sizeof(ticcmd_t));
@@ -1039,6 +1044,26 @@ void G_BuildTiccmd(ticcmd_t *cmd)
             }
             else
                 pendinglookcenter = false;
+        }
+    }
+
+    if (joy_gyro && usingcontroller && !menuactive && !consoleactive && !paused)
+    {
+        static float    yawremainder;
+        static float    pitchremainder;
+        const float     sensitivity = joy_gyro_sensitivity / 100.0f;
+        const float     yaw = gyroyaw * sensitivity * GYROANGLETURN + yawremainder;
+        const int       angleturn = (int)yaw;
+
+        cmd->angleturn += angleturn;
+        yawremainder = yaw - angleturn;
+
+        if (usefreelook && canfreelook && !automapactive)
+        {
+            const float pitch = gyropitch * sensitivity * GYROPITCH + pitchremainder;
+
+            cmd->pitch += (int)pitch;
+            pitchremainder = pitch - (int)pitch;
         }
     }
 

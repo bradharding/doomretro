@@ -625,6 +625,12 @@ static void I_GetEvent(void)
                 I_InitController();
                 break;
 
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+            case SDL_CONTROLLERSENSORUPDATE:
+                I_ReadControllerSensor(&Event->csensor);
+                break;
+#endif
+
             case SDL_CONTROLLERDEVICEREMOVED:
                 I_ShutdownControllerDevice(Event->cdevice.which);
                 break;

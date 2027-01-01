@@ -51,6 +51,8 @@ short                       controllerthumbRY = 0;
 bool                        controllertouchpaddown = false;
 float                       controllertouchpaddx = 0.0f;
 float                       controllertouchpaddy = 0.0f;
+float                       controllergyroyaw = 0.0f;
+float                       controllergyropitch = 0.0f;
 float                       controllerhorizontalsensitivity;
 float                       controllerverticalsensitivity;
 short                       controllerleftdeadzone;
@@ -71,6 +73,8 @@ static short                prevRX = 0;
 static short                prevRY = 0;
 static float                prevtouchpadx;
 static float                prevtouchpady;
+static bool                 gyroenabled;
+static uint32_t             gyrotime;
 
 static char *GetControllerName(void)
 {
@@ -197,6 +201,13 @@ void I_InitController(void)
                 C_Output("This controller has LEDs that will change color based on your health.");
 #endif
 
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+            if (SDL_GameControllerHasSensor(controller, SDL_SENSOR_GYRO))
+                C_Output("This controller has a gyro that can be used to aim.");
+            else if (joy_gyro)
+                C_Warning(1, "This controller doesn't have a gyro!");
+#endif
+
             I_SetControllerLeftDeadZone();
             I_SetControllerRightDeadZone();
             I_SetControllerHorizontalSensitivity();
@@ -241,6 +252,9 @@ void I_ShutdownController(void)
     controllertouchpaddy = 0.0f;
     prevtouchpadx = 0.0f;
     prevtouchpady = 0.0f;
+    gyroenabled = false;
+    controllergyroyaw = 0.0f;
+    controllergyropitch = 0.0f;
 }
 
 void I_ShutdownControllerDevice(const int id)
@@ -284,6 +298,51 @@ void I_UpdateControllerLEDByHealth(int health)
 #endif
 }
 
+static void I_UpdateControllerGyro(void)
+{
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    if (joy_gyro == gyroenabled || !SDL_GameControllerHasSensor(controller, SDL_SENSOR_GYRO))
+        return;
+
+    SDL_GameControllerSetSensorEnabled(controller, SDL_SENSOR_GYRO, (joy_gyro ? SDL_TRUE : SDL_FALSE));
+    SDL_EventState(SDL_CONTROLLERSENSORUPDATE, (joy_gyro ? SDL_ENABLE : SDL_IGNORE));
+
+    gyroenabled = joy_gyro;
+    gyrotime = 0;
+    controllergyroyaw = 0.0f;
+    controllergyropitch = 0.0f;
+#endif
+}
+
+void I_ReadControllerSensor(const SDL_ControllerSensorEvent *event)
+{
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    float       x, y;
+    float       speed;
+    float       scale;
+    uint32_t    interval;
+
+    if (!gyroenabled
+        || event->sensor != SDL_SENSOR_GYRO
+        || event->which != SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller)))
+        return;
+
+    interval = (gyrotime ? MIN(event->timestamp - gyrotime, GYRO_MAX_INTERVAL) : 0);
+    gyrotime = event->timestamp;
+
+    x = event->data[0];
+    y = event->data[1];
+    speed = sqrtf(x * x + y * y);
+    scale = interval / 1000.0f;
+
+    if (speed < GYRO_TIGHTENING_THRESHOLD)
+        scale *= speed / GYRO_TIGHTENING_THRESHOLD;
+
+    controllergyroyaw += y * scale;
+    controllergyropitch += x * scale;
+#endif
+}
+
 void I_ReadController(void)
 {
     if (controller)
@@ -291,6 +350,8 @@ void I_ReadController(void)
         short       LX, LY;
         short       RX, RY;
         static int  prevcontrollerbuttons;
+
+        I_UpdateControllerGyro();
 
         if (joy_swapthumbsticks)
         {

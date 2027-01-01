@@ -118,6 +118,8 @@ extern bool     joy_analog;
 extern bool     joy_autoaim_horizontal;
 extern float    joy_deadzone_left;
 extern float    joy_deadzone_right;
+extern bool     joy_gyro;
+extern int      joy_gyro_sensitivity;
 extern bool     joy_invertyaxis;
 extern int      joy_rumble_barrels;
 extern int      joy_rumble_damage;
@@ -709,6 +711,12 @@ enum
 #define joy_deadzone_right_min                  0.0f
 #define joy_deadzone_right_default              15.0f
 #define joy_deadzone_right_max                  30.0f
+
+#define joy_gyro_default                        false
+
+#define joy_gyro_sensitivity_min                0
+#define joy_gyro_sensitivity_default            200
+#define joy_gyro_sensitivity_max                1000
 
 #define joy_invertyaxis_default                 false
 

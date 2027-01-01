@@ -79,6 +79,7 @@
   * The `am_author` CVAR has been renamed `author`, and can be used to disable the display of the author’s name in the automap, console and intermission screen.
   * A bug is fixed whereby the effects of changing the `am_forcepalette` CVAR in the console wouldn’t be immediate unless the automap was open.
 * A minimap can now be displayed in the top right corner of the screen while playing a game using the new `am_minimap` CVAR, which is `off` by default and when vanilla mode is enabled. While the minimap is displayed, many controls that are only usually available in the automap are available, provided they don’t conflict with any other controls. Indicators are displayed around the edges of the minimap pointing in the direction of any marks added by the player.
+* A controller’s gyro can now be used to turn, and to look up and down when freelook is enabled, using the new `joy_gyro` CVAR, which is `off` by default and when vanilla mode is enabled. Its sensitivity can be changed using the new `joy_gyro_sensitivity` CVAR, which is `200%` by default.
 * The help screen is now dynamically generated based on the controls currently bound to actions. Actions bound to controllers are now only shown when a controller is connected.
 * The help screen can no longer be opened by pressing the <kbd><b>F1</b></kbd> key while the console is open.
 * The cursor keys can now be used to switch between the title and credits screens.

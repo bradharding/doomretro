@@ -35,6 +35,8 @@
 
 #pragma once
 
+#include <math.h>
+
 #include "d_event.h"
 #include "i_video.h"
 #include "w_file.h"
@@ -48,6 +50,9 @@
 #define SIDEMOVE1           0x28
 
 #define CONTROLLERANGLETURN 5120
+
+#define GYROANGLETURN       (32768.0f / M_PI)
+#define GYROPITCH           (160.0f * MLOOKUNIT)
 
 #define MAXPLMOVE           forwardmove[1]
 
