@@ -371,6 +371,32 @@ static bool R_IsTextureChangedByPWAD(const texture_t *texture, const wadfile_t *
 }
 
 //
+// R_ReadBrightmapGame
+//
+static void R_ReadBrightmapGame(char *game, const size_t size)
+{
+    *game = '\0';
+
+    if (!SC_GetString())
+        return;
+
+    if (SC_Compare("BRIGHTMAP") || SC_Compare("TEXTURE") || SC_Compare("FLAT")
+        || SC_Compare("SPRITE") || SC_Compare("STATE"))
+        SC_UnGet();
+    else
+        M_StringCopy(game, sc_String, size);
+}
+
+static bool R_IsBrightmapForGame(const char *game)
+{
+    return (!*game || M_StringCompare(game, "0") || M_StringCompare(game, "DOOM|DOOM2")
+        || M_StringCompare(game, "DOOM1|DOOM2") || (legacyofrust && M_StringCompare(game, "ID24"))
+        || (gamemission == doom && !M_StringCompare(game, "2") && !M_StringCompare(game, "DOOM2"))
+        || (gamemission != doom && !M_StringCompare(game, "1") && !M_StringCompare(game, "DOOM")
+            && !M_StringCompare(game, "DOOM1")));
+}
+
+//
 // R_InitBrightmaps
 //
 static void R_InitBrightmaps(void)
@@ -384,6 +410,7 @@ static void R_InitBrightmaps(void)
     int         *texturemasks = I_Calloc((size_t)numtextures, sizeof(*texturemasks));
     int         *flatmasks = I_Calloc((size_t)numflats, sizeof(*flatmasks));
     int         *spritemasks = I_Calloc((size_t)numspritelumps, sizeof(*spritemasks));
+    int         *statemasks = I_Calloc((size_t)numstates, sizeof(*statemasks));
     wadfile_t   **texturesources = I_Calloc((size_t)numtextures, sizeof(*texturesources));
     wadfile_t   **flatsources = I_Calloc((size_t)numflats, sizeof(*flatsources));
     wadfile_t   **spritesources = I_Calloc((size_t)numspritelumps, sizeof(*spritesources));
@@ -396,7 +423,10 @@ static void R_InitBrightmaps(void)
     nobrightmap = Z_Calloc(numtextures, sizeof(*nobrightmap), PU_STATIC, NULL);
 
     for (int i = 0; i < numstates; i++)
+    {
         states[i].brightmap = NULL;
+        statemasks[i] = -1;
+    }
 
     for (int i = 0; i < numtextures; i++)
         texturemasks[i] = -1;
@@ -413,6 +443,7 @@ static void R_InitBrightmaps(void)
         free(texturemasks);
         free(flatmasks);
         free(spritemasks);
+        free(statemasks);
         free(texturesources);
         free(flatsources);
         free(spritesources);
@@ -448,6 +479,11 @@ static void R_InitBrightmaps(void)
                     }
 
                     SC_MustGetString();
+
+                    for (int j = 0; j < nummasks; j++)
+                        if (M_StringCompare(sc_String, masknames[j]))
+                            *masknames[j] = '\0';
+
                     M_StringCopy(masknames[nummasks], sc_String, sizeof(masknames[0]));
 
                     SC_MustGetString();
@@ -480,6 +516,7 @@ static void R_InitBrightmaps(void)
                 {
                     int     texture;
                     char    maskname[32];
+                    char    game[32];
 
                     SC_MustGetString();
                     texture = R_CheckTextureNumForName(sc_String);
@@ -487,17 +524,11 @@ static void R_InitBrightmaps(void)
                     SC_MustGetString();
                     M_StringCopy(maskname, sc_String, sizeof(maskname));
 
-                    SC_GetString();
-
-                    if (SC_Compare("TEXTURE") || SC_Compare("SPRITE") || SC_Compare("FLAT") || SC_Compare("STATE"))
-                    {
-                        SC_UnGet();
-                        *sc_String = '\0';
-                    }
+                    R_ReadBrightmapGame(game, sizeof(game));
 
                     if (texture >= 0)
                     {
-                        if (SC_Compare("NOBRIGHTMAP"))
+                        if (M_StringCompare(game, "NOBRIGHTMAP"))
                         {
                             for (int j = 0; j < nummasks; j++)
                                 if (M_StringCompare(maskname, masknames[j]))
@@ -506,10 +537,7 @@ static void R_InitBrightmaps(void)
                                     break;
                                 }
                         }
-                        else if (!*sc_String || SC_Compare("0") || SC_Compare("DOOM|DOOM2") || SC_Compare("DOOM1|DOOM2")
-                            || (legacyofrust && SC_Compare("ID24"))
-                            || (gamemission == doom && !SC_Compare("2") && !SC_Compare("DOOM2"))
-                            || (gamemission != doom && !SC_Compare("1") && !SC_Compare("DOOM") && !SC_Compare("DOOM1")))
+                        else if (R_IsBrightmapForGame(game))
                             for (int j = 0; j < nummasks; j++)
                                 if (M_StringCompare(maskname, masknames[j]))
                                 {
@@ -523,6 +551,7 @@ static void R_InitBrightmaps(void)
                 {
                     int     flat;
                     char    maskname[32];
+                    char    game[32];
 
                     SC_MustGetString();
                     flat = R_CheckFlatNumForName(sc_String);
@@ -530,17 +559,11 @@ static void R_InitBrightmaps(void)
                     SC_MustGetString();
                     M_StringCopy(maskname, sc_String, sizeof(maskname));
 
-                    SC_GetString();
-
-                    if (SC_Compare("TEXTURE") || SC_Compare("SPRITE") || SC_Compare("FLAT") || SC_Compare("STATE"))
-                    {
-                        SC_UnGet();
-                        *sc_String = '\0';
-                    }
+                    R_ReadBrightmapGame(game, sizeof(game));
 
                     if (flat >= 0)
                     {
-                        if (SC_Compare("NOBRIGHTMAP"))
+                        if (M_StringCompare(game, "NOBRIGHTMAP"))
                         {
                             for (int j = 0; j < nummasks; j++)
                                 if (M_StringCompare(maskname, masknames[j]))
@@ -549,10 +572,7 @@ static void R_InitBrightmaps(void)
                                     break;
                                 }
                         }
-                        else if (!*sc_String || SC_Compare("0") || SC_Compare("DOOM|DOOM2") || SC_Compare("DOOM1|DOOM2")
-                            || (legacyofrust && SC_Compare("ID24"))
-                            || (gamemission == doom && !SC_Compare("2") && !SC_Compare("DOOM2"))
-                            || (gamemission != doom && !SC_Compare("1") && !SC_Compare("DOOM") && !SC_Compare("DOOM1")))
+                        else if (R_IsBrightmapForGame(game))
                             for (int j = 0; j < nummasks; j++)
                                 if (M_StringCompare(maskname, masknames[j]))
                                 {
@@ -566,6 +586,7 @@ static void R_InitBrightmaps(void)
                 {
                     char    spritename[9];
                     char    maskname[32];
+                    char    game[32];
                     int     matches = 0;
 
                     SC_MustGetString();
@@ -574,13 +595,7 @@ static void R_InitBrightmaps(void)
                     SC_MustGetString();
                     M_StringCopy(maskname, sc_String, sizeof(maskname));
 
-                    SC_GetString();
-
-                    if (SC_Compare("TEXTURE") || SC_Compare("SPRITE") || SC_Compare("FLAT") || SC_Compare("STATE"))
-                    {
-                        SC_UnGet();
-                        *sc_String = '\0';
-                    }
+                    R_ReadBrightmapGame(game, sizeof(game));
 
                     if (!*spritename)
                         continue;
@@ -596,7 +611,7 @@ static void R_InitBrightmaps(void)
 
                     if (matches > 0)
                     {
-                        if (SC_Compare("NOBRIGHTMAP"))
+                        if (M_StringCompare(game, "NOBRIGHTMAP"))
                         {
                             for (int j = 0; j < nummasks; j++)
                                 if (M_StringCompare(maskname, masknames[j]))
@@ -613,10 +628,7 @@ static void R_InitBrightmaps(void)
                                     break;
                                 }
                         }
-                        else if (!*sc_String || SC_Compare("0") || SC_Compare("DOOM|DOOM2") || SC_Compare("DOOM1|DOOM2")
-                            || (legacyofrust && SC_Compare("ID24"))
-                            || (gamemission == doom && !SC_Compare("2") && !SC_Compare("DOOM2"))
-                            || (gamemission != doom && !SC_Compare("1") && !SC_Compare("DOOM") && !SC_Compare("DOOM1")))
+                        else if (R_IsBrightmapForGame(game))
                             for (int j = 0; j < nummasks; j++)
                                 if (M_StringCompare(maskname, masknames[j]))
                                 {
@@ -640,31 +652,23 @@ static void R_InitBrightmaps(void)
                 {
                     int     state;
                     char    maskname[32];
+                    char    game[32];
 
                     SC_MustGetString();
-                    state = (sscanf(sc_String, "%10d", &state) == 1 ? state : -1);
+
+                    if (sscanf(sc_String, "%10d", &state) != 1)
+                        state = -1;
 
                     SC_MustGetString();
                     M_StringCopy(maskname, sc_String, sizeof(maskname));
 
-                    SC_GetString();
+                    R_ReadBrightmapGame(game, sizeof(game));
 
-                    if (SC_Compare("TEXTURE") || SC_Compare("SPRITE") || SC_Compare("FLAT") || SC_Compare("STATE"))
-                    {
-                        SC_UnGet();
-
-                        *sc_String = '\0';
-                    }
-
-                    if (state >= 0 && state < numstates
-                        && (!*sc_String || SC_Compare("0") || SC_Compare("DOOM|DOOM2") || SC_Compare("DOOM1|DOOM2")
-                            || (legacyofrust && SC_Compare("ID24"))
-                            || (gamemission == doom && !SC_Compare("2") && !SC_Compare("DOOM2"))
-                            || (gamemission != doom && !SC_Compare("1") && !SC_Compare("DOOM") && !SC_Compare("DOOM1"))))
+                    if (state >= 0 && state < numstates && R_IsBrightmapForGame(game))
                         for (int j = 0; j < nummasks; j++)
                             if (M_StringCompare(maskname, masknames[j]))
                             {
-                                states[state].brightmap = masks[j];
+                                statemasks[state] = j;
                                 break;
                             }
                 }
@@ -712,12 +716,16 @@ static void R_InitBrightmaps(void)
         }
 
     for (int i = 0; i < numstates; i++)
-        if (states[i].brightmap)
+        if (statemasks[i] >= 0)
+        {
+            states[i].brightmap = masks[statemasks[i]];
             numstatebrightmaps++;
+        }
 
     free(texturemasks);
     free(flatmasks);
     free(spritemasks);
+    free(statemasks);
     free(texturesources);
     free(flatsources);
     free(spritesources);
