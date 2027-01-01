@@ -133,6 +133,7 @@ void M_ShowConsoleEdgeOnClose(const int y);
 void M_ShowPalette(void);
 
 void M_QuitResponse(int key);
+void M_UpdateQuitMessageHover(void);
 void M_QuitDOOM(int choice);
 
 void M_AddEpisode(int map, const int ep, const char *lumpname, const char *string);

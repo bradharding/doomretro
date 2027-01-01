@@ -619,6 +619,20 @@ static void M_StartMessageButtonHighlightFade(int oldhover)
     quitmessagebuttonhighlightfade = 0;
 }
 
+static void M_TickMessageButtonHighlightFade(void)
+{
+    if (!quitmessagebuttonhighlightfading)
+        return;
+
+    quitmessagebuttonhighlightfade = MIN(quitmessagebuttonhighlightfade + MENUHIGHLIGHTFADESTEP, 100);
+
+    if (quitmessagebuttonhighlightfade >= 100)
+    {
+        previousquitmessagebuttonhover = -1;
+        quitmessagebuttonhighlightfading = false;
+    }
+}
+
 static bool M_IsHighlightedMenuItem(const menu_t *menu, int index, int selecteditem)
 {
     if (selecteditem < 0)
@@ -3370,6 +3384,18 @@ static int M_QuitMessageButtonAt(int x, int y)
     }
 
     return -1;
+}
+
+void M_UpdateQuitMessageHover(void)
+{
+    const int   oldhover = quitmessagebuttonhover;
+
+    if (!quitmessagebuttons || !usingmouse || !m_pointer)
+        return;
+
+    quitmessagebuttonhover = M_QuitMessageButtonAt(I_GetMenuMouseX(), I_GetMenuMouseY());
+    M_StartMessageButtonHighlightFade(oldhover);
+    M_TickMessageButtonHighlightFade();
 }
 
 static int M_DrawMessage(int y)
@@ -6446,16 +6472,7 @@ void M_Ticker(void)
 
     if (windowfocused)
     {
-        if (quitmessagebuttonhighlightfading)
-        {
-            quitmessagebuttonhighlightfade = MIN(quitmessagebuttonhighlightfade + MENUHIGHLIGHTFADESTEP, 100);
-
-            if (quitmessagebuttonhighlightfade >= 100)
-            {
-                previousquitmessagebuttonhover = -1;
-                quitmessagebuttonhighlightfading = false;
-            }
-        }
+        M_TickMessageButtonHighlightFade();
 
         if (previousitem != -1)
         {

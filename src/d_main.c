@@ -328,6 +328,7 @@ void D_FadeScreenToBlack(void)
         SDL_PumpEvents();
         brightness = startbrightness;
         menublurtic = -1;
+        M_UpdateQuitMessageHover();
         D_UpdateQuitMenuSpin();
         D_UpdateQuitMenuSpecials();
         I_SetPalette(palette);
@@ -350,6 +351,7 @@ void D_FadeScreenToBlack(void)
         SDL_PumpEvents();
         brightness = startbrightness * (float)i / 20.0f;
         menublurtic = -1;
+        M_UpdateQuitMessageHover();
         D_UpdateQuitMenuSpin();
         D_UpdateQuitMenuSpecials();
         I_SetPalette(palette);

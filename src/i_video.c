@@ -778,6 +778,17 @@ int I_GetMenuMouseX(void)
         x * WIDESCREENWIDTH / displaywidth / 2);
 }
 
+int I_GetMenuMouseY(void)
+{
+    int y;
+
+    SDL_PumpEvents();
+    SDL_GetMouseState(NULL, &y);
+
+    return (vid_widescreen ? (y - dest_rect.y) * SCREENHEIGHT / dest_rect.h / 2 :
+        y * SCREENHEIGHT / displayheight / 2);
+}
+
 static void I_ReadMouse(void)
 {
     int                 x, y;
