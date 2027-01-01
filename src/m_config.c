@@ -487,7 +487,7 @@ static default_t cvars[] =
     CVAR_BOOL         (r_homindicator,                   r_homindicator,                        r_homindicator,                        BOOLVALUEALIAS         ),
     CVAR_BOOL         (r_hud,                            r_hud,                                 r_hud,                                 BOOLVALUEALIAS         ),
     CVAR_BOOL         (r_hud_ammobars,                   r_althud_ammobars,                     r_hud_ammobars,                        BOOLVALUEALIAS         ),
-    CVAR_BOOL         (r_hud_altfont,                    r_altfont,                             r_hud_altfont,                         BOOLVALUEALIAS         ),
+    CVAR_BOOL         (r_hud_altfont,                    r_althudfont,                          r_hud_altfont,                         BOOLVALUEALIAS         ),
     CVAR_INT          (r_hud_style,                      r_hud_style,                           r_hud_style,                           HUDSTYLEVALUEALIAS     ),
     CVAR_BOOL         (r_hud_translucency,               r_hud_translucency,                    r_hud_translucency,                    BOOLVALUEALIAS         ),
     CVAR_INT          (r_invulnerabilityeffect,          r_invulnerabilityeffect,               r_invulnerabilityeffect,               INVULNVALUEALIAS       ),
