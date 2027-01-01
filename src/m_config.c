@@ -180,7 +180,7 @@ bool        r_damageeffect = r_damageeffect_default;
 int         r_detail = r_detail_default;
 bool        r_diskicon = r_diskicon_default;
 bool        r_ditheredlighting = r_ditheredlighting_default;
-bool        r_easing = r_easing_default;
+bool        r_easingsectors = r_easingsectors_default;
 int         r_extralighting = r_extralighting_default;
 int         r_fakecontrast = r_fakecontrast_default;
 bool        r_fixmaperrors = r_fixmaperrors_default;
@@ -475,7 +475,7 @@ static default_t cvars[] =
     CVAR_INT          (r_detail,                         r_detail,                              r_detail,                              DETAILVALUEALIAS       ),
     CVAR_BOOL         (r_diskicon,                       r_diskicon,                            r_diskicon,                            BOOLVALUEALIAS         ),
     CVAR_BOOL         (r_ditheredlighting,               r_ditheredlighting,                    r_ditheredlighting,                    BOOLVALUEALIAS         ),
-    CVAR_BOOL         (r_easing,                         r_easing,                              r_easing,                              BOOLVALUEALIAS         ),
+    CVAR_BOOL         (r_easingsectors,                  r_easingsectors,                       r_easingsectors,                       BOOLVALUEALIAS         ),
     CVAR_INT_PERCENT  (r_extralighting,                  r_levelbrightness,                     r_extralighting,                       0                      ),
     CVAR_INT          (r_fakecontrast,                   r_fakecontrast,                        r_fakecontrast,                        FAKECONTRASTVALUEALIAS ),
     CVAR_BOOL         (r_fixmaperrors,                   r_fixmaperrors,                        r_fixmaperrors,                        BOOLVALUEALIAS         ),

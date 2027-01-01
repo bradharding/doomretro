@@ -1095,7 +1095,7 @@ consolecmd_t consolecmds[] =
         "Toggles showing a disk icon when loading and saving."),
     BOOLCVAR(r_ditheredlighting, "", "", boolfunc1, r_ditheredlightingfunc2, 0,
         "Toggles dithered lighting cast on textures and sprites."),
-    BOOLCVAR(r_easing, "", "", boolfunc1, boolfunc2, 0,
+    BOOLCVAR(r_easingsectors, "", "", boolfunc1, boolfunc2, 0,
         "Toggles easing doors, lifts and other moving sectors as they start and stop."),
     PERCENTCVAR(r_extralighting, "", "", intfunc1, intfunc2,
         "The extra lighting applied to the current map (" BOLD("0%") " to " BOLD("100%") ")."),

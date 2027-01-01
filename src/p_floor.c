@@ -52,7 +52,7 @@ fixed_t P_EaseSpeed(const fixed_t speed, const fixed_t height, const fixed_t ran
     fixed_t zone;
     fixed_t t;
 
-    if (!r_easing || range <= 0)
+    if (!r_easingsectors || range <= 0)
         return speed;
 
     distance = MAX(0, (height > range ? height : MIN(height, range - height)));
