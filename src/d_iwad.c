@@ -67,6 +67,91 @@ static void AddIWADDir(char *dir)
         iwad_dirs[num_iwad_dirs++] = dir;
 }
 
+#if !defined(__APPLE__)
+#define MAX_STEAM_LIBRARIES 32
+
+// Subdirs of a Steam library where IWADs are found
+static const char *steam_install_subdirs[] =
+{
+    "steamapps\\common\\Doom 2\\rerelease\\DOOM II_Data\\StreamingAssets",
+    "steamapps\\common\\Doom 2\\base",
+    "steamapps\\common\\Doom 2\\finaldoombase",
+    "steamapps\\common\\Doom 2\\masterbase\\doom2",
+    "steamapps\\common\\Ultimate Doom\\rerelease",
+    "steamapps\\common\\Ultimate Doom\\rerelease\\DOOM_Data\\StreamingAssets",
+    "steamapps\\common\\Ultimate Doom\\base",
+    "steamapps\\common\\Ultimate Doom\\base\\doom2",
+    "steamapps\\common\\Ultimate Doom\\base\\tnt",
+    "steamapps\\common\\Ultimate Doom\\base\\plutonia",
+    "steamapps\\common\\DOOM 3 BFG Edition\\base\\wads",
+    "steamapps\\common\\Final Doom\\base",
+    "steamapps\\common\\Master Levels of Doom\\doom2",
+    "steamapps\\common\\DOOMEternal\\base\\classicwads"
+};
+
+static void AddSteamLibrary(const char *path)
+{
+    static char *libraries[MAX_STEAM_LIBRARIES];
+    static int  numlibraries;
+    char        *library = M_StringDuplicate(path);
+
+    M_NormalizeSlashes(library);
+
+    for (int i = 0; i < numlibraries; i++)
+        if (M_StringCompare(library, libraries[i]))
+        {
+            free(library);
+            return;
+        }
+
+    if (numlibraries == MAX_STEAM_LIBRARIES)
+    {
+        free(library);
+        return;
+    }
+
+    libraries[numlibraries++] = library;
+
+    for (size_t i = 0; i < arrlen(steam_install_subdirs); i++)
+    {
+        char    *dir = M_StringJoin(library, DIR_SEPARATOR_S, steam_install_subdirs[i], NULL);
+
+        M_NormalizeSlashes(dir);
+
+        if (M_FolderExists(dir))
+            AddIWADDir(dir);
+        else
+            free(dir);
+    }
+}
+
+static void AddSteamLibraries(const char *steampath)
+{
+    char    *filename = M_StringJoin(steampath,
+                DIR_SEPARATOR_S "steamapps" DIR_SEPARATOR_S "libraryfolders.vdf", NULL);
+    FILE    *file = fopen(filename, "r");
+
+    AddSteamLibrary(steampath);
+
+    if (file)
+    {
+        char    line[1024];
+
+        while (fgets(line, sizeof(line), file))
+        {
+            char    path[1024];
+
+            if (sscanf(line, " \"path\" \"%1023[^\"]\"", path) == 1)
+                AddSteamLibrary(path);
+        }
+
+        fclose(file);
+    }
+
+    free(filename);
+}
+#endif
+
 #if defined(_WIN32)
 // This is Windows-specific code that automatically finds the location
 // of installed IWAD files. The registry is inspected to find special
@@ -225,25 +310,6 @@ static registryvalue_t steam_install_locations[] =
     { HKEY_LOCAL_MACHINE, SOFTWARE_KEY "Valve\\Steam", "InstallPath" }
 };
 
-// Subdirs of the Steam install directory where IWADs are found
-static const char *steam_install_subdirs[] =
-{
-    "steamapps\\common\\Doom 2\\rerelease\\DOOM II_Data\\StreamingAssets",
-    "steamapps\\common\\Doom 2\\base",
-    "steamapps\\common\\Doom 2\\finaldoombase",
-    "steamapps\\common\\Doom 2\\masterbase\\doom2",
-    "steamapps\\common\\Ultimate Doom\\rerelease",
-    "steamapps\\common\\Ultimate Doom\\rerelease\\DOOM_Data\\StreamingAssets",
-    "steamapps\\common\\Ultimate Doom\\base",
-    "steamapps\\common\\Ultimate Doom\\base\\doom2",
-    "steamapps\\common\\Ultimate Doom\\base\\tnt",
-    "steamapps\\common\\Ultimate Doom\\base\\plutonia",
-    "steamapps\\common\\DOOM 3 BFG Edition\\base\\wads",
-    "steamapps\\common\\Final Doom\\base",
-    "steamapps\\common\\Master Levels of Doom\\doom2",
-    "steamapps\\common\\DOOMEternal\\base\\classicwads"
-};
-
 static char *GetRegistryString(const registryvalue_t *reg_val)
 {
     HKEY    key;
@@ -351,11 +417,7 @@ static void CheckSteamEdition(void)
             continue;
 
         path[0] = toupper(path[0]);
-        M_NormalizeSlashes(path);
-
-        for (size_t j = 0; j < arrlen(steam_install_subdirs); j++)
-            AddIWADDir(M_StringJoin(path, DIR_SEPARATOR_S, steam_install_subdirs[j], NULL));
-
+        AddSteamLibraries(path);
         free(path);
     }
 }
@@ -473,12 +535,8 @@ static void AddSteamDirs(void)
     if (!homedir)
         homedir = "/";
 
-    steampath = M_StringJoin(homedir, "/.steam/root/steamapps/common", NULL);
-
-    AddIWADPath(steampath, "/Doom 2/base");
-    AddIWADPath(steampath, "/Ultimate Doom/base");
-    AddIWADPath(steampath, "/Final Doom/base");
-    AddIWADPath(steampath, "/DOOM 3 BFG Edition/base/wads");
+    steampath = M_StringJoin(homedir, "/.steam/root", NULL);
+    AddSteamLibraries(steampath);
     free(steampath);
 }
 #endif
