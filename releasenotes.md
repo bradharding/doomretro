@@ -81,6 +81,7 @@
 * A minimap can now be displayed in the top right corner of the screen while playing a game using the new `am_minimap` CVAR, which is `off` by default and when vanilla mode is enabled. While the minimap is displayed, many controls that are only usually available in the automap are available, provided they don’t conflict with any other controls. Indicators are displayed around the edges of the minimap pointing in the direction of any marks added by the player.
 * The help screen is now dynamically generated based on the controls currently bound to actions. Actions bound to controllers are now only shown when a controller is connected.
 * The help screen can no longer be opened by pressing the <kbd><b>F1</b></kbd> key while the console is open.
+* The cursor keys can now be used to switch between the title and credits screens.
 * Further improvements have been made to the support of [*Legacy Of Rust*](https://doomwiki.org/wiki/Legacy_of_Rust), [*Freedoom: Phase 1*](https://freedoom.github.io/), [*Freedoom: Phase 2*](https://freedoom.github.io/), [*Chex Quest*](https://doomwiki.org/wiki/Chex_Quest), [*Chex Quest 2*](https://doomwiki.org/wiki/Chex_Quest#Chex_Quest_2) and [*HacX: Twitch ’n Kill*](http://www.drnostromo.com/hacx/).
 * Partial support has been added for the [*MBF*](https://doomwiki.org/wiki/MBF)-compatible [`OPTIONS`](https://doomwiki.org/wiki/OPTIONS) lump, so far allowing a PWAD to specify the colors to be used in the automap.
 * The finale text’s background when playing [*SIGIL*](https://romero.com/sigil) now appears correctly.
@@ -95,7 +96,7 @@
 * A weapon carousel is now displayed when the player changes their weapon:
   * This carousel can be disabled using the new `weaponcarousel` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
   * The icons in the carousel are generated based on the pickup sprites of the player’s weapons, and may be overridden by `SM*` lumps (such as those present in [`extras.wad`](https://doomwiki.org/wiki/Extras.wad)).
-  * If not overridden by `SM*` lumps, the color the weapon carousel is tinted can be changed using new `weaponcarouselcolor`, `weaponcarouselbordercolor` and `weaponcarouselhighlightcolor` CVARs, which can each be `auto` (their default), or `0` to `255`.
+  * If not overridden by `SM*` lumps, the color the weapon carousel is tinted can be changed using the new `weaponcarouselcolor`, `weaponcarouselbordercolor` and `weaponcarouselhighlightcolor` CVARs, which can each be `auto` (their default), or `0` to `255`.
   * These colors can also be specified by an [`OPTIONS`](https://doomwiki.org/wiki/OPTIONS) lump in a PWAD.
 * If a sky’s texture is missing, it will now be white instead of an invalid texture.
 * Sprites now tilt slightly to face the center of the player’s view. This can be disabled using the new `r_sprites_tilt` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
@@ -132,6 +133,8 @@
 * When the player tries to open a [*BOOM*](https://doomwiki.org/wiki/Boom)-compatible generalized locked door that requires 3 keys, each a different color, now only the correct keys flash in the status bar and widescreen HUD when the `flashkeys` CVAR is `on`.
 * The mouse pointer is now displayed when moving the mouse on the intermission or finale screens and the `m_pointer` CVAR is `on`.
 * Improvements have been made to the interpolation of moving sectors, and the things on them, when the `vid_capfps` CVAR is a value other than `35`.
+* Doors, lifts and other moving sectors now ease in and out as they start and stop moving. This can be disabled using the new `r_easing` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
+* A bug is fixed whereby some lifts would shudder when reaching the top of their movement.
 * If the `s_musicvolume` CVAR is bound to a control using the `bind` CCMD, the change in volume is now immediate when pressing that control during a game.
 * When the `+prevweapon` or `+nextweapon` actions are bound to a mouse button using the `bind` CCMD, they no longer trigger repeatedly.
 * The rise of the player’s weapon up from the bottom of the screen at the start of each map is now smoother.
@@ -196,7 +199,7 @@
 * Fake contrast has been improved when the `r_fakecontrast` CVAR is set to `smooth`, allowing better contrast between walls at different angles.
 * Minor improvements have been made to the rendering of flats.
 * A bug is fixed whereby masked midtextures weren’t being clipped correctly in some instances.
-* Improvements have been made to the dithered lighting on floors and ceiling when looking up and down while the `freelook` CVAR is `on`.
+* Improvements have been made to the dithered lighting on floors and ceilings when looking up and down while the `freelook` CVAR is `on`.
 * Movement through a silent teleporter is now smoother.
 * If the effect applied to the player’s view when they have an invulnerability power-up is changed in a PWAD such that it isn’t very bright, overlay text won’t be inverted.
 * The console now opens at startup with a warning, rather than *DOOM Retro* exiting with an error, if a PWAD that is attempting to load is invalid.
