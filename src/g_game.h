@@ -51,7 +51,7 @@
 
 #define CONTROLLERANGLETURN 5120
 
-#define GYROANGLETURN       (32768.0f / M_PI)
+#define GYROANGLETURN       (32768.0f / (float)M_PI)
 #define GYROPITCH           (160.0f * MLOOKUNIT)
 
 #define MAXPLMOVE           forwardmove[1]
