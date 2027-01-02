@@ -588,8 +588,8 @@ bool W_AddFile(char *filename, bool autoloaded)
             sigil = true;
             sigilwadadded = true;
             autosigil = autoloaded;
-            C_Output("You can play John Romero's " ITALICS("SIGIL")
-                " by choosing it in the episode menu.");
+            C_Output("You can play John Romero's " ITALICS("%s") " by choosing it in the episode menu.",
+                s_CAPTION_EPISODE5);
 
             autoloadsigilsubfolder = removeext(leafname(GetCorrectCase(filename)));
 
@@ -597,13 +597,15 @@ bool W_AddFile(char *filename, bool autoloaded)
             {
                 registeredsigil = true;
                 buckethead = true;
-                C_Output("Buckethead's music will be heard while you play " ITALICS("SIGIL") ".");
+                C_Output("Buckethead's music will be heard while you play " ITALICS("%s") ".",
+                    s_CAPTION_EPISODE5);
             }
         }
         else if (D_IsSIGILSHREDSWAD(file))
         {
             buckethead = true;
-            C_Output("Buckethead's music will be heard while you play " ITALICS("SIGIL") ".");
+            C_Output("Buckethead's music will be heard while you play " ITALICS("%s") ".",
+                s_CAPTION_EPISODE5);
         }
         else if (D_IsSIGIL2WAD(file))
         {
@@ -612,11 +614,12 @@ bool W_AddFile(char *filename, bool autoloaded)
             W_Init();
 
             if ((i = W_CheckNumForName("DMAPINFO")) >= 0 && D_IsSIGIL2WAD(lumpinfo[i]->wadfile->path))
-                C_Warning(0, "This version of " ITALICS("SIGIL II") " is unsupported! "
-                    "Please download it from " BOLD("https://romero.com/sigil") ".");
+                C_Warning(0, "This version of " ITALICS("%s") " isn't supported! "
+                    "Please download a better one from " BOLD("https://romero.com/sigil") ".",
+                    s_CAPTION_EPISODE6);
             else
-                C_Output("You can play John Romero's " ITALICS("SIGIL II")
-                    " by choosing it in the episode menu.");
+                C_Output("You can play John Romero's " ITALICS("%s") " by choosing it in the episode menu.",
+                    s_CAPTION_EPISODE6);
 
             sigil2 = true;
             sigil2wadadded = true;
@@ -626,7 +629,8 @@ bool W_AddFile(char *filename, bool autoloaded)
                 && !M_CheckParm("-nomusic") && !M_CheckParm("-nosound"))
             {
                 thorr = true;
-                C_Output("Thorr's music will be heard while you play " ITALICS("SIGIL II") ".");
+                C_Output("Thorr's music will be heard while you play " ITALICS("%s") ".",
+                    s_CAPTION_EPISODE6);
             }
 
             autoloadsigil2subfolder = removeext(leafname(GetCorrectCase(filename)));
@@ -634,15 +638,16 @@ bool W_AddFile(char *filename, bool autoloaded)
         else if (D_IsNERVEWAD(file))
         {
             nervewadadded = true;
-            C_Output("You can play Nerve Software's " ITALICS("No Rest For The Living")
-                " by choosing it in the expansion menu.");
+            C_Output("You can play Nerve Software's " ITALICS("%s") " by choosing it in the expansion menu.",
+                s_CAPTION_EXPANSION2);
 
             autoloadnervesubfolder = removeext(leafname(GetCorrectCase(filename)));
         }
         else if (D_IsMasterLevelsWAD(file))
         {
             masterlevelswadadded = true;
-            C_Output("You can play the " ITALICS("Master Levels") " by choosing it in the expansion menu.");
+            C_Output("You can play " ITALICS("%s") " by choosing it in the expansion menu.",
+                s_CAPTION_EXPANSION3);
 
             autoloadmasterlevelssubfolder = removeext(leafname(GetCorrectCase(filename)));
         }
