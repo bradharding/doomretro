@@ -1974,6 +1974,7 @@ static bool muzzleflash;
 static void R_DrawPlayerSprite(const pspdef_t *psp, bool invisibility, bool altered)
 {
     fixed_t             tx;
+    fixed_t             left;
     int                 x1, x2;
     vissprite_t         tempvis = { 0 };
     vissprite_t         *vis = &tempvis;
@@ -1992,8 +1993,6 @@ static void R_DrawPlayerSprite(const pspdef_t *psp, bool invisibility, bool alte
     // calculate edges of the shape
     tx = psp->sx - VANILLAWIDTH / 2 * FRACUNIT
         - (!r_fixspriteoffsets || (altered && !vanilla) ? spriteoffset[lump] : newspriteoffset[lump]);
-    x1 = (centerxfrac + FRACUNIT / 2 + FixedMul(tx, pspritescale)) >> FRACBITS;
-    x2 = ((centerxfrac + FRACUNIT / 2 + FixedMul(tx + spritewidth[lump], pspritescale)) >> FRACBITS) - 1;
 
     // store information in a vissprite
     vis->texturemid = (BASEYCENTER << FRACBITS) + FRACUNIT / 4 - (psp->sy + ABS(viewplayer->bounce)
@@ -2006,55 +2005,48 @@ static void R_DrawPlayerSprite(const pspdef_t *psp, bool invisibility, bool alte
     {
         typedef struct
         {
-            int x1;
-            int x1_prev;
-            int texturemid;
-            int texturemid_prev;
-            int lump;
+            fixed_t tx;
+            fixed_t tx_prev;
+            int     texturemid;
+            int     texturemid_prev;
+            int     lump;
         } psp_interpolate_t;
 
         static psp_interpolate_t    psp_inter;
 
         if (realframe && !skippsprinterp)
         {
-            psp_inter.x1 = psp_inter.x1_prev;
+            psp_inter.tx = psp_inter.tx_prev;
             psp_inter.texturemid = psp_inter.texturemid_prev;
         }
 
-        psp_inter.x1_prev = x1;
+        psp_inter.tx_prev = tx;
         psp_inter.texturemid_prev = vis->texturemid;
 
         if (lump == psp_inter.lump && !skippsprinterp)
         {
-            const int   basex1 = psp_inter.x1;
-            int         interpx1 = basex1 + FixedMul(x1 - basex1, fractionaltic);
-
-            vis->x1 = MAX(0, interpx1);
-            vis->x2 = MIN(interpx1 + x2 - x1, viewwidth - 1);
-            vis->startfrac = (vis->x1 > interpx1 ? pspriteiscale * (vis->x1 - interpx1) : 0);
+            tx = psp_inter.tx + FixedMul(tx - psp_inter.tx, fractionaltic);
             vis->texturemid = psp_inter.texturemid + FixedMul(vis->texturemid - psp_inter.texturemid,
                 fractionaltic);
         }
         else
         {
-            psp_inter.x1 = x1;
+            psp_inter.tx = tx;
             psp_inter.texturemid = vis->texturemid;
             psp_inter.lump = lump;
-
-            vis->x1 = MAX(0, x1);
-            vis->x2 = MIN(x2, viewwidth - 1);
-            vis->startfrac = (vis->x1 > x1 ? pspriteiscale * (vis->x1 - x1) : 0);
         }
 
         if (skippsprinterp)
             skippsprinterp--;
     }
-    else
-    {
-        vis->x1 = MAX(0, x1);
-        vis->x2 = MIN(x2, viewwidth - 1);
-        vis->startfrac = (vis->x1 > x1 ? pspriteiscale * (vis->x1 - x1) : 0);
-    }
+
+    left = centerxfrac + FixedMul(tx, pspritescale);
+    x1 = (left + FRACUNIT / 2 - 1) >> FRACBITS;
+    x2 = ((left + FixedMul(spritewidth[lump], pspritescale) + FRACUNIT / 2 - 1) >> FRACBITS) - 1;
+
+    vis->x1 = MAX(0, x1);
+    vis->x2 = MIN(x2, viewwidth - 1);
+    vis->startfrac = FixedMul((vis->x1 << FRACBITS) + FRACUNIT / 2 - left, pspriteiscale);
 
     vis->texturemid += FixedMul(((centery - viewheight / 2) << FRACBITS), pspriteiscale);
     vis->brightmap = (usebrightmaps ? (state->brightmap ? state->brightmap : spritebrightmap[lump]) : NULL);
