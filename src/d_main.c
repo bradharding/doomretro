@@ -545,13 +545,15 @@ void D_Display(void)
             if (drawstatusbar)
             {
                 // see if the border needs to be initially drawn
-                if (oldgamestate != GS_LEVEL && viewwidth != SCREENWIDTH)
+                const bool  viewborder = (viewwidth != SCREENWIDTH || viewheight < SCREENHEIGHT - SBARHEIGHT);
+
+                if (oldgamestate != GS_LEVEL && viewborder)
                     R_FillBackScreen();
 
                 // see if the border needs to be updated to the screen
                 if (!automapactive)
                 {
-                    if (r_screensize < 7)
+                    if (viewborder)
                         R_DrawViewBorder();
 
                     if (r_detail == r_detail_low)

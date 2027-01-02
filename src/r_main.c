@@ -55,6 +55,8 @@
 #include "st_stuff.h"
 #include "v_video.h"
 
+#define VIEWSIZEANIMATIONTIME   200
+
 // increment every time a check is made
 int                 validcount = 1;
 
@@ -392,6 +394,62 @@ static float R_PitchBlocks(const bool inmenu)
     return (float)setblocks;
 }
 
+static void R_AnimateViewSize(void)
+{
+    static int      oldblocks;
+    static int      oldscreenwidth;
+    static int      oldwidth;
+    static int      oldheight;
+    static int      fromwidth;
+    static int      fromheight;
+    static uint64_t starttime;
+
+    if (menuactive && gamestate == GS_LEVEL)
+    {
+        starttime = 0;
+        return;
+    }
+
+    if (setblocks != oldblocks || SCREENWIDTH != oldscreenwidth)
+    {
+        if (oldblocks && SCREENWIDTH == oldscreenwidth && setblocks <= 10 && gamestate == GS_LEVEL && smoothtransitions)
+        {
+            fromwidth = oldwidth;
+            fromheight = MIN(oldheight, SCREENHEIGHT - SBARHEIGHT);
+            starttime = I_GetTimeMS();
+        }
+        else
+            starttime = 0;
+
+        oldblocks = setblocks;
+        oldscreenwidth = SCREENWIDTH;
+    }
+
+    if (starttime)
+    {
+        const uint64_t  elapsed = I_GetTimeMS() - starttime;
+
+        if (elapsed < VIEWSIZEANIMATIONTIME && viewheight <= SCREENHEIGHT - SBARHEIGHT)
+        {
+            float   fraction = (float)elapsed / VIEWSIZEANIMATIONTIME;
+
+            fraction *= fraction * (3.0f - 2.0f * fraction);
+
+            viewwidth = SCREENWIDTH - ((SCREENWIDTH - fromwidth - (int)((viewwidth - fromwidth) * fraction)) & ~3);
+            viewheight = (fromheight + (int)((viewheight - fromheight) * fraction)) & ~3;
+            viewwindowx = (SCREENWIDTH - viewwidth) / 2;
+            viewwindowy = (SCREENHEIGHT - SBARHEIGHT - viewheight) / 2;
+            pspritescale = FixedDiv(viewwidth * NONWIDEWIDTH, SCREENWIDTH * VANILLAWIDTH);
+            setsizeneeded = true;
+        }
+        else
+            starttime = 0;
+    }
+
+    oldwidth = viewwidth;
+    oldheight = viewheight;
+}
+
 //
 // R_ExecuteSetViewSize
 //
@@ -413,7 +471,7 @@ void R_ExecuteSetViewSize(void)
     }
     else
     {
-        viewwidth = setblocks * SCREENWIDTH / 10;
+        viewwidth = (setblocks * SCREENWIDTH / 10) & ~1;
         viewheight = ((setblocks * (SCREENHEIGHT - SBARHEIGHT) / 10) & ~7);
         viewwindowx = (SCREENWIDTH - viewwidth) / 2;
         viewwindowy = (SCREENHEIGHT - SBARHEIGHT - viewheight) / 2;
@@ -428,6 +486,8 @@ void R_ExecuteSetViewSize(void)
         viewwindowy = 0;
         pspritescale = FixedDiv(NONWIDEWIDTH, VANILLAWIDTH);
     }
+
+    R_AnimateViewSize();
 
     centerx = viewwidth / 2;
     centerxfrac = centerx << FRACBITS;
