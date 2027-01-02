@@ -422,6 +422,78 @@ static void CheckSteamEdition(void)
     }
 }
 
+// The Xbox app names the folder it installs games to on a drive in that drive's .GamingRoot file
+static char *GetXboxLibrary(const char drive)
+{
+    char    filename[] = { drive, ':', '\\', '.', 'G', 'a', 'm', 'i', 'n', 'g', 'R', 'o', 'o', 't', '\0' };
+    char    root[] = { drive, ':', '\\', '\0' };
+    char    header[8];
+    WCHAR   widefolder[MAX_PATH] = { 0 };
+    char    folder[MAX_PATH];
+    FILE    *file = fopen(filename, "rb");
+    bool    valid;
+
+    if (!file)
+        return NULL;
+
+    valid = (fread(header, 1, sizeof(header), file) == sizeof(header) && !memcmp(header, "RGBX", 4)
+        && fread(widefolder, sizeof(WCHAR), MAX_PATH - 1, file) > 0);
+    fclose(file);
+
+    if (!valid || !WideCharToMultiByte(CP_ACP, 0, widefolder, -1, folder, sizeof(folder), NULL, NULL))
+        return NULL;
+
+    return M_StringJoin(root, folder, NULL);
+}
+
+// Check for DOOM installed using the Xbox app or Microsoft Store
+static void CheckXboxEdition(void)
+{
+    const DWORD drives = GetLogicalDrives();
+
+    for (int i = 0; i < 26; i++)
+    {
+        const char      root[] = { (char)('A' + i), ':', '\\', '\0' };
+        char            *library;
+        char            *pattern;
+        WIN32_FIND_DATA finddata;
+        HANDLE          handle;
+        UINT            type;
+
+        if (!(drives & (1 << i)))
+            continue;
+
+        if ((type = GetDriveType(root)) != DRIVE_FIXED && type != DRIVE_REMOVABLE)
+            continue;
+
+        if (!(library = GetXboxLibrary(root[0])))
+            continue;
+
+        pattern = M_StringJoin(library, DIR_SEPARATOR_S, "*doom*", NULL);
+
+        if ((handle = FindFirstFile(pattern, &finddata)) != INVALID_HANDLE_VALUE)
+        {
+            do
+            {
+                char    *dir = M_StringJoin(library, DIR_SEPARATOR_S, finddata.cFileName,
+                            DIR_SEPARATOR_S, "Content", NULL);
+
+                M_NormalizeSlashes(dir);
+
+                if (M_FolderExists(dir))
+                    AddIWADDir(dir);
+                else
+                    free(dir);
+            } while (FindNextFile(handle, &finddata));
+
+            FindClose(handle);
+        }
+
+        free(pattern);
+        free(library);
+    }
+}
+
 // Default install directories for DOS DOOM
 static void CheckDOSDefaults(void)
 {
@@ -709,6 +781,7 @@ static void BuildIWADDirList(void)
     // Search the registry and find where IWADs have been installed.
     CheckBethesdaEdition();
     CheckSteamEdition();
+    CheckXboxEdition();
     CheckInstallRootPaths();
     CheckUninstallStrings();
     CheckDOSDefaults();
