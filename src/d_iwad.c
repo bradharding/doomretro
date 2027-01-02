@@ -494,6 +494,119 @@ static void CheckXboxEdition(void)
     }
 }
 
+// Add the folder a game was installed to using the Epic Games Launcher, if it's DOOM
+static void AddEpicFolder(const char *path)
+{
+    WCHAR   widepath[1024];
+    char    folder[MAX_PATH];
+    char    *dir;
+
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, widepath, arrlen(widepath))
+        || !WideCharToMultiByte(CP_ACP, 0, widepath, -1, folder, sizeof(folder), NULL, NULL)
+        || !M_StrCaseStr(folder, "doom"))
+        return;
+
+    dir = M_StringDuplicate(folder);
+    M_NormalizeSlashes(dir);
+
+    for (int i = 0; i < num_iwad_dirs; i++)
+        if (M_StringCompare(dir, iwad_dirs[i]))
+        {
+            free(dir);
+            return;
+        }
+
+    if (M_FolderExists(dir))
+        AddIWADDir(dir);
+    else
+        free(dir);
+}
+
+// The current launcher records each installation as a line of JSON
+static void CheckEpicInstallations(void)
+{
+    const char  *localappdata = getenv("LOCALAPPDATA");
+    char        *filename;
+    FILE        *file;
+
+    if (!localappdata)
+        return;
+
+    filename = M_StringJoin(localappdata, "\\com.epicgames.eglv2\\installations.jsonl", NULL);
+
+    if ((file = fopen(filename, "r")))
+    {
+        char    line[4096];
+
+        while (fgets(line, sizeof(line), file))
+        {
+            const char  *dir = strstr(line, "\"dir\":\"");
+            char        path[1024];
+
+            if (dir && sscanf(dir, "\"dir\":\"%1023[^\"]\"", path) == 1)
+                AddEpicFolder(path);
+        }
+
+        fclose(file);
+    }
+
+    free(filename);
+}
+
+// The older launcher keeps a JSON manifest for each game that is installed
+static void CheckEpicManifest(const char *filename)
+{
+    char    line[1024];
+    FILE    *file = fopen(filename, "r");
+
+    if (!file)
+        return;
+
+    while (fgets(line, sizeof(line), file))
+    {
+        char    path[1024];
+
+        if (sscanf(line, " \"InstallLocation\": \"%1023[^\"]\"", path) == 1)
+            AddEpicFolder(path);
+    }
+
+    fclose(file);
+}
+
+// Check for DOOM installed using the Epic Games Launcher
+static void CheckEpicEdition(void)
+{
+    const char      *programdata = getenv("ProgramData");
+    char            *folder;
+    char            *pattern;
+    WIN32_FIND_DATA finddata;
+    HANDLE          handle;
+
+    CheckEpicInstallations();
+
+    if (!programdata)
+        return;
+
+    folder = M_StringJoin(programdata, "\\Epic\\EpicGamesLauncher\\Data\\Manifests", NULL);
+    pattern = M_StringJoin(folder, DIR_SEPARATOR_S, "*.item", NULL);
+
+    if ((handle = FindFirstFile(pattern, &finddata)) != INVALID_HANDLE_VALUE)
+    {
+        do
+        {
+            char    *filename = M_StringJoin(folder, DIR_SEPARATOR_S, finddata.cFileName, NULL);
+
+            CheckEpicManifest(filename);
+            free(filename);
+        } while (FindNextFile(handle, &finddata));
+
+        FindClose(handle);
+    }
+
+    free(pattern);
+    free(folder);
+}
+
 // Default install directories for DOS DOOM
 static void CheckDOSDefaults(void)
 {
@@ -782,6 +895,7 @@ static void BuildIWADDirList(void)
     CheckBethesdaEdition();
     CheckSteamEdition();
     CheckXboxEdition();
+    CheckEpicEdition();
     CheckInstallRootPaths();
     CheckUninstallStrings();
     CheckDOSDefaults();
