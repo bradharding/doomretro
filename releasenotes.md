@@ -7,6 +7,7 @@
 * Minor changes have been made to the splash screen.
 * Several improvements have been made to the blur and scanline effects in the menu’s background.
 * Improvements have been made to the shadows cast by items in the menu when the `menushadow` CVAR is `on`.
+* Improvements have been made to finding the IWADs included with installations of *DOOM + DOOM II* when *DOOM Retro* is run for the first time.
 * When the `menuhighlight` CVAR is `on`, clicking the mouse or pressing <kbd><b>ENTER</b></kbd> on an item in the menu now causes that item to be slightly brighter.
 * These changes have been made to the console:
   * The corrugated glass effect of the console’s background has been replaced by a liquid glass effect. This can be disabled using the new `con_liquidglass` CVAR, which is `on` by default and `off` when vanilla mode is enabled.
